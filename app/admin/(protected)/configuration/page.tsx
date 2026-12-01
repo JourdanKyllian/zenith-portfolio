@@ -8,6 +8,8 @@ import {
   ShieldCheck,
   User,
   Share2,
+  Sparkles,
+  RotateCcw,
 } from "lucide-react";
 import PasswordInput from "@/components/ui/PasswordInput";
 import Alert from "@/components/ui/Alert";
@@ -15,6 +17,7 @@ import { purgeCache } from "@/app/actions/revalidate";
 import DynamicSocialLinks from "@/components/admin/DynamicSocialLinks";
 import SubmitButton, { SubmitStatus } from "@/components/ui/SubmitButton";
 import { AVAILABLE_SOCIALS } from "@/config/socials";
+import { DEFAULT_AI_EDITOR_RULES } from "@/config/defaultAiRules";
 
 /**
  * Interface de gestion des paramètres globaux de l'application et du profil administrateur.
@@ -55,6 +58,13 @@ export default function ConfigurationPage() {
   } | null>(null);
   const socialsFormRef = useRef<HTMLFormElement>(null);
 
+  const [aiRules, setAiRules] = useState(DEFAULT_AI_EDITOR_RULES);
+  const [aiRulesStatus, setAiRulesStatus] = useState<SubmitStatus>("idle");
+  const [aiRulesMessage, setAiRulesMessage] = useState<{
+    text: string;
+    type: "success" | "error";
+  } | null>(null);
+
   useEffect(() => {
     const fetchSettings = async () => {
       const { data: authData } = await supabase.auth.getUser();
@@ -68,6 +78,7 @@ export default function ConfigurationPage() {
       
       if (dbData) {
         setCvUrl(dbData.cv_url || "");
+        setAiRules(dbData.ai_editor_rules || DEFAULT_AI_EDITOR_RULES);
         const fetchedSocials = AVAILABLE_SOCIALS.reduce(
           (acc, net) => {
             acc[net.id] = dbData[`${net.id}_url`] || "";
@@ -227,6 +238,38 @@ export default function ConfigurationPage() {
     }
   };
 
+  const handleSaveAiRules = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAiRulesStatus("loading");
+    setAiRulesMessage(null);
+
+    try {
+      const { error } = await supabase
+        .from("parametres")
+        .update({ ai_editor_rules: aiRules.trim() || null })
+        .eq("user_id", process.env.NEXT_PUBLIC_PORTFOLIO_USER_ID);
+
+      if (error) throw new Error(error.message);
+
+      setAiRulesStatus("success");
+      setAiRulesMessage({
+        text: "Règles de l'assistant IA enregistrées pour ce portfolio !",
+        type: "success",
+      });
+      setTimeout(() => {
+        setAiRulesStatus("idle");
+        setAiRulesMessage(null);
+      }, 3000);
+    } catch (error) {
+      setAiRulesStatus("error");
+      setAiRulesMessage({
+        text: "Erreur lors de l'enregistrement : " + (error as Error).message,
+        type: "error",
+      });
+      setTimeout(() => setAiRulesStatus("idle"), 4000);
+    }
+  };
+
   if (isLoading)
     return (
       <div className="flex items-center justify-center min-h-[50vh] text-z-blue">
@@ -378,6 +421,51 @@ export default function ConfigurationPage() {
           </form>
         </section>
       </div>
+
+      <section className="relative z-10 mt-8 bg-z-card border border-z-border rounded-xl p-6 shadow-2xl">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+          <div>
+            <h2 className="font-sub text-xs uppercase tracking-[0.2em] text-z-blue mb-1 flex items-center gap-2">
+              <Sparkles size={16} /> Assistant IA Rédactionnel (Règles &amp; Ton)
+            </h2>
+            <p className="font-body text-xs text-z-muted">
+              Personnalisez les consignes suivies par l&apos;IA lors de la correction des descriptions dans l&apos;admin.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setAiRules(DEFAULT_AI_EDITOR_RULES);
+              setAiRulesMessage(null);
+            }}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-z-border bg-z-bg text-[10px] font-sub font-bold uppercase tracking-wider text-z-muted hover:text-white hover:border-z-blue/40 transition-colors shrink-0 cursor-pointer"
+          >
+            <RotateCcw size={13} />
+            Réinitialiser par défaut
+          </button>
+        </div>
+
+        <form onSubmit={handleSaveAiRules} className="space-y-4">
+          <textarea
+            value={aiRules}
+            onChange={(e) => setAiRules(e.target.value)}
+            rows={14}
+            className="w-full bg-z-bg border border-z-border rounded-lg p-4 text-xs sm:text-sm font-mono text-z-text leading-relaxed focus:border-z-blue focus:outline-none resize-y"
+            placeholder="Définissez ici le ton, les règles à suivre et les interdictions..."
+          />
+
+          {aiRulesMessage && (
+            <Alert type={aiRulesMessage.type}>{aiRulesMessage.text}</Alert>
+          )}
+
+          <SubmitButton
+            status={aiRulesStatus}
+            fullWidth
+            className="py-3.5 text-xs"
+            idleText="Enregistrer les règles IA"
+          />
+        </form>
+      </section>
     </>
   );
 }
