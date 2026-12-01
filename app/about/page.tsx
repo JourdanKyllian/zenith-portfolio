@@ -7,7 +7,6 @@ import {
   Palette,
   Target,
   ArrowRight,
-  Cpu,
   Clapperboard,
   Sparkles,
   Megaphone,
@@ -15,6 +14,7 @@ import {
   Layers,
   Check,
 } from 'lucide-react';
+import EquipmentCarousel from '@/components/EquipmentCarousel';
 import SoundwaveTimeline, {
   type TimelineItem,
 } from '@/components/SoundwaveTimeline';
@@ -34,7 +34,7 @@ export default function AboutPage() {
   const expertises = [
     {
       icon: <Camera className="w-6 h-6 text-z-blue" />,
-      title: 'Cadrage & Captation',
+      title: 'Photo & Vidéo',
       description:
         "Maîtrise des caméras cinéma, de la lumière et des mouvements pour capturer l'essence de chaque instant sur le terrain.",
     },
@@ -55,21 +55,6 @@ export default function AboutPage() {
       title: 'Stratégie Marketing',
       description:
         'Parce qu’une belle image doit servir un objectif. Conception de contenus optimisés pour engager votre audience.',
-    },
-  ];
-
-  const materiel = [
-    {
-      category: 'Image & Optique',
-      items: ['Caméras hybrides & cinéma 4K/6K', 'Objectifs grand-angle & focales fixes lumineuses', 'Stabilisateur 3 axes & trépieds fluides'],
-    },
-    {
-      category: 'Son & Lumière',
-      items: ['Micros HF sans fil & canon directionnel', 'Enregistreur audio multipiste', 'Éclairage LED RGB & diffuseurs studio'],
-    },
-    {
-      category: 'Post-Production & Design',
-      items: ['Station de montage & étalonnage calibrée', 'Suite Adobe (Premiere, After Effects, Photoshop, Illustrator)', 'DaVinci Resolve Studio'],
     },
   ];
 
@@ -216,18 +201,12 @@ export default function AboutPage() {
           <h1 className="font-display font-bold text-5xl sm:text-8xl uppercase tracking-tighter mb-6 leading-none">
             À Propos de <span className="text-glow">Zenith</span>
           </h1>
-          <p className="font-body font-light text-z-text/75 text-base sm:text-lg max-w-2xl mx-auto leading-relaxed">
-            Mettre une expertise technique, graphique et marketing au service de vos idées pour leur donner la hauteur qu&apos;elles méritent.
-          </p>
         </div>
       </section>
 
       {/* 1. Compétences & Matériel */}
       <section className="max-w-7xl mx-auto px-6 py-14">
         <div className="text-center mb-14">
-          <span className="font-sub text-z-blue text-[10px] font-bold uppercase tracking-[0.3em] mb-4 block">
-            Savoir-faire &amp; Équipement
-          </span>
           <h2 className="font-display font-bold text-3xl sm:text-5xl uppercase tracking-wide">
             Compétences &amp; Matériel
           </h2>
@@ -252,41 +231,8 @@ export default function AboutPage() {
           ))}
         </ul>
 
-        {/* Bloc Matériel */}
-        <div className="p-6 sm:p-8 rounded-2xl bg-z-card/60 border border-z-border">
-          <div className="flex items-center gap-3 mb-6">
-            <div className="w-9 h-9 rounded-lg bg-z-blue/10 flex items-center justify-center text-z-blue">
-              <Cpu size={18} />
-            </div>
-            <h3 className="font-display font-bold text-xl uppercase tracking-wide text-white">
-              Parc Matériel &amp; Outils de Production
-            </h3>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {materiel.map((bloc) => (
-              <div
-                key={bloc.category}
-                className="p-5 rounded-xl bg-z-bg/60 border border-z-border/70"
-              >
-                <p className="font-sub text-[10px] uppercase tracking-[0.25em] text-z-blue font-bold mb-3">
-                  {bloc.category}
-                </p>
-                <ul className="space-y-2">
-                  {bloc.items.map((item) => (
-                    <li
-                      key={item}
-                      className="font-body text-xs text-z-text/80 flex items-start gap-2 leading-relaxed"
-                    >
-                      <span className="w-1.5 h-1.5 rounded-full bg-z-blue mt-1.5 shrink-0" />
-                      <span>{item}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </div>
-        </div>
+        {/* Carrousel Matériel & Outils de Production */}
+        <EquipmentCarousel />
       </section>
 
       {/* 2. Prestations proposées (cartes visuellement distinctes) */}
