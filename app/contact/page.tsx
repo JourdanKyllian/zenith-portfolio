@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect } from 'react';
-import { Mail, MessageSquare, Send, CheckCircle2, AlertCircle } from 'lucide-react';
+import { Mail, Phone, MessageSquare, Send, CheckCircle2, AlertCircle, Copy, Check, ExternalLink } from 'lucide-react';
 import { sendEmail, getContactChallenge, type ContactChallenge } from '@/app/actions/sendEmail';
 
 /**
@@ -33,6 +33,17 @@ async function solveProofOfWork(salt: string, ts: number, difficulty: number): P
 export default function ContactPage() {
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
   const [feedbackMessage, setFeedbackMessage] = useState<string | null>(null);
+  const [emailCopied, setEmailCopied] = useState(false);
+
+  async function handleCopyEmail() {
+    try {
+      await navigator.clipboard.writeText('zenithprod.contact@gmail.com');
+      setEmailCopied(true);
+      setTimeout(() => setEmailCopied(false), 2500);
+    } catch {
+      // Fallback silencieux si le presse-papiers est bloqué
+    }
+  }
   
   const challengeRef = useRef<ContactChallenge | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
@@ -104,15 +115,58 @@ export default function ContactPage() {
               <div className="p-8 rounded-2xl bg-z-card border border-z-border">
                 <h3 className="font-display font-bold text-xl uppercase mb-6">Coordonnées</h3>
                 <div className="space-y-6">
-                  <div className="flex items-center gap-4 group">
-                    <div className="w-10 h-10 rounded-lg bg-z-blue/10 flex items-center justify-center text-z-blue">
-                      <Mail size={18} />
-                    </div>
-                    <div>
-                      <p className="text-[10px] uppercase text-z-muted font-bold tracking-widest">Email</p>
-                      <p className="text-sm font-medium">zenithprod.contact@gmail.com</p>
+                  <div className="space-y-3">
+                    <button
+                      type="button"
+                      onClick={handleCopyEmail}
+                      className="w-full flex items-center justify-between gap-3 group text-left cursor-pointer"
+                      title="Cliquer pour copier l'adresse e-mail"
+                    >
+                      <div className="flex items-center gap-4 min-w-0">
+                        <div className="w-10 h-10 rounded-lg bg-z-blue/10 flex items-center justify-center text-z-blue group-hover:bg-z-blue/20 transition-colors shrink-0">
+                          <Mail size={18} />
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-[10px] uppercase text-z-muted font-bold tracking-widest">Email</p>
+                          <p className="text-sm font-medium truncate group-hover:text-z-blue transition-colors">
+                            zenithprod.contact@gmail.com
+                          </p>
+                        </div>
+                      </div>
+                      <span className="inline-flex items-center gap-1.5 text-[10px] font-sub font-bold uppercase tracking-wider px-2.5 py-1 rounded-md border border-z-border bg-z-bg text-z-muted group-hover:border-z-blue/40 group-hover:text-z-blue transition-colors shrink-0">
+                        {emailCopied ? (
+                          <>
+                            <Check size={12} className="text-emerald-400" />
+                            <span className="text-emerald-400">Copié</span>
+                          </>
+                        ) : (
+                          <>
+                            <Copy size={12} />
+                            <span>Copier</span>
+                          </>
+                        )}
+                      </span>
+                    </button>
+
+                    <div className="pl-14">
+                      <a
+                        href="mailto:zenithprod.contact@gmail.com"
+                        className="inline-flex items-center gap-1.5 text-[11px] font-body text-z-muted hover:text-z-blue transition-colors"
+                      >
+                        <ExternalLink size={12} />
+                        Ouvrir dans l&apos;application mail
+                      </a>
                     </div>
                   </div>
+                  <a href="tel:+33785548835" className="flex items-center gap-4 group">
+                    <div className="w-10 h-10 rounded-lg bg-z-blue/10 flex items-center justify-center text-z-blue group-hover:bg-z-blue/20 transition-colors">
+                      <Phone size={18} />
+                    </div>
+                    <div>
+                      <p className="text-[10px] uppercase text-z-muted font-bold tracking-widest">Téléphone</p>
+                      <p className="text-sm font-medium group-hover:text-z-blue transition-colors">07 85 54 88 35</p>
+                    </div>
+                  </a>
                   <div className="flex items-center gap-4 group">
                     <div className="w-10 h-10 rounded-lg bg-emerald-500/10 flex items-center justify-center text-emerald-400">
                       <MessageSquare size={18} />

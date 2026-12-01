@@ -40,6 +40,10 @@ export default function Footer({ socials }: FooterProps) {
             © 2025-{currentYear} ZENITH PRODUCTION - TOUS DROITS RÉSERVÉS
           </Link>
         </p>
+
+        <a href="tel:+33785548835" className="hover:text-z-blue transition-colors text-center">
+          07 85 54 88 35
+        </a>
         
         <div className="flex flex-wrap justify-center items-center gap-6">
           <Link href="/contact" className="hover:text-z-blue transition-colors">
