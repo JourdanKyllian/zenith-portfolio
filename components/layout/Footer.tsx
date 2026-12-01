@@ -41,9 +41,16 @@ export default function Footer({ socials }: FooterProps) {
           </Link>
         </p>
 
-        <a href="tel:+33785548835" className="hover:text-z-blue transition-colors text-center">
-          07 85 54 88 35
-        </a>
+        <p className="text-center flex flex-wrap justify-center items-center gap-x-2 gap-y-1">
+          <span>Joignable au</span>
+          <a href="tel:+33785548835" className="hover:text-z-blue transition-colors">
+            +33 7 85 54 88 35
+          </a>
+          <span aria-hidden="true">-</span>
+          <a href="mailto:zenithprod.contact@gmail.com" className="hover:text-z-blue transition-colors">
+            zenithprod.contact@gmail.com
+          </a>
+        </p>
         
         <div className="flex flex-wrap justify-center items-center gap-6">
           <Link href="/contact" className="hover:text-z-blue transition-colors">
