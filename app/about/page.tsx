@@ -7,12 +7,7 @@ import {
   Palette,
   Target,
   ArrowRight,
-  Clapperboard,
-  Sparkles,
-  Megaphone,
-  Video,
   Layers,
-  Check,
 } from 'lucide-react';
 import EquipmentCarousel from '@/components/EquipmentCarousel';
 import SoundwaveTimeline, {
@@ -55,49 +50,6 @@ export default function AboutPage() {
       title: 'Stratégie Marketing',
       description:
         'Parce qu’une belle image doit servir un objectif. Conception de contenus optimisés pour engager votre audience.',
-    },
-  ];
-
-  const prestations = [
-    {
-      icon: <Clapperboard className="w-5 h-5 text-z-blue" />,
-      tag: 'Production Vidéo',
-      title: 'Clips, Aftermovies & Événementiel',
-      points: [
-        'Captation terrain multi-angles & régie',
-        'Montage dynamique, étalonnage & sound design',
-        'Formats optimisés YouTube, Reels & TikTok',
-      ],
-    },
-    {
-      icon: <Sparkles className="w-5 h-5 text-z-blue" />,
-      tag: 'Identité & Print',
-      title: 'Design Graphique & Branding',
-      points: [
-        'Logos, chartes graphiques & direction artistique',
-        'Affiches, pochettes, miniatures & supports print',
-        'Déclinaisons réseaux sociaux cohérentes',
-      ],
-    },
-    {
-      icon: <Video className="w-5 h-5 text-z-blue" />,
-      tag: 'Post-Production',
-      title: 'Montage & Habillage Sur-Mesure',
-      points: [
-        'Dérushage et structuration narrative',
-        'Motion design, sous-titrage & habillage',
-        'Mixage audio et exports multi-plateformes',
-      ],
-    },
-    {
-      icon: <Megaphone className="w-5 h-5 text-z-blue" />,
-      tag: 'Accompagnement',
-      title: 'Contenu Social Media & Stratégie',
-      points: [
-        'Audit visuel et calendrier éditorial',
-        'Séries de contenus récurrents pour marques & créateurs',
-        'Coordination créative avec nos collaborateurs',
-      ],
     },
   ];
 
@@ -235,64 +187,28 @@ export default function AboutPage() {
         <EquipmentCarousel />
       </section>
 
-      {/* 2. Prestations proposées (cartes visuellement distinctes) */}
-      <section className="max-w-7xl mx-auto px-6 py-14">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
-          <div>
-            <span className="font-sub text-z-blue text-[10px] font-bold uppercase tracking-[0.3em] mb-3 block">
+      {/* 2. Redirection vers les Prestations (page Contact) */}
+      <section className="max-w-7xl mx-auto px-6 py-10">
+        <div className="p-7 sm:p-10 rounded-2xl bg-linear-to-br from-z-card to-z-bg border border-z-blue/20 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 shadow-xl">
+          <div className="space-y-2 max-w-2xl">
+            <span className="inline-flex items-center gap-2 font-sub text-[10px] font-bold uppercase tracking-[0.3em] text-z-blue">
+              <Layers size={14} />
               Offres &amp; Accompagnement
             </span>
-            <h2 className="font-display font-bold text-3xl sm:text-5xl uppercase tracking-wide">
+            <h2 className="font-display font-bold text-2xl sm:text-4xl uppercase tracking-wide text-white">
               Prestations Proposées
             </h2>
+            <p className="font-body text-xs sm:text-sm text-z-muted leading-relaxed">
+              Découvrez nos formules détaillées (vidéo, montage, design graphique et stratégie) directement sur la page Contact.
+            </p>
           </div>
-          <p className="font-body text-xs sm:text-sm text-z-muted max-w-md leading-relaxed">
-            Des formats modulables adaptés aux entreprises, associations, artistes et créateurs de contenu.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {prestations.map((presta) => (
-            <article
-              key={presta.title}
-              className="p-7 rounded-2xl bg-linear-to-br from-z-card to-z-bg border border-z-blue/20 hover:border-z-blue/50 transition-all duration-300 flex flex-col justify-between shadow-lg"
-            >
-              <div>
-                <div className="flex items-center justify-between gap-4 mb-5">
-                  <span className="inline-flex items-center gap-2 font-sub text-[10px] font-bold uppercase tracking-[0.2em] text-z-blue bg-z-blue/10 border border-z-blue/20 px-3 py-1.5 rounded-full">
-                    {presta.icon}
-                    {presta.tag}
-                  </span>
-                  <Layers size={16} className="text-z-muted/40" />
-                </div>
-
-                <h3 className="font-display font-bold text-2xl uppercase tracking-wide text-white mb-4">
-                  {presta.title}
-                </h3>
-
-                <ul className="space-y-2.5 mb-6">
-                  {presta.points.map((pt) => (
-                    <li
-                      key={pt}
-                      className="font-body text-xs sm:text-sm text-z-text/80 flex items-start gap-2.5"
-                    >
-                      <Check size={15} className="text-z-blue shrink-0 mt-0.5" />
-                      <span>{pt}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              <div className="pt-4 border-t border-z-border/60">
-                <Link
-                  href="/contact"
-                  className="inline-flex items-center gap-2 font-sub text-[10px] font-bold uppercase tracking-[0.2em] text-z-blue hover:text-white transition-colors"
-                >
-                  Demander un devis <ArrowRight size={13} />
-                </Link>
-              </div>
-            </article>
-          ))}
+          <Link
+            href="/contact?tab=prestations"
+            className="btn-blue px-7 py-4 rounded-xl text-[10px] font-bold uppercase tracking-[0.2em] inline-flex items-center gap-2.5 shrink-0 hover:scale-105 transition-transform"
+          >
+            Voir les prestations
+            <ArrowRight size={14} />
+          </Link>
         </div>
       </section>
 
