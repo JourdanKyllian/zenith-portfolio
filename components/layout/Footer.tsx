@@ -22,13 +22,25 @@ export default function Footer({ socials }: FooterProps) {
 
   return (
     <footer className="w-full bg-z-night border-t border-z-silver/10 pt-16 pb-8 px-6">
-      <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-10">
+      <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-8">
         <div className="flex flex-col items-center md:items-start gap-1">
           <Link href="/" className="group">
             <span className="font-martyric text-6xl text-white group-hover:text-z-blue transition-colors duration-300 drop-shadow-lg">
               ZENITH
             </span>
           </Link>
+        </div>
+
+        <div className="flex flex-col sm:flex-row items-center gap-3 sm:gap-6 font-sub text-[11px] font-bold uppercase tracking-widest text-z-muted text-center">
+          <a href="tel:+33785548835" className="hover:text-z-blue transition-colors">
+            <span className="text-z-text/50 mr-1.5">Tél :</span>
+            +33 7 85 54 88 35
+          </a>
+          <span className="hidden sm:inline text-z-border" aria-hidden="true">|</span>
+          <a href="mailto:zenithprod.contact@gmail.com" className="hover:text-z-blue transition-colors">
+            <span className="text-z-text/50 mr-1.5">Mail :</span>
+            zenithprod.contact@gmail.com
+          </a>
         </div>
 
         <SocialLinks variant="footer" links={socials} />
@@ -39,17 +51,6 @@ export default function Footer({ socials }: FooterProps) {
           <Link href="/admin/login" className="hover:text-white transition-colors cursor-default outline-none">
             © 2025-{currentYear} ZENITH PRODUCTION - TOUS DROITS RÉSERVÉS
           </Link>
-        </p>
-
-        <p className="text-center flex flex-wrap justify-center items-center gap-x-2 gap-y-1">
-          <span>Joignable au</span>
-          <a href="tel:+33785548835" className="hover:text-z-blue transition-colors">
-            +33 7 85 54 88 35
-          </a>
-          <span aria-hidden="true">-</span>
-          <a href="mailto:zenithprod.contact@gmail.com" className="hover:text-z-blue transition-colors">
-            zenithprod.contact@gmail.com
-          </a>
         </p>
         
         <div className="flex flex-wrap justify-center items-center gap-6">

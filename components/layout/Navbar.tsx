@@ -71,7 +71,7 @@ export default function Navbar({ cvUrl, previewUrl }: NavbarProps) {
       <header className={`fixed top-0 left-0 right-0 z-999 transition-all duration-500 ${
         scrolled ? 'bg-z-bg/95 backdrop-blur-md border-b border-z-blue/20 py-1' : 'py-4'
       }`}>
-        <div className="max-w-7xl mx-auto px-6 flex items-center justify-between h-16">
+        <div className="max-w-7xl mx-auto px-6 flex items-center justify-between h-16 relative">
           <Link href="/" className="group flex flex-col items-start z-1001 select-none" onClick={() => setIsOpen(false)}>
             <span className="font-martyric text-3xl text-white group-hover:text-z-blue transition-colors duration-300 drop-shadow-lg leading-none">
               ZENITH
@@ -81,7 +81,7 @@ export default function Navbar({ cvUrl, previewUrl }: NavbarProps) {
             </span>
           </Link>
 
-          <nav className="hidden md:flex items-center gap-10">
+          <nav className="hidden md:flex items-center gap-10 md:absolute md:left-1/2 md:-translate-x-1/2">
             {navLinks.map((link) => {
               /* Résolution de la route active pour l'état visuel du lien */
               const isActive = link.href === '/' ? pathname === '/' : pathname?.startsWith(link.href);
