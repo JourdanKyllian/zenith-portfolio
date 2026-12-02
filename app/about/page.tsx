@@ -226,29 +226,17 @@ export default function AboutPage() {
         </div>
       </section>
 
-      {/* 3. Derrière la caméra — Zenith Production (logo sans photo personnelle) */}
+      {/* 3. Derrière la caméra — Zenith Production (logo sans cadre) */}
       <section className="max-w-7xl mx-auto px-6 py-20 grid grid-cols-1 lg:grid-cols-12 gap-16 items-center">
-        <div className="lg:col-span-5 relative aspect-square rounded-2xl border border-z-blue/20 bg-z-card/60 overflow-hidden flex items-center justify-center group shadow-2xl">
-          <div className="absolute inset-0 bg-radial from-z-blue/15 via-transparent to-transparent pointer-events-none" />
-          <div className="absolute inset-0 bg-linear-to-t from-z-bg/90 via-transparent to-z-bg/40 pointer-events-none" />
-
-          <span className="absolute top-6 left-6 w-6 h-6 border-t-2 border-l-2 border-z-blue/50 z-20" />
-          <span className="absolute top-6 right-6 w-6 h-6 border-t-2 border-r-2 border-z-blue/50 z-20" />
-          <span className="absolute bottom-6 left-6 w-6 h-6 border-b-2 border-l-2 border-z-blue/50 z-20" />
-          <span className="absolute bottom-6 right-6 w-6 h-6 border-b-2 border-r-2 border-z-blue/50 z-20" />
-
-          <div className="relative z-20 flex flex-col items-center text-center px-6 select-none">
-            <span className="font-martyric text-6xl sm:text-7xl text-white group-hover:text-z-blue transition-colors duration-500 drop-shadow-2xl leading-none">
-              ZENITH
-            </span>
-            <span className="font-sub text-xs sm:text-sm font-bold tracking-[0.45em] uppercase text-z-blue mt-3">
-              PRODUCTION
-            </span>
-            <div className="w-12 h-0.5 bg-z-blue/50 my-5" />
-            <p className="font-sub text-[10px] uppercase tracking-[0.3em] text-z-muted">
-              Studio Audiovisuel &amp; Graphique
-            </p>
-          </div>
+        <div className="lg:col-span-5 relative flex items-center justify-center">
+          <div className="absolute w-72 h-72 bg-z-blue/15 blur-[90px] rounded-full pointer-events-none" />
+          <Image
+            src="/zenith-logo.webp"
+            alt="Logo Zenith Production"
+            width={420}
+            height={420}
+            className="relative z-10 w-64 h-64 sm:w-80 sm:h-80 lg:w-96 lg:h-96 object-contain drop-shadow-[0_0_35px_rgba(0,123,255,0.25)] transition-transform duration-500 hover:scale-[1.03]"
+          />
         </div>
 
         <div className="lg:col-span-7 space-y-6">
