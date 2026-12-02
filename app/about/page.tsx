@@ -226,17 +226,23 @@ export default function AboutPage() {
         </div>
       </section>
 
-      {/* 3. Derrière la caméra — Zenith Production (logo sans cadre) */}
+      {/* 3. Derrière la caméra — Zenith Production (logo sans cadre, clic -> Easter Egg) */}
       <section className="max-w-7xl mx-auto px-6 py-20 grid grid-cols-1 lg:grid-cols-12 gap-16 items-center">
         <div className="lg:col-span-5 relative flex items-center justify-center">
           <div className="absolute w-72 h-72 bg-z-blue/15 blur-[90px] rounded-full pointer-events-none" />
-          <Image
-            src="/zenith-logo.webp"
-            alt="Logo Zenith Production"
-            width={420}
-            height={420}
-            className="relative z-10 w-64 h-64 sm:w-80 sm:h-80 lg:w-96 lg:h-96 object-contain drop-shadow-[0_0_35px_rgba(0,123,255,0.25)] transition-transform duration-500 hover:scale-[1.03]"
-          />
+          <Link
+            href="/zenith-run"
+            aria-label="Découvrir l'Easter Egg Zenith Run"
+            className="relative z-10 inline-block cursor-pointer focus:outline-none"
+          >
+            <Image
+              src="/zenith-logo.webp"
+              alt="Logo Zenith Production"
+              width={420}
+              height={420}
+              className="w-64 h-64 sm:w-80 sm:h-80 lg:w-96 lg:h-96 object-contain drop-shadow-[0_0_35px_rgba(0,123,255,0.25)] transition-transform duration-500 hover:scale-[1.04]"
+            />
+          </Link>
         </div>
 
         <div className="lg:col-span-7 space-y-6">
