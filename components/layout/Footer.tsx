@@ -36,14 +36,12 @@ export default function Footer({ socials }: FooterProps) {
         <div className="flex flex-col items-center md:items-end gap-4">
           <SocialLinks variant="footer" links={socials} />
 
-          <div className="flex flex-col sm:flex-row items-center md:justify-end gap-2 sm:gap-4 font-sub text-[10px] font-bold uppercase tracking-widest text-z-muted text-center md:text-right">
+          <div className="flex flex-col items-center md:items-end gap-1.5 font-sub text-[10px] font-bold uppercase tracking-widest text-z-muted text-center md:text-right">
             <a href="tel:+33785548835" className="hover:text-z-blue transition-colors">
               <span className="text-z-text/50 mr-1">Tél :</span>
               +33 7 85 54 88 35
             </a>
-            <span className="hidden sm:inline text-z-border" aria-hidden="true">|</span>
             <a href="mailto:zenithprod.contact@gmail.com" className="hover:text-z-blue transition-colors">
-              <span className="text-z-text/50 mr-1">Mail :</span>
               zenithprod.contact@gmail.com
             </a>
           </div>
