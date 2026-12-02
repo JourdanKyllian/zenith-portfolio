@@ -54,7 +54,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
     "@context": "https://schema.org",
     "@type": "ProfessionalService",
     "name": "Zenith Production",
-    "image": "https://zenithproduction.fr/gabin.webp",
+    "image": "https://zenithproduction.fr/zenith-logo.webp",
     "url": "https://zenithproduction.fr",
     "address": { "@type": "PostalAddress", "streetAddress": "2A, RUELLE DU PETIT VOUET", "addressLocality": "Fagnières", "postalCode": "51510", "addressCountry": "FR" },
     "founder": { "@type": "Person", "name": "Gabin Husson", "jobTitle": "Graphiste, Cadreur, Monteur Vidéo & Photo" },

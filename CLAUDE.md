@@ -13,18 +13,20 @@
 
 ### 👤 Focus : Page À Propos (About)
 - **Fichier :** `app/about/page.tsx`
-- **Objectif :** Présentation du profil de Gabin Husson.
+- **Objectif :** Présentation de Zenith Production (compétences, matériel, redirection prestations, studio et parcours).
 - **Composants internes :**
   - **Hero Section :** En-tête centré avec un halo lumineux diffus en arrière-plan.
-  - **Viseur Ciné :** Section affichant la photo locale `/public/gabin.webp` sous un filtre d'overlay sombre simulant le viseur d'une caméra ("Live Focus").
-  - **Grille sémantique d'expertises :** Structure en `ul` / `li` utilisant les icônes de `lucide-react` (Camera, Film, Palette, Target) pour lister les champs d'action.
-- **Règle de maintenance :** Cette page est 100% statique et côté serveur. Toute retouche textuelle de sa biographie se fait directement dans ce fichier.
+  - **Grille sémantique Compétences :** Structure en `ul` / `li` utilisant les icônes de `lucide-react` (Camera, Film, Palette, Target).
+  - **Carrousel Matériel (`components/EquipmentCarousel.tsx`) :** Carrousel immersif à 1 photo par vue avec description synchronisée.
+  - **Identité Studio :** Section « Derrière la Caméra : Zenith Production » affichant le logo WebP `/public/zenith-logo.webp`.
+  - **Frise sonore (`components/SoundwaveTimeline.tsx`) :** Parcours chronologique avec onde sonore réactive au scroll.
+- **Règle de maintenance :** Cette page est 100% statique et côté serveur (hors carrousel et timeline client). Toute retouche textuelle se fait directement dans ce fichier.
 
 ### 🪐 Autres routes clés
-- **Accueil (`app/page.tsx`) :** Section Hero animée et mise en avant dynamique des 3 dernières créations de Gabin.
-- **Galerie (`app/projet/page.tsx` & `GalleryClient.tsx`) :** Système d'archives complet filtrable par univers créatif côté client.
+- **Accueil (`app/page.tsx`) :** Section Hero animée, mise en avant des 3 dernières créations et avis Google (`components/GoogleReviewsSection.tsx`).
+- **Galerie (`app/projet/page.tsx` & `GalleryClient.tsx`) :** Système d'archives paginé, filtrable et recherchable côté client avec réponse partielle ISR.
 - **Fiche Projet (`app/projet/[slug]/page.tsx`) :** Récupération dynamique des données (Supabase) et génération asynchrone des médias (Google Drive API).
-- **Contact (`app/contact/page.tsx`) :** Formulaire de demande de devis lié à la Server Action Resend (`app/actions/sendEmail.ts`).
+- **Contact (`app/contact/page.tsx`) :** Onglets Prestations & Contact (coordonnées + formulaire sécurisé lié à `app/actions/sendEmail.ts`).
 
 ---
 
