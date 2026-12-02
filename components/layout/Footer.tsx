@@ -22,7 +22,7 @@ export default function Footer({ socials }: FooterProps) {
 
   return (
     <footer className="w-full bg-z-night border-t border-z-silver/10 pt-16 pb-8 px-6">
-      <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-8">
+      <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-10">
         <div className="flex flex-col items-center md:items-start gap-1">
           <Link href="/" className="group">
             <span className="font-martyric text-6xl text-white group-hover:text-z-blue transition-colors duration-300 drop-shadow-lg">
@@ -31,19 +31,23 @@ export default function Footer({ socials }: FooterProps) {
           </Link>
         </div>
 
-        <div className="flex flex-col sm:flex-row items-center gap-3 sm:gap-6 font-sub text-[11px] font-bold uppercase tracking-widest text-z-muted text-center">
-          <a href="tel:+33785548835" className="hover:text-z-blue transition-colors">
-            <span className="text-z-text/50 mr-1.5">Tél :</span>
-            +33 7 85 54 88 35
-          </a>
-          <span className="hidden sm:inline text-z-border" aria-hidden="true">|</span>
-          <a href="mailto:zenithprod.contact@gmail.com" className="hover:text-z-blue transition-colors">
-            <span className="text-z-text/50 mr-1.5">Mail :</span>
-            zenithprod.contact@gmail.com
-          </a>
-        </div>
+        {/* Emplacement central réservé aux futurs logos partenaires */}
 
-        <SocialLinks variant="footer" links={socials} />
+        <div className="flex flex-col items-center md:items-end gap-4">
+          <SocialLinks variant="footer" links={socials} />
+
+          <div className="flex flex-col sm:flex-row items-center md:justify-end gap-2 sm:gap-4 font-sub text-[10px] font-bold uppercase tracking-widest text-z-muted text-center md:text-right">
+            <a href="tel:+33785548835" className="hover:text-z-blue transition-colors">
+              <span className="text-z-text/50 mr-1">Tél :</span>
+              +33 7 85 54 88 35
+            </a>
+            <span className="hidden sm:inline text-z-border" aria-hidden="true">|</span>
+            <a href="mailto:zenithprod.contact@gmail.com" className="hover:text-z-blue transition-colors">
+              <span className="text-z-text/50 mr-1">Mail :</span>
+              zenithprod.contact@gmail.com
+            </a>
+          </div>
+        </div>
       </div>
 
       <div className="max-w-7xl mx-auto mt-16 pt-6 border-t border-z-silver/10 flex flex-col md:flex-row items-center justify-between gap-4 font-sub text-[10px] font-bold uppercase tracking-widest text-z-muted">
