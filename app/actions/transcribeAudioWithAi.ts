@@ -53,7 +53,7 @@ function parseRetryDelaySeconds(
 export async function transcribeAudioWithAi(
   formData: FormData
 ): Promise<TranscribeAiResult> {
-  const apiKey = process.env.GEMINI_API_KEY;
+  const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!apiKey) {
     return {
       success: false,
@@ -140,9 +140,18 @@ export async function transcribeAudioWithAi(
     }
 
     if (!response.ok) {
+      let detail = '';
+      try {
+        const errJson = (await response.json()) as GeminiResponse;
+        if (errJson.error?.message) {
+          detail = ` : ${errJson.error.message}`;
+        }
+      } catch {
+        // Ignore si le corps n'est pas du JSON
+      }
       return {
         success: false,
-        error: `Erreur lors de la transcription (${response.status}).`,
+        error: `Erreur lors de la transcription (${response.status})${detail}`,
       };
     }
 

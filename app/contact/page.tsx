@@ -318,7 +318,17 @@ function ContactPageContent() {
                           className="inline-flex items-center gap-1.5 text-[11px] font-body text-z-muted hover:text-z-blue transition-colors"
                         >
                           <ExternalLink size={12} />
-                          Ouvrir l&apos;app mail
+                          App mail
+                        </a>
+
+                        <a
+                          href="https://mail.google.com/mail/?view=cm&to=zenithprod.contact@gmail.com"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 text-[11px] font-body text-z-muted hover:text-z-blue transition-colors"
+                        >
+                          <ExternalLink size={12} />
+                          Gmail
                         </a>
                       </div>
                     </div>

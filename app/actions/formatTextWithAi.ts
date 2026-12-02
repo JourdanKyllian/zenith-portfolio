@@ -132,7 +132,7 @@ function parseRetryDelaySeconds(
  * en suivant les règles définies dans `config/EDITOR_AI_RULES.md`.
  */
 export async function formatTextWithAi(currentHtml: string): Promise<FormatAiResult> {
-  const apiKey = process.env.GEMINI_API_KEY;
+  const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!apiKey) {
     return {
       success: false,
@@ -215,9 +215,18 @@ export async function formatTextWithAi(currentHtml: string): Promise<FormatAiRes
     }
 
     if (!response.ok) {
+      let detail = '';
+      try {
+        const errJson = (await response.json()) as GeminiResponse;
+        if (errJson.error?.message) {
+          detail = ` : ${errJson.error.message}`;
+        }
+      } catch {
+        // Ignore si le corps n'est pas du JSON
+      }
       return {
         success: false,
-        error: `Erreur du service IA (${response.status}).`,
+        error: `Erreur du service IA (${response.status})${detail}`,
       };
     }
 

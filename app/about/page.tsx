@@ -156,15 +156,18 @@ export default function AboutPage() {
         </div>
       </section>
 
-      {/* 1. Compétences & Matériel */}
+      {/* 1. Compétences */}
       <section className="max-w-7xl mx-auto px-6 py-14">
         <div className="text-center mb-14">
+          <span className="font-sub text-z-blue text-[10px] font-bold uppercase tracking-[0.3em] mb-4 block">
+            Savoir-faire
+          </span>
           <h2 className="font-display font-bold text-3xl sm:text-5xl uppercase tracking-wide">
-            Compétences &amp; Matériel
+            Compétences
           </h2>
         </div>
 
-        <ul className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 mb-12">
+        <ul className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
           {expertises.map((exp, index) => (
             <li
               key={index}
@@ -182,8 +185,19 @@ export default function AboutPage() {
             </li>
           ))}
         </ul>
+      </section>
 
-        {/* Carrousel Matériel & Outils de Production */}
+      {/* 2. Matériel */}
+      <section className="max-w-7xl mx-auto px-6 py-14">
+        <div className="text-center mb-14">
+          <span className="font-sub text-z-blue text-[10px] font-bold uppercase tracking-[0.3em] mb-4 block">
+            Équipement de Production
+          </span>
+          <h2 className="font-display font-bold text-3xl sm:text-5xl uppercase tracking-wide">
+            Matériel
+          </h2>
+        </div>
+
         <EquipmentCarousel />
       </section>
 
