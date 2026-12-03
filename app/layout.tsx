@@ -8,6 +8,8 @@ import Navbar from "@/components/layout/Navbar";
 import { fetchCvData } from "@/app/actions/getCv";
 import { supabase } from "@/lib/supabase";
 import { AVAILABLE_SOCIALS } from "@/config/socials";
+import { hasActiveTicketing } from "@/lib/ticketing";
+import TicketingFloatingBanner from "@/components/TicketingFloatingBanner";
 
 export const revalidate = 3600; 
 
@@ -33,15 +35,17 @@ export const metadata: Metadata = {
  * @param {React.ReactNode} props.children - Les vues enfants injectées par le routeur.
  */
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode; }>) {
-  const cvData = await fetchCvData();
-
   const queryFields = AVAILABLE_SOCIALS.map(net => `${net.id}_url`).join(', ');
 
-  const { data: paramData } = await supabase
-    .from('parametres')
-    .select(queryFields)
-    .eq('user_id', process.env.NEXT_PUBLIC_PORTFOLIO_USER_ID)
-    .single();
+  const [cvData, { data: paramData }, showTicketing] = await Promise.all([
+    fetchCvData(),
+    supabase
+      .from('parametres')
+      .select(queryFields)
+      .eq('user_id', process.env.NEXT_PUBLIC_PORTFOLIO_USER_ID)
+      .single(),
+    hasActiveTicketing(),
+  ]);
 
   const socials = AVAILABLE_SOCIALS.reduce((acc, net) => {
     acc[net.id] = (paramData as unknown as Record<string, string>)?.[`${net.id}_url`] || "";
@@ -67,9 +71,10 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       </head>
       <body className={`${rajdhani.variable} ${roboto.variable} ${montserrat.variable} antialiased flex flex-col min-h-screen`}>
-        <Navbar cvUrl={cvData.cvUrl} previewUrl={cvData.previewUrl} />
+        <Navbar cvUrl={cvData.cvUrl} previewUrl={cvData.previewUrl} showTicketing={showTicketing} />
         <main className="grow">{children}</main>
-        <Footer socials={socials} />
+        <Footer socials={socials} showTicketing={showTicketing} />
+        <TicketingFloatingBanner showTicketing={showTicketing} />
         <Analytics />
         <SpeedInsights />
       </body>

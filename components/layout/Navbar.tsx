@@ -5,10 +5,12 @@ import { Menu, X, FileText } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import CvModal from '@/components/layout/CvModal';
+import { TICKETING_CONFIG } from '@/config/ticketing';
 
 interface NavbarProps {
   cvUrl: string | null;
   previewUrl: string | null;
+  showTicketing?: boolean;
 }
 
 /**
@@ -24,7 +26,7 @@ const SHOW_CV_BUTTON: boolean = false;
  * @param {string | null} cvUrl - Lien de téléchargement direct du PDF du CV.
  * @param {string | null} previewUrl - Lien de prévisualisation Google Drive du CV.
  */
-export default function Navbar({ cvUrl, previewUrl }: NavbarProps) {
+export default function Navbar({ cvUrl, previewUrl, showTicketing = false }: NavbarProps) {
   const pathname = usePathname();
   const [isOpen, setIsOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -98,6 +100,16 @@ export default function Navbar({ cvUrl, previewUrl }: NavbarProps) {
                 </Link>
               );
             })}
+            {showTicketing && (
+              <a
+                href={TICKETING_CONFIG.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-sub text-[13px] font-bold uppercase tracking-[0.15em] py-2 text-z-blue hover:text-white transition-colors"
+              >
+                Billetterie
+              </a>
+            )}
           </nav>
 
           <div className="flex items-center gap-6 z-1001">
@@ -149,6 +161,17 @@ export default function Navbar({ cvUrl, previewUrl }: NavbarProps) {
                   </Link>
                 );
               })}
+              {showTicketing && (
+                <a
+                  href={TICKETING_CONFIG.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => setIsOpen(false)}
+                  className="font-display text-5xl font-bold uppercase tracking-tighter text-z-blue hover:text-white active:scale-95 transition-all"
+                >
+                  Billetterie
+                </a>
+              )}
             </div>
 
             {SHOW_CV_BUTTON && (

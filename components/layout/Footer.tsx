@@ -3,9 +3,11 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import SocialLinks from '@/components/SocialLinks';
+import { TICKETING_CONFIG } from '@/config/ticketing';
 
 interface FooterProps {
   socials: Record<string, string | null | undefined>;
+  showTicketing?: boolean;
 }
 
 /**
@@ -14,7 +16,7 @@ interface FooterProps {
  *
  * @param {Record<string, string | null | undefined>} socials - Dictionnaire des liens sociaux actifs à afficher.
  */
-export default function Footer({ socials }: FooterProps) {
+export default function Footer({ socials, showTicketing = false }: FooterProps) {
   const pathname = usePathname();
   const currentYear = new Date().getFullYear();
 
@@ -56,6 +58,16 @@ export default function Footer({ socials }: FooterProps) {
         </p>
         
         <div className="flex flex-wrap justify-center items-center gap-6">
+          {showTicketing && (
+            <a
+              href={TICKETING_CONFIG.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-z-blue hover:text-white transition-colors"
+            >
+              Billetterie
+            </a>
+          )}
           <Link href="/contact" className="hover:text-z-blue transition-colors">
             Nous contacter
           </Link>
