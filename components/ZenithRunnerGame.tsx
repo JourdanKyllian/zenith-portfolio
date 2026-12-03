@@ -74,6 +74,7 @@ export default function ZenithRunnerGame({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const phaseRef = useRef<GamePhase>('pseudo');
   const pseudoRef = useRef(pseudo);
+  const gameOverAtRef = useRef(0);
 
   const gameStateRef = useRef({
     playerY: GROUND_Y - STAND_H,
@@ -135,6 +136,7 @@ export default function ZenithRunnerGame({
 
   const handleGameOver = useCallback(async (finalMeters: number) => {
     phaseRef.current = 'gameover';
+    gameOverAtRef.current = performance.now();
     setPhase('gameover');
     setDistance(finalMeters);
     setIsSavingScore(true);
@@ -154,7 +156,9 @@ export default function ZenithRunnerGame({
       if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
         e.preventDefault();
         if (phaseRef.current === 'gameover') {
-          resetAndStart(pseudoRef.current);
+          if (performance.now() - gameOverAtRef.current >= 500) {
+            resetAndStart(pseudoRef.current);
+          }
         } else {
           triggerJump();
         }
@@ -163,7 +167,9 @@ export default function ZenithRunnerGame({
         setDuck(true);
       } else if (e.code === 'Enter' && phaseRef.current === 'gameover') {
         e.preventDefault();
-        resetAndStart(pseudoRef.current);
+        if (performance.now() - gameOverAtRef.current >= 500) {
+          resetAndStart(pseudoRef.current);
+        }
       }
     }
 
@@ -393,145 +399,152 @@ export default function ZenithRunnerGame({
         </div>
 
         {/* Zone de jeu Canvas */}
-        <div className="relative rounded-2xl border border-z-blue/25 bg-[#080810] overflow-hidden shadow-2xl">
+        <div className="relative rounded-2xl border border-z-blue/25 bg-[#080810] overflow-hidden shadow-2xl select-none">
           <canvas
             ref={canvasRef}
             width={CANVAS_W}
             height={CANVAS_H}
-            onClick={() => {
-              if (phase === 'playing') triggerJump();
+            onPointerDown={(e) => {
+              if (phase === 'playing') {
+                e.preventDefault();
+                triggerJump();
+              }
             }}
-            className="w-full h-auto block cursor-pointer touch-manipulation"
+            className="w-full h-[200px] sm:h-auto object-contain block cursor-pointer touch-none select-none"
             style={{ imageRendering: 'pixelated' }}
           />
+        </div>
 
-          {/* Modale de saisie du pseudonyme avant la partie */}
-          {phase === 'pseudo' && (
-            <div className="absolute inset-0 bg-z-bg/85 backdrop-blur-md flex items-center justify-center p-4 z-20">
-              <form
-                onSubmit={handleStartSubmit}
-                className="w-full max-w-md p-6 sm:p-8 rounded-2xl bg-z-card border border-z-blue/30 shadow-2xl space-y-5"
+        {/* Modale de saisie du pseudonyme avant la partie (plein écran sur mobile & desktop) */}
+        {phase === 'pseudo' && (
+          <div className="fixed inset-0 bg-z-bg/85 backdrop-blur-md flex items-center justify-center p-4 z-1000 overflow-y-auto">
+            <form
+              onSubmit={handleStartSubmit}
+              className="w-full max-w-md p-6 sm:p-8 rounded-2xl bg-z-card border border-z-blue/30 shadow-2xl space-y-5 my-auto"
+            >
+              <div className="text-center space-y-2">
+                <span className="font-sub text-[10px] font-bold uppercase tracking-[0.35em] text-z-blue block">
+                  Easter Egg Studio
+                </span>
+                <h1 className="font-display font-bold text-3xl uppercase tracking-wide text-white">
+                  Zenith <span className="text-glow">Run</span>
+                </h1>
+                <p className="font-body text-xs text-z-muted leading-relaxed">
+                  Évitez les trépieds, caméras et drones FPV. Entrez votre pseudonyme pour enregistrer votre record dans le classement saisonnier.
+                </p>
+              </div>
+
+              <div className="space-y-2">
+                <label
+                  htmlFor="runner-pseudo"
+                  className="text-[10px] uppercase font-bold tracking-widest text-z-muted ml-1 block"
+                >
+                  Pseudonyme
+                </label>
+                <input
+                  id="runner-pseudo"
+                  type="text"
+                  required
+                  maxLength={20}
+                  value={pseudo}
+                  onChange={(e) => setPseudo(e.target.value)}
+                  placeholder="Ex : Alex_FPV"
+                  autoFocus
+                  className="w-full bg-z-bg border border-z-border rounded-lg px-4 py-3 text-sm text-white focus:border-z-blue focus:outline-none"
+                />
+                {pseudoError && (
+                  <p className="text-xs text-red-400 font-body">{pseudoError}</p>
+                )}
+              </div>
+
+              <button
+                type="submit"
+                className="btn-blue w-full py-3.5 rounded-xl flex items-center justify-center gap-2 text-xs font-bold uppercase tracking-[0.2em] cursor-pointer"
               >
-                <div className="text-center space-y-2">
-                  <span className="font-sub text-[10px] font-bold uppercase tracking-[0.35em] text-z-blue block">
-                    Easter Egg Studio
-                  </span>
-                  <h1 className="font-display font-bold text-3xl uppercase tracking-wide text-white">
-                    Zenith <span className="text-glow">Run</span>
-                  </h1>
-                  <p className="font-body text-xs text-z-muted leading-relaxed">
-                    Évitez les trépieds, caméras et drones FPV. Entrez votre pseudonyme pour enregistrer votre record dans le classement saisonnier.
-                  </p>
-                </div>
+                <Play size={15} fill="currentColor" /> Lancer la partie
+              </button>
+            </form>
+          </div>
+        )}
 
-                <div className="space-y-2">
-                  <label
-                    htmlFor="runner-pseudo"
-                    className="text-[10px] uppercase font-bold tracking-widest text-z-muted ml-1 block"
-                  >
-                    Pseudonyme
-                  </label>
-                  <input
-                    id="runner-pseudo"
-                    type="text"
-                    required
-                    maxLength={20}
-                    value={pseudo}
-                    onChange={(e) => setPseudo(e.target.value)}
-                    placeholder="Ex : Alex_FPV"
-                    autoFocus
-                    className="w-full bg-z-bg border border-z-border rounded-lg px-4 py-3 text-sm text-white focus:border-z-blue focus:outline-none"
-                  />
-                  {pseudoError && (
-                    <p className="text-xs text-red-400 font-body">{pseudoError}</p>
+        {/* Modale de fin de partie (plein écran sur mobile & desktop) */}
+        {phase === 'gameover' && (
+          <div className="fixed inset-0 bg-z-bg/85 backdrop-blur-md flex items-center justify-center p-4 z-1000 overflow-y-auto">
+            <div className="w-full max-w-md p-6 sm:p-8 rounded-2xl bg-z-card border border-z-blue/30 shadow-2xl space-y-5 text-center my-auto">
+              {(gameResult?.isNewPersonalBest || gameResult?.isTop3) && (
+                <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-z-blue/15 border border-z-blue/40 text-z-blue text-[10px] font-sub font-bold uppercase tracking-[0.2em] animate-bounce">
+                  {gameResult.isTop3 ? (
+                    <>
+                      <Award size={14} /> Entrée dans le Top 3 !
+                    </>
+                  ) : (
+                    <>
+                      <Sparkles size={14} /> Nouveau record personnel !
+                    </>
                   )}
                 </div>
+              )}
 
-                <button
-                  type="submit"
-                  className="btn-blue w-full py-3.5 rounded-xl flex items-center justify-center gap-2 text-xs font-bold uppercase tracking-[0.2em] cursor-pointer"
-                >
-                  <Play size={15} fill="currentColor" /> Lancer la partie
-                </button>
-              </form>
-            </div>
-          )}
+              <div>
+                <h2 className="font-display font-bold text-3xl uppercase tracking-wide text-white">
+                  Tournage interrompu
+                </h2>
+                <p className="font-body text-xs text-z-muted mt-1">
+                  {isSavingScore
+                    ? 'Enregistrement du score...'
+                    : `Classement saison ${season}`}
+                </p>
+              </div>
 
-          {/* Modale de fin de partie */}
-          {phase === 'gameover' && (
-            <div className="absolute inset-0 bg-z-bg/85 backdrop-blur-md flex items-center justify-center p-4 z-20">
-              <div className="w-full max-w-md p-6 sm:p-8 rounded-2xl bg-z-card border border-z-blue/30 shadow-2xl space-y-5 text-center">
-                {(gameResult?.isNewPersonalBest || gameResult?.isTop3) && (
-                  <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-z-blue/15 border border-z-blue/40 text-z-blue text-[10px] font-sub font-bold uppercase tracking-[0.2em] animate-bounce">
-                    {gameResult.isTop3 ? (
-                      <>
-                        <Award size={14} /> Entrée dans le Top 3 !
-                      </>
-                    ) : (
-                      <>
-                        <Sparkles size={14} /> Nouveau record personnel !
-                      </>
-                    )}
-                  </div>
-                )}
-
-                <div>
-                  <h2 className="font-display font-bold text-3xl uppercase tracking-wide text-white">
-                    Tournage interrompu
-                  </h2>
-                  <p className="font-body text-xs text-z-muted mt-1">
-                    {isSavingScore
-                      ? 'Enregistrement du score...'
-                      : `Classement saison ${season}`}
+              <div className="grid grid-cols-3 gap-3">
+                <div className="p-3 rounded-xl bg-z-bg border border-z-border">
+                  <p className="font-sub text-[9px] uppercase tracking-widest text-z-muted">
+                    Distance
+                  </p>
+                  <p className="font-display font-bold text-xl text-white mt-1 tabular-nums">
+                    {distance} m
                   </p>
                 </div>
-
-                <div className="grid grid-cols-3 gap-3">
-                  <div className="p-3 rounded-xl bg-z-bg border border-z-border">
-                    <p className="font-sub text-[9px] uppercase tracking-widest text-z-muted">
-                      Distance
-                    </p>
-                    <p className="font-display font-bold text-xl text-white mt-1 tabular-nums">
-                      {distance} m
-                    </p>
-                  </div>
-                  <div className="p-3 rounded-xl bg-z-bg border border-z-border">
-                    <p className="font-sub text-[9px] uppercase tracking-widest text-z-muted">
-                      Record
-                    </p>
-                    <p className="font-display font-bold text-xl text-z-blue mt-1 tabular-nums">
-                      {personalBest || distance} m
-                    </p>
-                  </div>
-                  <div className="p-3 rounded-xl bg-z-bg border border-z-border">
-                    <p className="font-sub text-[9px] uppercase tracking-widest text-z-muted">
-                      Position
-                    </p>
-                    <p className="font-display font-bold text-xl text-white mt-1 tabular-nums">
-                      {gameResult?.rank ? `#${gameResult.rank}` : '—'}
-                    </p>
-                  </div>
+                <div className="p-3 rounded-xl bg-z-bg border border-z-border">
+                  <p className="font-sub text-[9px] uppercase tracking-widest text-z-muted">
+                    Record
+                  </p>
+                  <p className="font-display font-bold text-xl text-z-blue mt-1 tabular-nums">
+                    {personalBest || distance} m
+                  </p>
                 </div>
-
-                <div className="flex flex-col sm:flex-row gap-3 pt-1">
-                  <button
-                    type="button"
-                    onClick={() => resetAndStart(pseudoRef.current)}
-                    className="btn-blue flex-1 py-3.5 rounded-xl flex items-center justify-center gap-2 text-xs font-bold uppercase tracking-[0.2em] cursor-pointer"
-                  >
-                    <RotateCcw size={14} /> Rejouer
-                  </button>
-                  <Link
-                    href="/about"
-                    className="btn-outline flex-1 py-3.5 rounded-xl flex items-center justify-center gap-2 text-xs font-bold uppercase tracking-[0.2em]"
-                  >
-                    Revenir sur le site
-                  </Link>
+                <div className="p-3 rounded-xl bg-z-bg border border-z-border">
+                  <p className="font-sub text-[9px] uppercase tracking-widest text-z-muted">
+                    Position
+                  </p>
+                  <p className="font-display font-bold text-xl text-white mt-1 tabular-nums">
+                    {gameResult?.rank ? `#${gameResult.rank}` : '—'}
+                  </p>
                 </div>
               </div>
+
+              <div className="flex flex-col sm:flex-row gap-3 pt-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (performance.now() - gameOverAtRef.current >= 450) {
+                      resetAndStart(pseudoRef.current);
+                    }
+                  }}
+                  className="btn-blue flex-1 py-3.5 rounded-xl flex items-center justify-center gap-2 text-xs font-bold uppercase tracking-[0.2em] cursor-pointer"
+                >
+                  <RotateCcw size={14} /> Rejouer
+                </button>
+                <Link
+                  href="/about"
+                  className="btn-outline flex-1 py-3.5 rounded-xl flex items-center justify-center gap-2 text-xs font-bold uppercase tracking-[0.2em]"
+                >
+                  Revenir sur le site
+                </Link>
+              </div>
             </div>
-          )}
-        </div>
+          </div>
+        )}
 
         {/* Commandes tactiles (mobile & tablette) + Légende clavier */}
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
