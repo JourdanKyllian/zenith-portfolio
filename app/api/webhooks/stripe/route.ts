@@ -3,7 +3,10 @@ import crypto from 'node:crypto';
 import { Resend } from 'resend';
 import { supabase } from '@/lib/supabase';
 
-const resend = new Resend(process.env.RESEND_API_KEY);
+function getTicketingResendClient(): Resend | null {
+  const key = (process.env.RESEND_TICKETING_API_KEY || process.env.RESEND_API_KEY)?.trim();
+  return key ? new Resend(key) : null;
+}
 
 function verifyStripeSignature(
   rawBody: string,
@@ -104,8 +107,9 @@ export async function POST(request: Request) {
         const typedEv = ev as { title: string; event_date: string; venue: string } | null;
         const formattedPrice = (typed.total_cents / 100).toFixed(2).replace('.', ',');
 
-        if (process.env.RESEND_API_KEY) {
-          await resend.emails.send({
+        const ticketingResend = getTicketingResendClient();
+        if (ticketingResend) {
+          await ticketingResend.emails.send({
             from: 'Zenith Production <contact@zenithproduction.fr>',
             to: typed.buyer_email,
             subject: `Votre billet [${typed.ticket_code}] — ${typedEv?.title || 'Événement Zenith Production'}`,
