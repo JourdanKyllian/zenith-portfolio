@@ -19,11 +19,20 @@ const montserrat = Montserrat({ subsets: ["latin"], weight: ["300", "400", "500"
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://zenithproduction.fr'),
-  title: "ZENITH PRODUCTION",
-  description: "Portfolio officiel de Zenith Production — Gabin Husson. Services professionnels en graphisme, cadrage, montage vidéo et post-production.",
+  title: {
+    default: "ZENITH PRODUCTION — Studio Audiovisuel & Design Graphique",
+    template: "%s",
+  },
+  description: "Zenith Production : studio de production audiovisuelle, cadrage, montage vidéo, post-production et design graphique.",
   applicationName: "ZENITH PRODUCTION",
   appleWebApp: { title: "ZENITH PRODUCTION", statusBarStyle: "black-translucent" },
-  openGraph: { title: "ZENITH PRODUCTION", description: "Gabin Husson — Zenith Production · Graphiste, Cadreur, Monteur Vidéo & Photo", siteName: "ZENITH PRODUCTION", locale: "fr_FR", type: "website" },
+  openGraph: {
+    title: "ZENITH PRODUCTION — Studio Audiovisuel & Graphique",
+    description: "Découvrez les réalisations de Zenith Production : clips, captations, montage vidéo, post-production et identité visuelle.",
+    siteName: "ZENITH PRODUCTION",
+    locale: "fr_FR",
+    type: "website",
+  },
 };
 
 /**

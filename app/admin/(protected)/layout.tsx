@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
-import { LogOut, FolderKanban, Tags, Settings, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
+import { LogOut, FolderKanban, Tags, Settings, PanelLeftClose, PanelLeftOpen, Ticket } from 'lucide-react';
 import Link from 'next/link';
 
 /**
@@ -53,6 +53,7 @@ export default function AdminProtectedLayout({
   const navLinks = [
     { href: '/admin/dashboard', icon: FolderKanban, label: 'Projets' },
     { href: '/admin/categories', icon: Tags, label: 'Catégories' },
+    { href: '/admin/billetterie', icon: Ticket, label: 'Billetterie' },
     { href: '/admin/configuration', icon: Settings, label: 'Configuration' },
   ];
 

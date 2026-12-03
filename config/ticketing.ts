@@ -6,8 +6,8 @@
 export const TICKETING_CONFIG = {
   /** Coupe-circuit manuel côté frontend (mettre à `false` pour masquer de force). */
   enabled: true,
-  /** URL du site externe dédié à la billetterie. */
-  url: 'https://billetterie.zenithproduction.fr',
+  /** URL de la page dédiée à la billetterie (interne ou sous-domaine). */
+  url: '/billetterie',
   /** Nom de la table Supabase vérifiée pour ce `user_id`. */
   tableName: 'events',
 } as const;

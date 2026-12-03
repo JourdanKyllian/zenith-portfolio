@@ -10,6 +10,9 @@ export const metadata: Metadata = {
   title: 'La Galerie | ZENITH PRODUCTION',
   description:
     'Explorez les univers artistiques et l’ensemble des projets de Zenith Production : clips, vidéos, et créations graphiques.',
+  alternates: {
+    canonical: '/projet',
+  },
 };
 
 function truncateDescriptionExcerpt(html: string | null, maxLength = 220): string | null {

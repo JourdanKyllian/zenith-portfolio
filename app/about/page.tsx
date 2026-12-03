@@ -18,6 +18,9 @@ export const metadata: Metadata = {
   title: 'À Propos | ZENITH PRODUCTION',
   description:
     "Découvrez Zenith Production : compétences, matériel de production, prestations audiovisuelles & graphiques, et l'histoire du studio.",
+  alternates: {
+    canonical: '/about',
+  },
 };
 
 /**

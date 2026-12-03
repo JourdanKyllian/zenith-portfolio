@@ -45,7 +45,24 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { data } = await supabase.from('projet').select('*, categorie(*)').eq('slug', slug).eq('user_id', process.env.NEXT_PUBLIC_PORTFOLIO_USER_ID).single();
   if (!data) return { title: 'Projet — ZENITH PRODUCTION' };
   const project = data as unknown as Projet;
-  return { title: `${project.titre} — ${project.categorie?.name || 'Général'} | ZENITH PRODUCTION` };
+  const title = `${project.titre} — ${project.categorie?.name || 'Général'} | ZENITH PRODUCTION`;
+  const plainDescription = project.description
+    ? project.description.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160)
+    : `Découvrez le projet ${project.titre} réalisé par Zenith Production.`;
+
+  return {
+    title,
+    description: plainDescription,
+    alternates: {
+      canonical: `/projet/${slug}`,
+    },
+    openGraph: {
+      title,
+      description: plainDescription,
+      url: `/projet/${slug}`,
+      type: 'article',
+    },
+  };
 }
 
 /**

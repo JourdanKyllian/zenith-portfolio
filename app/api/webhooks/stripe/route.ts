@@ -1,0 +1,142 @@
+import { NextResponse } from 'next/server';
+import crypto from 'node:crypto';
+import { Resend } from 'resend';
+import { supabase } from '@/lib/supabase';
+
+const resend = new Resend(process.env.RESEND_API_KEY);
+
+function verifyStripeSignature(
+  rawBody: string,
+  sigHeader: string | null,
+  secret: string
+): boolean {
+  if (!sigHeader) return false;
+  const parts = sigHeader.split(',').reduce<Record<string, string>>((acc, item) => {
+    const [k, v] = item.split('=');
+    if (k && v) acc[k.trim()] = v.trim();
+    return acc;
+  }, {});
+
+  const timestamp = parts.t;
+  const v1 = parts.v1;
+  if (!timestamp || !v1) return false;
+
+  const expected = crypto
+    .createHmac('sha256', secret)
+    .update(`${timestamp}.${rawBody}`, 'utf8')
+    .digest('hex');
+
+  if (expected.length !== v1.length) return false;
+  return crypto.timingSafeEqual(Buffer.from(expected, 'utf8'), Buffer.from(v1, 'utf8'));
+}
+
+interface StripeWebhookEvent {
+  type?: string;
+  data?: {
+    object?: {
+      id?: string;
+      metadata?: {
+        order_id?: string;
+        ticket_code?: string;
+      };
+    };
+  };
+}
+
+/**
+ * Webhook Stripe vérifié cryptographiquement :
+ * valide le paiement en base et expédie le billet par e-mail via Resend.
+ */
+export async function POST(request: Request) {
+  const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET?.trim();
+  if (!webhookSecret || !supabase) {
+    return NextResponse.json({ error: 'Webhook non configuré.' }, { status: 503 });
+  }
+
+  const rawBody = await request.text();
+  const sigHeader = request.headers.get('stripe-signature');
+
+  if (!verifyStripeSignature(rawBody, sigHeader, webhookSecret)) {
+    return NextResponse.json({ error: 'Signature Stripe invalide.' }, { status: 400 });
+  }
+
+  let event: StripeWebhookEvent;
+  try {
+    event = JSON.parse(rawBody) as StripeWebhookEvent;
+  } catch {
+    return NextResponse.json({ error: 'JSON invalide.' }, { status: 400 });
+  }
+
+  const sessionObj = event.data?.object;
+  const orderId = Number(sessionObj?.metadata?.order_id);
+
+  if (event.type === 'checkout.session.completed' && Number.isFinite(orderId)) {
+    const { data: order } = await supabase
+      .from('ticket_orders')
+      .select('id, event_id, buyer_name, buyer_email, quantity, total_cents, status, ticket_code')
+      .eq('id', orderId)
+      .maybeSingle();
+
+    if (order) {
+      const typed = order as {
+        id: number;
+        event_id: number;
+        buyer_name: string;
+        buyer_email: string;
+        quantity: number;
+        total_cents: number;
+        status: string;
+        ticket_code: string;
+      };
+
+      if (typed.status !== 'paid') {
+        await supabase
+          .from('ticket_orders')
+          .update({ status: 'paid' })
+          .eq('id', typed.id);
+
+        const { data: ev } = await supabase
+          .from('events')
+          .select('title, event_date, venue')
+          .eq('id', typed.event_id)
+          .maybeSingle();
+
+        const typedEv = ev as { title: string; event_date: string; venue: string } | null;
+        const formattedPrice = (typed.total_cents / 100).toFixed(2).replace('.', ',');
+
+        if (process.env.RESEND_API_KEY) {
+          await resend.emails.send({
+            from: 'Zenith Production <contact@zenithproduction.fr>',
+            to: typed.buyer_email,
+            subject: `Votre billet [${typed.ticket_code}] — ${typedEv?.title || 'Événement Zenith Production'}`,
+            html: `
+              <div style="font-family: sans-serif; line-height: 1.6; color: #151522; max-width: 600px; margin: 0 auto; padding: 24px; border: 1px solid #eee; border-radius: 12px;">
+                <h2 style="color: #007BFF; margin-top: 0;">Confirmation de réservation</h2>
+                <p>Bonjour <strong>${typed.buyer_name}</strong>,</p>
+                <p>Votre paiement de <strong>${formattedPrice} €</strong> pour <strong>${typed.quantity} place(s)</strong> est confirmé.</p>
+                <div style="background: #f4f7fb; border: 1px solid #dce8ff; border-radius: 10px; padding: 18px; text-align: center; margin: 20px 0;">
+                  <p style="margin: 0; font-size: 11px; text-transform: uppercase; letter-spacing: 2px; color: #555;">Code Billet à présenter à l'entrée</p>
+                  <p style="margin: 8px 0 0 0; font-size: 26px; font-weight: bold; letter-spacing: 4px; color: #007BFF;">${typed.ticket_code}</p>
+                </div>
+                ${
+                  typedEv
+                    ? `<p><strong>Événement :</strong> ${typedEv.title}<br/><strong>Date :</strong> ${new Date(typedEv.event_date).toLocaleString('fr-FR')}<br/><strong>Lieu :</strong> ${typedEv.venue}</p>`
+                    : ''
+                }
+                <p style="font-size: 12px; color: #666;">À très vite,<br/><strong>Zenith Production</strong></p>
+              </div>
+            `,
+          });
+        }
+      }
+    }
+  } else if (event.type === 'checkout.session.expired' && Number.isFinite(orderId)) {
+    await supabase
+      .from('ticket_orders')
+      .update({ status: 'expired' })
+      .eq('id', orderId)
+      .eq('status', 'pending');
+  }
+
+  return NextResponse.json({ received: true });
+}

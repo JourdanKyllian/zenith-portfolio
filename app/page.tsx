@@ -1,3 +1,4 @@
+import { Metadata } from 'next';
 import { supabase } from '@/lib/supabase';
 import Hero from '@/components/Hero';
 import ProjectCard from '@/components/project/ProjectCard';
@@ -6,6 +7,15 @@ import Link from 'next/link';
 import { Projet } from '@/types';
 
 export const revalidate = 3600;
+
+export const metadata: Metadata = {
+  title: 'ZENITH PRODUCTION — Studio Audiovisuel & Design Graphique',
+  description:
+    'Portfolio officiel de Zenith Production : captation vidéo, montage, post-production, design graphique et stratégie digitale.',
+  alternates: {
+    canonical: '/',
+  },
+};
 
 /**
  * Extrait l'identifiant d'une vidéo YouTube à partir de son URL.

@@ -1,0 +1,279 @@
+'use server';
+
+import { supabase } from '@/lib/supabase';
+import { purgeCache } from '@/app/actions/revalidate';
+
+export interface TicketingEvent {
+  id: number;
+  user_id: string;
+  slug: string;
+  title: string;
+  description: string | null;
+  event_date: string;
+  venue: string;
+  price_cents: number;
+  capacity: number;
+  is_active: boolean;
+  created_at: string;
+}
+
+export interface EventWithAvailability extends TicketingEvent {
+  paid_count: number;
+  pending_count: number;
+  available_seats: number;
+}
+
+export interface TicketOrder {
+  id: number;
+  user_id: string;
+  event_id: number;
+  stripe_session_id: string | null;
+  buyer_name: string;
+  buyer_email: string;
+  quantity: number;
+  total_cents: number;
+  status: 'pending' | 'paid' | 'expired' | 'refunded';
+  ticket_code: string;
+  expires_at: string;
+  checked_in_at: string | null;
+  created_at: string;
+}
+
+/**
+ * Récupère les événements actifs pour le portfolio courant avec le décompte
+ * temps réel des places payées, en cours de réservation (non expirées) et disponibles.
+ */
+export async function getPublicActiveEvents(): Promise<EventWithAvailability[]> {
+  const userId = process.env.NEXT_PUBLIC_PORTFOLIO_USER_ID;
+  if (!supabase || !userId) return [];
+
+  try {
+    const { data: events, error } = await supabase
+      .from('events')
+      .select('*')
+      .eq('user_id', userId)
+      .eq('is_active', true)
+      .order('event_date', { ascending: true });
+
+    if (error || !events || events.length === 0) return [];
+
+    const eventList = events as TicketingEvent[];
+    const eventIds = eventList.map((e) => e.id);
+    const nowIso = new Date().toISOString();
+
+    const { data: orders } = await supabase
+      .from('ticket_orders')
+      .select('event_id, quantity, status, expires_at')
+      .in('event_id', eventIds)
+      .in('status', ['paid', 'pending']);
+
+    const orderRows = (orders as Array<{
+      event_id: number;
+      quantity: number;
+      status: string;
+      expires_at: string;
+    }> | null) || [];
+
+    return eventList.map((ev) => {
+      let paid = 0;
+      let pending = 0;
+      for (const ord of orderRows) {
+        if (ord.event_id !== ev.id) continue;
+        if (ord.status === 'paid') {
+          paid += ord.quantity;
+        } else if (ord.status === 'pending' && ord.expires_at > nowIso) {
+          pending += ord.quantity;
+        }
+      }
+      return {
+        ...ev,
+        paid_count: paid,
+        pending_count: pending,
+        available_seats: Math.max(0, ev.capacity - paid - pending),
+      };
+    });
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Récupère tous les événements (actifs et inactifs) pour l'administration.
+ */
+export async function getAdminEventsWithStats(): Promise<{
+  events: EventWithAvailability[];
+  orders: TicketOrder[];
+}> {
+  const userId = process.env.NEXT_PUBLIC_PORTFOLIO_USER_ID;
+  if (!supabase || !userId) return { events: [], orders: [] };
+
+  try {
+    const [{ data: events }, { data: orders }] = await Promise.all([
+      supabase
+        .from('events')
+        .select('*')
+        .eq('user_id', userId)
+        .order('event_date', { ascending: true }),
+      supabase
+        .from('ticket_orders')
+        .select('*')
+        .eq('user_id', userId)
+        .order('created_at', { ascending: false }),
+    ]);
+
+    const eventList = (events as TicketingEvent[] | null) || [];
+    const orderList = (orders as TicketOrder[] | null) || [];
+    const nowIso = new Date().toISOString();
+
+    const enriched: EventWithAvailability[] = eventList.map((ev) => {
+      let paid = 0;
+      let pending = 0;
+      for (const ord of orderList) {
+        if (ord.event_id !== ev.id) continue;
+        if (ord.status === 'paid') {
+          paid += ord.quantity;
+        } else if (ord.status === 'pending' && ord.expires_at > nowIso) {
+          pending += ord.quantity;
+        }
+      }
+      return {
+        ...ev,
+        paid_count: paid,
+        pending_count: pending,
+        available_seats: Math.max(0, ev.capacity - paid - pending),
+      };
+    });
+
+    return { events: enriched, orders: orderList };
+  } catch {
+    return { events: [], orders: [] };
+  }
+}
+
+export async function createTicketingEvent(input: {
+  title: string;
+  description: string;
+  eventDate: string;
+  venue: string;
+  priceEuros: number;
+  capacity: number;
+}): Promise<{ success: boolean; error?: string }> {
+  const userId = process.env.NEXT_PUBLIC_PORTFOLIO_USER_ID;
+  if (!supabase || !userId) {
+    return { success: false, error: 'Configuration Supabase manquante.' };
+  }
+
+  const title = input.title.trim();
+  const venue = input.venue.trim();
+  if (!title || !venue || !input.eventDate) {
+    return { success: false, error: 'Titre, date et lieu sont obligatoires.' };
+  }
+
+  const priceCents = Math.max(100, Math.round(input.priceEuros * 100));
+  const capacity = Math.max(1, Math.floor(input.capacity));
+  const slug =
+    title
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '') +
+    '-' +
+    Date.now().toString(36).slice(-4);
+
+  const { error } = await supabase.from('events').insert([
+    {
+      user_id: userId,
+      slug,
+      title,
+      description: input.description.trim() || null,
+      event_date: new Date(input.eventDate).toISOString(),
+      venue,
+      price_cents: priceCents,
+      capacity,
+      is_active: true,
+    },
+  ]);
+
+  if (error) {
+    return { success: false, error: error.message };
+  }
+
+  await purgeCache();
+  return { success: true };
+}
+
+export async function toggleEventActive(
+  eventId: number,
+  nextActive: boolean
+): Promise<{ success: boolean; error?: string }> {
+  const userId = process.env.NEXT_PUBLIC_PORTFOLIO_USER_ID;
+  if (!supabase || !userId) return { success: false, error: 'Non configuré.' };
+
+  const { error } = await supabase
+    .from('events')
+    .update({ is_active: nextActive })
+    .eq('id', eventId)
+    .eq('user_id', userId);
+
+  if (error) return { success: false, error: error.message };
+  await purgeCache();
+  return { success: true };
+}
+
+export async function deleteTicketingEvent(
+  eventId: number
+): Promise<{ success: boolean; error?: string }> {
+  const userId = process.env.NEXT_PUBLIC_PORTFOLIO_USER_ID;
+  if (!supabase || !userId) return { success: false, error: 'Non configuré.' };
+
+  const { error } = await supabase
+    .from('events')
+    .delete()
+    .eq('id', eventId)
+    .eq('user_id', userId);
+
+  if (error) return { success: false, error: error.message };
+  await purgeCache();
+  return { success: true };
+}
+
+export async function markTicketCheckedIn(
+  ticketCode: string
+): Promise<{ success: boolean; error?: string }> {
+  const userId = process.env.NEXT_PUBLIC_PORTFOLIO_USER_ID;
+  if (!supabase || !userId) return { success: false, error: 'Non configuré.' };
+
+  const cleanCode = ticketCode.trim().toUpperCase();
+  if (!cleanCode) return { success: false, error: 'Code billet vide.' };
+
+  const { data: order, error: findErr } = await supabase
+    .from('ticket_orders')
+    .select('id, status, checked_in_at')
+    .eq('user_id', userId)
+    .eq('ticket_code', cleanCode)
+    .maybeSingle();
+
+  if (findErr || !order) {
+    return { success: false, error: 'Billet introuvable.' };
+  }
+
+  const typed = order as { id: number; status: string; checked_in_at: string | null };
+  if (typed.status !== 'paid') {
+    return { success: false, error: 'Ce billet n’est pas payé ou a expiré.' };
+  }
+  if (typed.checked_in_at) {
+    return {
+      success: false,
+      error: `Billet déjà validé le ${new Date(typed.checked_in_at).toLocaleString('fr-FR')}.`,
+    };
+  }
+
+  const { error } = await supabase
+    .from('ticket_orders')
+    .update({ checked_in_at: new Date().toISOString() })
+    .eq('id', typed.id);
+
+  if (error) return { success: false, error: error.message };
+  return { success: true };
+}
