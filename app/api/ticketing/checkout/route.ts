@@ -2,11 +2,25 @@ import { NextResponse } from 'next/server';
 import crypto from 'node:crypto';
 import { supabase } from '@/lib/supabase';
 
+const MAX_TICKETS_PER_ORDER = 5;
+const MAX_TICKETS_PER_EMAIL_PER_EVENT = 5;
+const POW_DIFFICULTY = 3;
+const MIN_CHECKOUT_DELAY_MS = 2000;
+const MAX_CHALLENGE_AGE_MS = 2 * 60 * 60 * 1000;
+
 interface CheckoutPayload {
   eventId?: number;
   quantity?: number;
   buyerName?: string;
   buyerEmail?: string;
+  acceptedCgv?: boolean;
+  pow?: {
+    salt?: string;
+    ts?: number;
+    difficulty?: number;
+    sig?: string;
+    nonce?: string;
+  };
 }
 
 interface StripeSessionResponse {
@@ -15,9 +29,61 @@ interface StripeSessionResponse {
   error?: { message?: string };
 }
 
+function getTicketingSecret(): string {
+  return (
+    process.env.CONTACT_FORM_SECRET ||
+    process.env.STRIPE_SECRET_KEY ||
+    process.env.RESEND_API_KEY ||
+    'zenith-ticketing-fallback-secret'
+  );
+}
+
+function verifyPowChallenge(pow: CheckoutPayload['pow']): string | null {
+  const salt = (pow?.salt || '').trim();
+  const ts = Number(pow?.ts);
+  const difficulty = Number(pow?.difficulty);
+  const sig = (pow?.sig || '').trim();
+  const nonce = (pow?.nonce || '').trim();
+
+  if (!salt || !sig || !nonce || !Number.isFinite(ts) || difficulty !== POW_DIFFICULTY) {
+    return 'Vérification de sécurité manquante. Veuillez recharger la page.';
+  }
+
+  const expectedSig = crypto
+    .createHmac('sha256', getTicketingSecret())
+    .update(`${salt}:${ts}:${difficulty}`)
+    .digest('hex');
+
+  if (
+    expectedSig.length !== sig.length ||
+    !crypto.timingSafeEqual(Buffer.from(expectedSig, 'utf8'), Buffer.from(sig, 'utf8'))
+  ) {
+    return 'Jeton de sécurité invalide. Veuillez recharger la page.';
+  }
+
+  const elapsed = Date.now() - ts;
+  if (elapsed < MIN_CHECKOUT_DELAY_MS) {
+    return 'Action trop rapide. Veuillez vérifier vos informations.';
+  }
+  if (elapsed > MAX_CHALLENGE_AGE_MS) {
+    return 'La session a expiré. Veuillez recharger la page.';
+  }
+
+  const hash = crypto
+    .createHash('sha256')
+    .update(`${salt}:${ts}:${nonce}`)
+    .digest('hex');
+
+  if (!hash.startsWith('0'.repeat(POW_DIFFICULTY))) {
+    return 'Validation anti-bot échouée. Veuillez réessayer.';
+  }
+
+  return null;
+}
+
 /**
- * Crée une réservation temporaire (verrou atomique via RPC `reserve_ticket_order` si disponible)
- * puis génère une session Stripe Checkout hébergée (expiration 30 min).
+ * Crée une réservation temporaire sécurisée (anti-bot PoW, rate limit IP, plafond par e-mail,
+ * verrou atomique SQL) puis génère une session Stripe Checkout avec Idempotency-Key.
  */
 export async function POST(request: Request) {
   const stripeKey = process.env.STRIPE_SECRET_KEY?.trim();
@@ -37,8 +103,23 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Requête invalide.' }, { status: 400 });
   }
 
+  const powError = verifyPowChallenge(body.pow);
+  if (powError) {
+    return NextResponse.json({ error: powError }, { status: 403 });
+  }
+
+  if (!body.acceptedCgv) {
+    return NextResponse.json(
+      { error: 'Veuillez accepter les CGV et mentions légales avant de payer.' },
+      { status: 400 }
+    );
+  }
+
   const eventId = Number(body.eventId);
-  const quantity = Math.max(1, Math.min(10, Math.floor(Number(body.quantity || 1))));
+  const quantity = Math.max(
+    1,
+    Math.min(MAX_TICKETS_PER_ORDER, Math.floor(Number(body.quantity || 1)))
+  );
   const buyerName = (body.buyerName || '').trim().slice(0, 80);
   const buyerEmail = (body.buyerEmail || '').trim().toLowerCase().slice(0, 180);
 
@@ -46,6 +127,54 @@ export async function POST(request: Request) {
     return NextResponse.json(
       { error: 'Veuillez renseigner un nom et une adresse e-mail valides.' },
       { status: 400 }
+    );
+  }
+
+  // Rate limiting IP (max 4 checkouts / 15 min)
+  const ip = request.headers.get('x-forwarded-for')?.split(',')[0].trim() || '127.0.0.1';
+  const rateLimitKey = `ticketing:${ip}`;
+  const fifteenMinAgoIso = new Date(Date.now() - 15 * 60 * 1000).toISOString();
+
+  try {
+    const { count: recentAttempts } = await supabase
+      .from('form_rate_limits')
+      .select('*', { count: 'exact', head: true })
+      .eq('ip_address', rateLimitKey)
+      .gte('created_at', fifteenMinAgoIso);
+
+    if (recentAttempts && recentAttempts >= 4) {
+      return NextResponse.json(
+        { error: 'Trop de tentatives récentes. Veuillez patienter quelques minutes.' },
+        { status: 429 }
+      );
+    }
+  } catch {
+    // Continue si la table rate limit n'est pas joignable
+  }
+
+  // Plafond par e-mail sur cet événement (max 5 billets au total par personne)
+  const nowIso = new Date().toISOString();
+  const { data: emailOrders } = await supabase
+    .from('ticket_orders')
+    .select('quantity, status, expires_at')
+    .eq('event_id', eventId)
+    .eq('buyer_email', buyerEmail)
+    .in('status', ['paid', 'pending']);
+
+  const alreadyHeld = ((emailOrders as Array<{
+    quantity: number;
+    status: string;
+    expires_at: string;
+  }> | null) || [])
+    .filter((o) => o.status === 'paid' || (o.status === 'pending' && o.expires_at > nowIso))
+    .reduce((acc, o) => acc + o.quantity, 0);
+
+  if (alreadyHeld + quantity > MAX_TICKETS_PER_EMAIL_PER_EVENT) {
+    return NextResponse.json(
+      {
+        error: `Limite de ${MAX_TICKETS_PER_EMAIL_PER_EVENT} billets par personne atteinte pour cet événement.`,
+      },
+      { status: 409 }
     );
   }
 
@@ -85,7 +214,6 @@ export async function POST(request: Request) {
     eventTitle = res.event_title;
     unitPriceCents = res.price_cents;
   } else {
-    // Fallback si la RPC n'est pas encore installée
     const { data: ev } = await supabase
       .from('events')
       .select('id, title, price_cents, capacity, is_active')
@@ -99,7 +227,6 @@ export async function POST(request: Request) {
     }
 
     const typedEv = ev as { id: number; title: string; price_cents: number; capacity: number };
-    const nowIso = new Date().toISOString();
     const { data: existingOrders } = await supabase
       .from('ticket_orders')
       .select('quantity, status, expires_at')
@@ -169,6 +296,7 @@ export async function POST(request: Request) {
     headers: {
       Authorization: `Bearer ${stripeKey}`,
       'Content-Type': 'application/x-www-form-urlencoded',
+      'Idempotency-Key': `checkout-order-${orderId}`,
     },
     body: formParams.toString(),
   });
@@ -182,10 +310,15 @@ export async function POST(request: Request) {
     );
   }
 
-  await supabase
-    .from('ticket_orders')
-    .update({ stripe_session_id: stripeJson.id })
-    .eq('id', orderId);
+  await Promise.all([
+    supabase
+      .from('ticket_orders')
+      .update({ stripe_session_id: stripeJson.id })
+      .eq('id', orderId),
+    supabase
+      .from('form_rate_limits')
+      .insert([{ ip_address: rateLimitKey }]),
+  ]);
 
   return NextResponse.json({ url: stripeJson.url });
 }

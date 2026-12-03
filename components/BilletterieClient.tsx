@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import {
@@ -13,14 +13,40 @@ import {
   Loader2,
   ArrowLeft,
 } from 'lucide-react';
-import type { EventWithAvailability } from '@/app/actions/ticketing';
+import {
+  getTicketingChallenge,
+  type EventWithAvailability,
+  type TicketingChallenge,
+} from '@/app/actions/ticketing';
 
 interface BilletterieClientProps {
   events: EventWithAvailability[];
 }
 
+const MAX_TICKETS_PER_ORDER = 5;
+
+async function solveProofOfWork(
+  salt: string,
+  ts: number,
+  difficulty: number
+): Promise<string> {
+  const prefix = '0'.repeat(difficulty);
+  const encoder = new TextEncoder();
+  let nonce = 0;
+
+  while (true) {
+    const data = encoder.encode(`${salt}:${ts}:${nonce}`);
+    const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+    const hashArray = Array.from(new Uint8Array(hashBuffer));
+    const hashHex = hashArray.map((b) => b.toString(16).padStart(2, '0')).join('');
+    if (hashHex.startsWith(prefix)) return nonce.toString();
+    nonce += 1;
+  }
+}
+
 /**
- * Interface publique de réservation de billets (Stripe Checkout).
+ * Interface publique de réservation de billets (Stripe Checkout) avec protection anti-bot
+ * Proof-of-Work, limite à 5 billets par personne et acceptation des CGV.
  */
 export default function BilletterieClient({ events }: BilletterieClientProps) {
   const searchParams = useSearchParams();
@@ -31,15 +57,28 @@ export default function BilletterieClient({ events }: BilletterieClientProps) {
   const [quantity, setQuantity] = useState(1);
   const [buyerName, setBuyerName] = useState('');
   const [buyerEmail, setBuyerEmail] = useState('');
+  const [acceptedCgv, setAcceptedCgv] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  const challengeRef = useRef<TicketingChallenge | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    getTicketingChallenge().then((challenge) => {
+      if (active) challengeRef.current = challenge;
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const activeEvent =
     events.find((e) => e.id === selectedEventId) ?? events[0];
 
   if (!activeEvent) return null;
 
-  const maxQty = Math.min(10, activeEvent.available_seats);
+  const maxQty = Math.min(MAX_TICKETS_PER_ORDER, activeEvent.available_seats);
   const safeQty = maxQty > 0 ? Math.min(quantity, maxQty) : 0;
   const totalEuros = ((activeEvent.price_cents * safeQty) / 100)
     .toFixed(2)
@@ -48,11 +87,27 @@ export default function BilletterieClient({ events }: BilletterieClientProps) {
   async function handleCheckout(e: React.FormEvent) {
     e.preventDefault();
     if (!activeEvent || safeQty <= 0 || isSubmitting) return;
+    if (!acceptedCgv) {
+      setErrorMessage('Veuillez accepter les CGV et mentions légales pour continuer.');
+      return;
+    }
 
     setIsSubmitting(true);
     setErrorMessage(null);
 
     try {
+      let challenge = challengeRef.current;
+      if (!challenge) {
+        challenge = await getTicketingChallenge();
+        challengeRef.current = challenge;
+      }
+
+      const nonce = await solveProofOfWork(
+        challenge.salt,
+        challenge.ts,
+        challenge.difficulty
+      );
+
       const response = await fetch('/api/ticketing/checkout', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -61,12 +116,21 @@ export default function BilletterieClient({ events }: BilletterieClientProps) {
           quantity: safeQty,
           buyerName,
           buyerEmail,
+          acceptedCgv,
+          pow: {
+            salt: challenge.salt,
+            ts: challenge.ts,
+            difficulty: challenge.difficulty,
+            sig: challenge.sig,
+            nonce,
+          },
         }),
       });
 
       const data = (await response.json()) as { url?: string; error?: string };
       if (!response.ok || !data.url) {
         setErrorMessage(data.error || 'Impossible de lancer le paiement.');
+        challengeRef.current = await getTicketingChallenge();
         setIsSubmitting(false);
         return;
       }
@@ -74,6 +138,7 @@ export default function BilletterieClient({ events }: BilletterieClientProps) {
       window.location.href = data.url;
     } catch {
       setErrorMessage('Erreur réseau lors de la connexion à Stripe.');
+      challengeRef.current = await getTicketingChallenge();
       setIsSubmitting(false);
     }
   }
@@ -206,7 +271,7 @@ export default function BilletterieClient({ events }: BilletterieClientProps) {
                     Jauge totale
                   </p>
                   <p className="font-body text-sm text-white mt-0.5">
-                    {activeEvent.capacity} places
+                    {activeEvent.capacity} places (max {MAX_TICKETS_PER_ORDER} / personne)
                   </p>
                 </div>
               </div>
@@ -231,7 +296,7 @@ export default function BilletterieClient({ events }: BilletterieClientProps) {
                     htmlFor="ticket-qty"
                     className="text-[10px] uppercase font-bold tracking-widest text-z-muted ml-1 block"
                   >
-                    Nombre de places
+                    Nombre de places (max {MAX_TICKETS_PER_ORDER})
                   </label>
                   <select
                     id="ticket-qty"
@@ -282,6 +347,26 @@ export default function BilletterieClient({ events }: BilletterieClientProps) {
                     className="w-full bg-z-bg border border-z-border rounded-lg p-3.5 text-sm text-white focus:border-z-blue focus:outline-none"
                   />
                 </div>
+
+                <label className="flex items-start gap-2.5 text-xs font-body text-z-muted cursor-pointer">
+                  <input
+                    type="checkbox"
+                    required
+                    checked={acceptedCgv}
+                    onChange={(e) => setAcceptedCgv(e.target.checked)}
+                    className="mt-1 accent-z-blue shrink-0"
+                  />
+                  <span>
+                    J&apos;accepte les{' '}
+                    <Link
+                      href="/billetterie/cgv"
+                      className="text-z-blue underline hover:text-white"
+                    >
+                      CGV, CGU et Mentions Légales
+                    </Link>{' '}
+                    (billets ni échangeables, ni remboursables).
+                  </span>
+                </label>
 
                 {errorMessage && (
                   <div className="p-3.5 rounded-lg border border-red-500/20 bg-red-500/5 text-red-400 text-xs font-body flex items-start gap-2">

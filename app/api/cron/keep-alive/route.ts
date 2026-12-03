@@ -35,6 +35,29 @@ export async function GET(request: Request): Promise<NextResponse> {
 
     if (error) throw error;
 
+    // Purge RGPD billetterie : supprime les réservations expirées (> 1h)
+    // et les commandes d'événements terminés depuis plus de 24h (J+1).
+    const oneHourAgoIso = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+    await supabase
+      .from('ticket_orders')
+      .delete()
+      .in('status', ['pending', 'expired'])
+      .lt('expires_at', oneHourAgoIso);
+
+    const yesterdayIso = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+    const { data: pastEvents } = await supabase
+      .from('events')
+      .select('id')
+      .lt('event_date', yesterdayIso);
+
+    const pastEventIds = ((pastEvents as Array<{ id: number }> | null) || []).map((e) => e.id);
+    if (pastEventIds.length > 0) {
+      await supabase
+        .from('ticket_orders')
+        .delete()
+        .in('event_id', pastEventIds);
+    }
+
     return NextResponse.json({ 
       success: true, 
       message: 'Purge des enregistrements obsolètes exécutée avec succès.' 

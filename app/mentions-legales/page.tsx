@@ -100,6 +100,7 @@ export default function MentionsLegalesPage() {
             <ul className="list-disc pl-5 space-y-2 text-z-muted">
               <li><strong className="text-z-text">Accès au service :</strong> Le site est accessible gratuitement à tout utilisateur disposant d&apos;un accès internet. Zenith Production se réserve le droit d&apos;interrompre ou de modifier tout ou partie du site sans préavis pour des opérations de maintenance ou d&apos;évolution.</li>
               <li><strong className="text-z-text">Usage loyal :</strong> L&apos;utilisateur s&apos;engage à utiliser le formulaire de contact et le mini-jeu interactif de manière loyale, sans envoi de sollicitations automatisées (spam), sans usurpation d&apos;identité ni altération des scores du classement. Tout pseudonyme inapproprié ou score manifestement frauduleux pourra être supprimé sans préavis.</li>
+              <li><strong className="text-z-text">Billetterie événementielle :</strong> Lorsqu&apos;une billetterie est active, ses conditions spécifiques (notamment l&apos;absence de droit de rétractation et le caractère non remboursable des billets selon l&apos;art. L221-28, 12° du Code de la consommation) ainsi que ses mentions légales dédiées sont consultables directement sur la page CGV de la billetterie.</li>
               <li><strong className="text-z-text">Responsabilité &amp; Droit applicable :</strong> Les informations présentées sur le portfolio sont fournies à titre indicatif. Les présentes conditions sont régies par le droit français.</li>
             </ul>
           </section>

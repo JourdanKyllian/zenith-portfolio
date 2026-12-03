@@ -1,7 +1,40 @@
 'use server';
 
+import crypto from 'node:crypto';
 import { supabase } from '@/lib/supabase';
 import { purgeCache } from '@/app/actions/revalidate';
+
+const TICKETING_POW_DIFFICULTY = 3;
+
+export interface TicketingChallenge {
+  salt: string;
+  ts: number;
+  difficulty: number;
+  sig: string;
+}
+
+function getTicketingSecret(): string {
+  return (
+    process.env.CONTACT_FORM_SECRET ||
+    process.env.STRIPE_SECRET_KEY ||
+    process.env.RESEND_API_KEY ||
+    'zenith-ticketing-fallback-secret'
+  );
+}
+
+/**
+ * Génère un défi cryptographique signé HMAC (stateless, sans cookie) pour le checkout billetterie.
+ */
+export async function getTicketingChallenge(): Promise<TicketingChallenge> {
+  const salt = crypto.randomBytes(16).toString('hex');
+  const ts = Date.now();
+  const difficulty = TICKETING_POW_DIFFICULTY;
+  const sig = crypto
+    .createHmac('sha256', getTicketingSecret())
+    .update(`${salt}:${ts}:${difficulty}`)
+    .digest('hex');
+  return { salt, ts, difficulty, sig };
+}
 
 export interface TicketingEvent {
   id: number;
