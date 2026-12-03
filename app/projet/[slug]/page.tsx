@@ -43,7 +43,12 @@ interface ProcessedSousProjet extends SousProjet {
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const { data } = await supabase.from('projet').select('*, categorie(*)').eq('slug', slug).eq('user_id', process.env.NEXT_PUBLIC_PORTFOLIO_USER_ID).single();
-  if (!data) return { title: 'Projet — ZENITH PRODUCTION' };
+  if (!data) {
+    return {
+      title: 'Projet — ZENITH PRODUCTION',
+      robots: { index: false, follow: false },
+    };
+  }
   const project = data as unknown as Projet;
   const title = `${project.titre} — ${project.categorie?.name || 'Général'} | ZENITH PRODUCTION`;
   const plainDescription = project.description
@@ -53,8 +58,9 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   return {
     title,
     description: plainDescription,
-    alternates: {
-      canonical: `/projet/${slug}`,
+    robots: {
+      index: false,
+      follow: false,
     },
     openGraph: {
       title,
