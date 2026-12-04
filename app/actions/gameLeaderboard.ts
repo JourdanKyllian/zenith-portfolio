@@ -10,11 +10,13 @@ export interface LeaderboardEntry {
 
 export interface SubmitScoreResult {
   top3: LeaderboardEntry[];
+  top10: LeaderboardEntry[];
   personalBest: number;
   rank: number | null;
   isNewPersonalBest: boolean;
   isTop3: boolean;
   season: string;
+  isContestArchived: boolean;
 }
 
 /**
@@ -41,17 +43,33 @@ function getCurrentParisSeason(): string {
 }
 
 /**
+ * Date limite du concours pour la saison donnée : 23 décembre à 23h59:59 Europe/Paris
+ * (soit archivage strict à partir du 24 décembre à 00h00:00 +01:00).
+ */
+function getContestCutoffIso(season: string): string {
+  return `${season}-12-24T00:00:00+01:00`;
+}
+
+function isContestArchivedForSeason(season: string): boolean {
+  return Date.now() >= Date.parse(getContestCutoffIso(season));
+}
+
+/**
  * Récupère le Top 3 de la saison courante depuis Supabase.
  */
 export async function getTop3Leaderboard(): Promise<{
   top3: LeaderboardEntry[];
+  top10: LeaderboardEntry[];
   season: string;
+  isContestArchived: boolean;
 }> {
   const season = getCurrentParisSeason();
+  const cutoffIso = getContestCutoffIso(season);
+  const isContestArchived = isContestArchivedForSeason(season);
   const userId = process.env.NEXT_PUBLIC_PORTFOLIO_USER_ID;
 
   if (!supabase || !userId) {
-    return { top3: [], season };
+    return { top3: [], top10: [], season, isContestArchived };
   }
 
   try {
@@ -60,26 +78,31 @@ export async function getTop3Leaderboard(): Promise<{
       .select('pseudo, score')
       .eq('user_id', userId)
       .eq('season', season)
+      .lt('updated_at', cutoffIso)
       .order('score', { ascending: false })
       .order('updated_at', { ascending: true })
-      .limit(15);
+      .limit(25);
 
     if (error || !data) {
-      return { top3: [], season };
+      return { top3: [], top10: [], season, isContestArchived };
     }
 
+    const top10 = (data as LeaderboardEntry[])
+      .filter((entry) => !isPseudoOffensive(entry.pseudo))
+      .slice(0, 10)
+      .map((entry) => ({
+        pseudo: entry.pseudo,
+        score: entry.score,
+      }));
+
     return {
-      top3: (data as LeaderboardEntry[])
-        .filter((entry) => !isPseudoOffensive(entry.pseudo))
-        .slice(0, 3)
-        .map((entry) => ({
-          pseudo: entry.pseudo,
-          score: entry.score,
-        })),
+      top3: top10.slice(0, 3),
+      top10,
       season,
+      isContestArchived,
     };
   } catch {
-    return { top3: [], season };
+    return { top3: [], top10: [], season, isContestArchived };
   }
 }
 
@@ -92,19 +115,37 @@ export async function submitGameScore(
   rawDistance: number
 ): Promise<SubmitScoreResult> {
   const season = getCurrentParisSeason();
+  const isContestArchived = isContestArchivedForSeason(season);
+  const cutoffIso = getContestCutoffIso(season);
   const validation = validateInstaPseudo(rawPseudo);
   const pseudo = validation.pseudo;
   const distance = Math.max(0, Math.min(999999, Math.floor(rawDistance)));
   const userId = process.env.NEXT_PUBLIC_PORTFOLIO_USER_ID;
 
-  if (!supabase || !userId || !validation.valid) {
+  if (isContestArchived) {
+    const { top3, top10 } = await getTop3Leaderboard();
     return {
-      top3: [],
+      top3,
+      top10,
       personalBest: distance,
       rank: null,
       isNewPersonalBest: false,
       isTop3: false,
       season,
+      isContestArchived: true,
+    };
+  }
+
+  if (!supabase || !userId || !validation.valid) {
+    return {
+      top3: [],
+      top10: [],
+      personalBest: distance,
+      rank: null,
+      isNewPersonalBest: false,
+      isTop3: false,
+      season,
+      isContestArchived: false,
     };
   }
 
@@ -143,13 +184,14 @@ export async function submitGameScore(
       isNewPersonalBest = true;
     }
 
-    const [{ top3 }, { count: higherCount }] = await Promise.all([
+    const [{ top3, top10 }, { count: higherCount }] = await Promise.all([
       getTop3Leaderboard(),
       supabase
         .from('game_scores')
         .select('*', { count: 'exact', head: true })
         .eq('user_id', userId)
         .eq('season', season)
+        .lt('updated_at', cutoffIso)
         .gt('score', personalBest),
     ]);
 
@@ -158,21 +200,25 @@ export async function submitGameScore(
 
     return {
       top3,
+      top10,
       personalBest,
       rank,
       isNewPersonalBest,
       isTop3,
       season,
+      isContestArchived: false,
     };
   } catch (err) {
     console.error('Erreur submitGameScore :', err);
     return {
       top3: [],
+      top10: [],
       personalBest: distance,
       rank: null,
       isNewPersonalBest: false,
       isTop3: false,
       season,
+      isContestArchived: false,
     };
   }
 }
