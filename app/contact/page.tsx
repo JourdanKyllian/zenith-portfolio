@@ -174,14 +174,16 @@ function ContactPageContent() {
   }
 
   return (
-    <main className="min-h-screen bg-z-bg text-z-text">
-      <section className="relative pt-24 sm:pt-28 pb-10 px-4 sm:px-6 overflow-hidden">
-        <StudioLightBackdrop variant="warm" />
+    <main className="min-h-screen bg-z-bg text-z-text relative overflow-hidden">
+      <StudioLightBackdrop variant="warm" />
 
+      <section className="relative z-10 pt-24 sm:pt-28 pb-10 px-4 sm:px-6">
         <div className="max-w-6xl mx-auto relative z-10">
           <div className="text-center mb-6">
             <h1 className="font-display font-bold text-4xl sm:text-5xl uppercase tracking-tighter mb-4 animate-fade-up">
-              <span className="text-glow">Collaborons</span>
+              <span className="text-glow animate-neon-flicker [animation-duration:6.5s]">
+                Collaborons
+              </span>
             </h1>
 
             {/* Onglets Prestations / Contact */}
