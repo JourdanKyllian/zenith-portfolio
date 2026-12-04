@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from 'react';
-import { Menu, X, FileText } from 'lucide-react';
+import { Menu, X, FileText, Phone, Mail } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import CvModal from '@/components/layout/CvModal';
@@ -139,22 +139,22 @@ export default function Navbar({ cvUrl, previewUrl, showTicketing = false }: Nav
         <nav
           id="mobile-menu"
           aria-hidden={!isOpen}
-          className={`fixed inset-0 w-full h-dvh bg-[#06070b]/96 backdrop-blur-2xl z-1000 transition-all duration-500 ease-in-out md:hidden overflow-hidden ${
+          className={`fixed inset-0 w-full h-dvh bg-[#06070b]/96 backdrop-blur-2xl z-1000 transition-all duration-500 ease-in-out md:hidden overflow-y-auto ${
             isOpen ? 'translate-y-0 opacity-100' : '-translate-y-full opacity-0 pointer-events-none'
           }`}
         >
           {/* Faisceau diagonal studio sobre (carte de visite) sans blobs artificiels */}
           <StudioLightBackdrop variant="hero" />
 
-          <div className="relative z-10 flex flex-col h-full pt-28 px-7 pb-[calc(1.75rem+env(safe-area-inset-bottom))]">
-            <div className="flex items-center gap-3 mb-7">
+          <div className="relative z-10 flex flex-col min-h-full pt-24 px-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
+            <div className="flex items-center gap-3 mb-5">
               <p className="font-sub text-z-blue text-[10px] font-bold uppercase tracking-[0.4em]">
                 Navigation
               </p>
               <span className="h-px flex-1 bg-gradient-to-r from-z-blue/35 to-transparent" />
             </div>
 
-            <div className="flex flex-col gap-3">
+            <div className="flex flex-col divide-y divide-white/[0.06]">
               {navLinks.map((link, idx) => {
                 const isActive = link.href === '/' ? pathname === '/' : pathname?.startsWith(link.href);
 
@@ -163,22 +163,22 @@ export default function Navbar({ cvUrl, previewUrl, showTicketing = false }: Nav
                     key={link.name}
                     href={link.href}
                     onClick={() => setIsOpen(false)}
-                    className={`group flex items-center justify-between px-4 py-3.5 rounded-xl border transition-all duration-300 active:scale-[0.98] ${
+                    className={`group flex items-center justify-between py-3.5 transition-all duration-300 active:scale-[0.98] ${
                       isActive
-                        ? 'bg-z-blue/12 border-z-blue/35 text-white shadow-[0_0_24px_rgba(0,123,255,0.14)]'
-                        : 'bg-white/[0.02] border-white/[0.05] text-z-text/80 hover:border-z-blue/25 hover:bg-white/[0.04] hover:text-white'
+                        ? 'text-white pl-2'
+                        : 'text-z-text/75 hover:text-white'
                     }`}
                   >
                     <div className="flex items-center gap-4">
                       <span
                         className={`font-sub text-[10px] font-bold tracking-[0.2em] tabular-nums ${
-                          isActive ? 'text-z-blue' : 'text-z-muted/60 group-hover:text-z-blue'
+                          isActive ? 'text-z-blue' : 'text-z-muted/50 group-hover:text-z-blue'
                         }`}
                       >
                         0{idx + 1}
                       </span>
                       <span
-                        className={`font-display text-3xl sm:text-4xl font-bold uppercase tracking-tight leading-none ${
+                        className={`font-display text-2xl sm:text-3xl font-bold uppercase tracking-tight leading-none ${
                           isActive ? 'text-glow text-white' : ''
                         }`}
                       >
@@ -189,7 +189,7 @@ export default function Navbar({ cvUrl, previewUrl, showTicketing = false }: Nav
                     {isActive && (
                       <span
                         aria-hidden="true"
-                        className="w-2 h-2 rounded-full bg-z-blue shadow-[0_0_10px_rgba(0,123,255,0.9)]"
+                        className="w-2 h-2 rounded-full bg-z-blue shadow-[0_0_10px_rgba(0,123,255,0.9)] shrink-0"
                       />
                     )}
                   </Link>
@@ -202,13 +202,13 @@ export default function Navbar({ cvUrl, previewUrl, showTicketing = false }: Nav
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={() => setIsOpen(false)}
-                  className="group flex items-center justify-between px-4 py-3.5 rounded-xl border border-z-blue/35 bg-z-blue/10 text-z-blue hover:bg-z-blue/20 hover:text-white transition-all duration-300 active:scale-[0.98]"
+                  className="group flex items-center justify-between py-3.5 text-z-blue hover:text-white transition-all duration-300 active:scale-[0.98]"
                 >
                   <div className="flex items-center gap-4">
                     <span className="font-sub text-[10px] font-bold tracking-[0.2em] tabular-nums text-z-blue">
                       0{navLinks.length + 1}
                     </span>
-                    <span className="font-display text-3xl sm:text-4xl font-bold uppercase tracking-tight leading-none">
+                    <span className="font-display text-2xl sm:text-3xl font-bold uppercase tracking-tight leading-none">
                       Billetterie
                     </span>
                   </div>
@@ -217,10 +217,10 @@ export default function Navbar({ cvUrl, previewUrl, showTicketing = false }: Nav
             </div>
 
             {SHOW_CV_BUTTON && (
-              <div className="mt-6">
+              <div className="mt-5">
                 <button
                   onClick={() => { setIsOpen(false); setIsCvOpen(true); }}
-                  className="btn-blue w-full p-4 rounded-xl flex items-center justify-center gap-3 font-bold uppercase tracking-widest text-xs cursor-pointer"
+                  className="btn-blue w-full p-3.5 rounded-xl flex items-center justify-center gap-3 font-bold uppercase tracking-widest text-xs cursor-pointer"
                 >
                   <FileText size={16} fill="currentColor" />
                   Visualiser mon CV
@@ -228,9 +228,34 @@ export default function Navbar({ cvUrl, previewUrl, showTicketing = false }: Nav
               </div>
             )}
 
-            <div className="mt-auto pt-6 border-t border-white/10 flex items-center justify-between text-[10px] font-sub uppercase tracking-[0.25em] text-z-muted/70">
-              <span>Zenith Production</span>
-              <span className="text-z-blue/80">Marne • Studio</span>
+            {/* Informations de contact directes */}
+            <div className="mt-auto pt-5 border-t border-white/10 space-y-3">
+              <p className="font-sub text-[9px] font-bold uppercase tracking-[0.35em] text-z-muted/70">
+                Contact direct
+              </p>
+              <div className="flex flex-col gap-2">
+                <a
+                  href="tel:+33785548835"
+                  onClick={() => setIsOpen(false)}
+                  className="inline-flex items-center gap-2.5 font-display text-lg font-bold tracking-wider text-white hover:text-z-blue transition-colors tabular-nums w-fit py-0.5"
+                >
+                  <Phone size={15} className="text-z-blue shrink-0" />
+                  <span>+33 7 85 54 88 35</span>
+                </a>
+                <a
+                  href="mailto:zenithprod.contact@gmail.com"
+                  onClick={() => setIsOpen(false)}
+                  className="inline-flex items-center gap-2.5 font-body text-xs text-z-text/80 hover:text-z-blue transition-colors break-all w-fit py-0.5"
+                >
+                  <Mail size={14} className="text-z-blue/80 shrink-0" />
+                  <span>zenithprod.contact@gmail.com</span>
+                </a>
+              </div>
+
+              <div className="pt-2 flex items-center justify-between text-[10px] font-sub uppercase tracking-[0.25em] text-z-muted/60">
+                <span>Zenith Production</span>
+                <span className="text-z-blue/80">Marne • Studio</span>
+              </div>
             </div>
           </div>
         </nav>
