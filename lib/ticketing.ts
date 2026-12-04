@@ -17,6 +17,7 @@ export async function hasActiveTicketing(): Promise<boolean> {
       .from(TICKETING_CONFIG.tableName)
       .select('id', { count: 'exact', head: true })
       .eq('user_id', userId)
+      .eq('is_active', true)
       .limit(1);
 
     if (error) return false;
