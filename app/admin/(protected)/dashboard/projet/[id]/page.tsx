@@ -185,6 +185,15 @@ export default function EditProjetPage() {
               categorieId={categorieId} setCategorieId={setCategorieId} categories={categories}
               enLigne={enLigne} setEnLigne={setEnLigne} description={description} setDescription={setDescription}
               tags={tags} setTags={setTags}
+              tagAiContext={{
+                title: titre,
+                categoryName: categories.find((c) => c.id.toString() === categorieId)?.name ?? null,
+                description,
+                subProjects: (previewSousProjets.length > 0 ? previewSousProjets : initialSousProjets).map((sp) => ({
+                  titre: sp.titre,
+                  description: sp.description,
+                })),
+              }}
               miniatureUrl={miniatureUrl} setMiniatureUrl={setMiniatureUrl}
               links={links} setLinks={setLinks} activeLinks={activeLinks} setActiveLinks={setActiveLinks}
               onClearMessage={() => setMessage(null)} onSubmit={handleUpdateProjet}

@@ -6,6 +6,7 @@ import { Categorie } from "@/types";
 import RichTextEditor from "@/components/ui/RichTextEditor";
 import DynamicSocialLinks from "@/components/admin/DynamicSocialLinks";
 import TagInput from "@/components/admin/TagInput";
+import type { GenerateTagsInput } from "@/app/actions/generateTagsWithAi";
 
 interface ProjectFormProps {
   titre: string;
@@ -21,6 +22,7 @@ interface ProjectFormProps {
   setDescription: (val: string) => void;
   tags: string;
   setTags: (val: string) => void;
+  tagAiContext?: GenerateTagsInput | null;
   miniatureUrl: string;
   setMiniatureUrl: (val: string) => void;
   links: Record<string, string>;
@@ -40,7 +42,7 @@ interface ProjectFormProps {
  */
 export default function ProjectForm({
   titre, setTitre, slug, setSlug, categorieId, setCategorieId, categories,
-  enLigne, setEnLigne, description, setDescription, tags, setTags, miniatureUrl, setMiniatureUrl,
+  enLigne, setEnLigne, description, setDescription, tags, setTags, tagAiContext, miniatureUrl, setMiniatureUrl,
   links, setLinks, activeLinks, setActiveLinks, onClearMessage, onSubmit
 }: ProjectFormProps) {
   
@@ -93,7 +95,7 @@ export default function ProjectForm({
           <label className="text-[10px] uppercase font-bold tracking-widest text-z-muted ml-1">Description</label>
           <RichTextEditor value={description} onChange={setDescription} minHeight="200px" />
         </div>
-        <TagInput value={tags} onChange={setTags} />
+        <TagInput value={tags} onChange={setTags} aiContext={tagAiContext} />
       </section>
       
       <section className="bg-z-bg border border-z-border rounded-xl p-4 sm:p-6">
