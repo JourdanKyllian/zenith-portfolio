@@ -29,12 +29,12 @@ export default function StudioLightBackdrop({
           WebkitMaskImage: FADE_BOTTOM_MASK,
         }}
       >
-        {/* Faisceau rasant diagonal unique (carte de visite) */}
+        {/* Faisceau rasant diagonal unique (carte de visite) avec cœur blanc lumineux */}
         <div
           className="absolute inset-0"
           style={{
             background:
-              'linear-gradient(118deg, transparent 26%, rgba(46, 125, 225, 0.06) 38%, rgba(140, 196, 255, 0.14) 44.5%, rgba(210, 232, 255, 0.09) 47%, rgba(0, 110, 235, 0.05) 53%, transparent 64%)',
+              'linear-gradient(118deg, transparent 25%, rgba(64, 142, 240, 0.08) 36%, rgba(185, 220, 255, 0.22) 43%, rgba(255, 255, 255, 0.20) 45.5%, rgba(165, 210, 255, 0.15) 48%, rgba(0, 110, 235, 0.07) 54%, transparent 65%)',
           }}
         />
         {/* Grain mat subtil pour supprimer le banding */}
@@ -52,14 +52,14 @@ export default function StudioLightBackdrop({
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 overflow-hidden z-0"
       >
-        {/* Faisceau rasant bleu studio en haut de page */}
+        {/* Faisceau rasant studio en haut de page avec cœur blanc marqué */}
         <div
-          className="absolute inset-x-0 top-0 h-[760px]"
+          className="absolute inset-x-0 top-0 h-[780px]"
           style={{
             maskImage: FADE_BOTTOM_MASK,
             WebkitMaskImage: FADE_BOTTOM_MASK,
             background:
-              'linear-gradient(118deg, transparent 26%, rgba(46, 125, 225, 0.06) 38%, rgba(140, 196, 255, 0.13) 44.5%, rgba(0, 110, 235, 0.05) 53%, transparent 64%)',
+              'linear-gradient(118deg, transparent 25%, rgba(64, 142, 240, 0.08) 36%, rgba(185, 220, 255, 0.21) 43%, rgba(255, 255, 255, 0.18) 45.5%, rgba(165, 210, 255, 0.14) 48%, rgba(0, 110, 235, 0.07) 54%, transparent 65%)',
           }}
         />
 
@@ -107,7 +107,7 @@ export default function StudioLightBackdrop({
         className="absolute inset-0"
         style={{
           background:
-            'linear-gradient(120deg, transparent 28%, rgba(46, 125, 225, 0.05) 41%, rgba(140, 196, 255, 0.10) 46.5%, transparent 60%)',
+            'linear-gradient(120deg, transparent 27%, rgba(64, 142, 240, 0.07) 39%, rgba(190, 222, 255, 0.17) 44.5%, rgba(255, 255, 255, 0.14) 47%, transparent 61%)',
         }}
       />
       <div
