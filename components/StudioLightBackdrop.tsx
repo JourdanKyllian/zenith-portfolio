@@ -59,33 +59,53 @@ export default function StudioLightBackdrop({
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 overflow-hidden z-0"
       >
-        {/* Puits de lumière diagonal bleu en haut avec fondu progressif vers 0 */}
+        {/* Puits de lumière diagonal bleu en haut (héros) avec fondu progressif vers 0 */}
         <div
           className="absolute inset-x-0 top-0 h-[860px]"
           style={{
             maskImage: FADE_BOTTOM_MASK,
             WebkitMaskImage: FADE_BOTTOM_MASK,
             background:
-              'linear-gradient(122deg, transparent 24%, rgba(0, 123, 255, 0.09) 41%, rgba(150, 200, 255, 0.13) 47%, rgba(0, 123, 255, 0.06) 54%, transparent 68%)',
+              'linear-gradient(122deg, transparent 20%, rgba(0, 123, 255, 0.10) 38%, rgba(165, 210, 255, 0.16) 45%, rgba(0, 123, 255, 0.08) 53%, transparent 68%)',
           }}
         />
-        {/* Ambiance tungstène ambrée (signature mail) fondue des deux côtés */}
         <div
-          className="absolute inset-x-0 top-[34%] h-[820px]"
+          className="absolute -top-24 left-1/2 -translate-x-1/2 w-[780px] h-[360px]"
+          style={{
+            maskImage: FADE_BOTTOM_MASK,
+            WebkitMaskImage: FADE_BOTTOM_MASK,
+            background:
+              'radial-gradient(ellipse at center top, rgba(0, 123, 255, 0.18) 0%, rgba(56, 152, 255, 0.06) 48%, transparent 78%)',
+          }}
+        />
+        {/* Lanterne chaleureuse 1 (haut-milieu : galerie / matériel) */}
+        <div
+          className="absolute inset-x-0 top-[22%] h-[780px]"
           style={{
             maskImage: FADE_BOTH_MASK,
             WebkitMaskImage: FADE_BOTH_MASK,
             background:
-              'radial-gradient(ellipse 65% 50% at 72% 45%, rgba(214, 138, 42, 0.14) 0%, rgba(180, 98, 24, 0.06) 50%, transparent 78%)',
+              'radial-gradient(ellipse 62% 52% at 76% 48%, rgba(224, 140, 44, 0.16) 0%, rgba(190, 96, 22, 0.08) 46%, transparent 78%)',
           }}
         />
+        {/* Lanterne chaleureuse 2 (milieu-bas : histoire / suite de la galerie) */}
         <div
-          className="absolute inset-x-0 bottom-0 h-[620px]"
+          className="absolute inset-x-0 top-[50%] h-[820px]"
           style={{
             maskImage: FADE_BOTH_MASK,
             WebkitMaskImage: FADE_BOTH_MASK,
             background:
-              'radial-gradient(ellipse 60% 55% at 28% 65%, rgba(214, 138, 42, 0.11) 0%, rgba(0, 123, 255, 0.07) 52%, transparent 80%)',
+              'radial-gradient(ellipse 60% 52% at 24% 50%, rgba(218, 124, 36, 0.15) 0%, rgba(175, 84, 18, 0.07) 48%, transparent 78%)',
+          }}
+        />
+        {/* Rappel chaud + néon bleu en bas de page */}
+        <div
+          className="absolute inset-x-0 bottom-0 h-[680px]"
+          style={{
+            maskImage: FADE_BOTH_MASK,
+            WebkitMaskImage: FADE_BOTH_MASK,
+            background:
+              'radial-gradient(ellipse 65% 58% at 62% 68%, rgba(220, 134, 40, 0.14) 0%, rgba(0, 123, 255, 0.08) 50%, transparent 80%)',
           }}
         />
       </div>

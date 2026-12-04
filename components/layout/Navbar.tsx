@@ -5,6 +5,7 @@ import { Menu, X, FileText } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import CvModal from '@/components/layout/CvModal';
+import StudioLightBackdrop from '@/components/StudioLightBackdrop';
 import { TICKETING_CONFIG } from '@/config/ticketing';
 
 interface NavbarProps {
@@ -135,56 +136,112 @@ export default function Navbar({ cvUrl, previewUrl, showTicketing = false }: Nav
           </div>
         </div>
 
-        <nav 
+        <nav
           id="mobile-menu"
           aria-hidden={!isOpen}
-          className={`fixed inset-0 w-full h-dvh bg-z-bg z-1000 transition-transform duration-500 ease-in-out md:hidden ${
-            isOpen ? 'translate-y-0' : '-translate-y-full'
+          className={`fixed inset-0 w-full h-dvh bg-[#05060b]/95 backdrop-blur-2xl z-1000 transition-all duration-500 ease-in-out md:hidden overflow-hidden ${
+            isOpen ? 'translate-y-0 opacity-100' : '-translate-y-full opacity-0 pointer-events-none'
           }`}
         >
-          <div className="flex flex-col h-full pt-32 px-10">
-            <p className="font-sub text-z-blue text-[10px] font-bold uppercase tracking-[0.4em] mb-10 opacity-50">Menu</p>
-            <div className="flex flex-col gap-8">
-              {navLinks.map((link) => {
+          {/* Halo lumineux studio (puits de lumière bleu néon + touche ambre chaleureuse en bas) */}
+          <StudioLightBackdrop variant="hero" />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -bottom-24 -right-20 w-80 h-80 rounded-full blur-[90px] z-[1]"
+            style={{ background: 'rgba(218, 138, 52, 0.14)' }}
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute top-20 -left-24 w-72 h-72 rounded-full blur-[90px] z-[1]"
+            style={{ background: 'rgba(0, 123, 255, 0.16)' }}
+          />
+
+          <div className="relative z-10 flex flex-col h-full pt-28 px-7 pb-[calc(1.75rem+env(safe-area-inset-bottom))]">
+            <div className="flex items-center gap-3 mb-7">
+              <p className="font-sub text-z-blue text-[10px] font-bold uppercase tracking-[0.4em]">
+                Navigation
+              </p>
+              <span className="h-px flex-1 bg-gradient-to-r from-z-blue/35 to-transparent" />
+            </div>
+
+            <div className="flex flex-col gap-3">
+              {navLinks.map((link, idx) => {
                 const isActive = link.href === '/' ? pathname === '/' : pathname?.startsWith(link.href);
 
                 return (
-                  <Link 
-                    key={link.name} 
-                    href={link.href} 
-                    onClick={() => setIsOpen(false)} 
-                    className={`font-display text-5xl font-bold uppercase tracking-tighter active:scale-95 transition-all ${
-                      isActive ? 'text-z-blue' : 'text-z-text hover:text-z-blue'
+                  <Link
+                    key={link.name}
+                    href={link.href}
+                    onClick={() => setIsOpen(false)}
+                    className={`group flex items-center justify-between px-4 py-3.5 rounded-xl border transition-all duration-300 active:scale-[0.98] ${
+                      isActive
+                        ? 'bg-z-blue/12 border-z-blue/35 text-white shadow-[0_0_24px_rgba(0,123,255,0.14)]'
+                        : 'bg-white/[0.02] border-white/[0.05] text-z-text/80 hover:border-z-blue/25 hover:bg-white/[0.04] hover:text-white'
                     }`}
                   >
-                    {link.name}
+                    <div className="flex items-center gap-4">
+                      <span
+                        className={`font-sub text-[10px] font-bold tracking-[0.2em] tabular-nums ${
+                          isActive ? 'text-z-blue' : 'text-z-muted/60 group-hover:text-z-blue'
+                        }`}
+                      >
+                        0{idx + 1}
+                      </span>
+                      <span
+                        className={`font-display text-3xl sm:text-4xl font-bold uppercase tracking-tight leading-none ${
+                          isActive ? 'text-glow text-white' : ''
+                        }`}
+                      >
+                        {link.name}
+                      </span>
+                    </div>
+
+                    {isActive && (
+                      <span
+                        aria-hidden="true"
+                        className="w-2 h-2 rounded-full bg-z-blue shadow-[0_0_10px_rgba(0,123,255,0.9)]"
+                      />
+                    )}
                   </Link>
                 );
               })}
+
               {showTicketing && (
                 <a
                   href={TICKETING_CONFIG.url}
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={() => setIsOpen(false)}
-                  className="font-display text-5xl font-bold uppercase tracking-tighter text-z-blue hover:text-white active:scale-95 transition-all"
+                  className="group flex items-center justify-between px-4 py-3.5 rounded-xl border border-z-blue/35 bg-z-blue/10 text-z-blue hover:bg-z-blue/20 hover:text-white transition-all duration-300 active:scale-[0.98]"
                 >
-                  Billetterie
+                  <div className="flex items-center gap-4">
+                    <span className="font-sub text-[10px] font-bold tracking-[0.2em] tabular-nums text-z-blue">
+                      0{navLinks.length + 1}
+                    </span>
+                    <span className="font-display text-3xl sm:text-4xl font-bold uppercase tracking-tight leading-none">
+                      Billetterie
+                    </span>
+                  </div>
                 </a>
               )}
             </div>
 
             {SHOW_CV_BUTTON && (
-              <div className="mt-auto pb-[calc(2rem+env(safe-area-inset-bottom))]">
-                <button 
+              <div className="mt-6">
+                <button
                   onClick={() => { setIsOpen(false); setIsCvOpen(true); }}
-                  className="btn-blue w-full p-5 rounded-xl flex items-center justify-center gap-3 font-bold uppercase tracking-widest text-sm mb-6 cursor-pointer"
+                  className="btn-blue w-full p-4 rounded-xl flex items-center justify-center gap-3 font-bold uppercase tracking-widest text-xs cursor-pointer"
                 >
-                  <FileText size={18} fill="currentColor" />
+                  <FileText size={16} fill="currentColor" />
                   Visualiser mon CV
                 </button>
               </div>
             )}
+
+            <div className="mt-auto pt-6 border-t border-white/10 flex items-center justify-between text-[10px] font-sub uppercase tracking-[0.25em] text-z-muted/70">
+              <span>Zenith Production</span>
+              <span className="text-z-blue/80">Marne • Studio</span>
+            </div>
           </div>
         </nav>
       </header>

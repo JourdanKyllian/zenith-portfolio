@@ -162,7 +162,7 @@ export default function AboutPage() {
       </section>
 
       {/* 1. Compétences */}
-      <section className="max-w-7xl mx-auto px-6 py-14">
+      <section className="max-w-7xl mx-auto px-6 py-14 relative z-10">
         <div className="text-center mb-14">
           <span className="font-sub text-z-blue text-[10px] font-bold uppercase tracking-[0.3em] mb-4 block">
             Savoir-faire
@@ -193,7 +193,7 @@ export default function AboutPage() {
       </section>
 
       {/* 2. Matériel */}
-      <section className="max-w-7xl mx-auto px-6 py-14">
+      <section className="max-w-7xl mx-auto px-6 py-14 relative z-10">
         <div className="text-center mb-14">
           <span className="font-sub text-z-blue text-[10px] font-bold uppercase tracking-[0.3em] mb-4 block">
             Équipement de Production
@@ -207,7 +207,7 @@ export default function AboutPage() {
       </section>
 
       {/* 2. Redirection vers les Prestations (page Contact) */}
-      <section className="max-w-7xl mx-auto px-6 py-10">
+      <section className="max-w-7xl mx-auto px-6 py-10 relative z-10">
         <div className="p-7 sm:p-10 rounded-2xl bg-linear-to-br from-z-card to-z-bg border border-z-blue/20 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 shadow-xl">
           <div className="space-y-2 max-w-2xl">
             <span className="inline-flex items-center gap-2 font-sub text-[10px] font-bold uppercase tracking-[0.3em] text-z-blue">
@@ -273,7 +273,7 @@ export default function AboutPage() {
       </section>
 
       {/* 4. Parcours temporel (format SoundwaveTimeline conservé tel quel) */}
-      <section className="max-w-5xl mx-auto px-6 py-20">
+      <section className="max-w-5xl mx-auto px-6 py-20 relative z-10">
         <div className="text-center mb-20">
           <span className="font-sub text-z-blue text-[10px] font-bold uppercase tracking-[0.3em] mb-4 block">
             Depuis 2018
@@ -286,7 +286,7 @@ export default function AboutPage() {
       </section>
 
       {/* CTA Final */}
-      <section className="max-w-5xl mx-auto px-6 mt-16 text-center relative py-20 rounded-2xl border border-z-blue/10 bg-z-card overflow-hidden">
+      <section className="max-w-5xl mx-auto px-6 mt-16 text-center relative z-10 py-20 rounded-2xl border border-z-blue/10 bg-z-card overflow-hidden">
         <div className="absolute inset-0 bg-radial from-z-blue/5 to-transparent pointer-events-none" />
         <div className="relative z-10 space-y-6">
           <h2 className="font-display font-bold text-3xl sm:text-5xl uppercase tracking-tighter">

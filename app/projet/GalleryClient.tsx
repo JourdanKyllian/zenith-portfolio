@@ -4,6 +4,7 @@ import { useState, useMemo, useEffect } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { Search, X, ArrowUpDown, ChevronLeft, ChevronRight } from 'lucide-react';
 import ProjectCard from '@/components/project/ProjectCard';
+import StudioLightBackdrop from '@/components/StudioLightBackdrop';
 import { CategorieSummary, ProjetSummary } from '@/types';
 import { matchesProjectSearch } from '@/lib/tags';
 
@@ -115,8 +116,10 @@ export default function GalleryClient({ projets, categories }: GalleryClientProp
   }
 
   return (
-    <main className="min-h-screen bg-z-bg text-z-text pb-24">
-      <header className="max-w-7xl mx-auto px-6 pt-40 pb-10">
+    <main className="min-h-screen bg-z-bg text-z-text pb-24 relative overflow-hidden">
+      <StudioLightBackdrop variant="warm" />
+
+      <header className="max-w-7xl mx-auto px-6 pt-40 pb-10 relative z-10">
         <span className="font-sub text-z-blue text-[10px] font-bold uppercase tracking-[0.5em] mb-4 block">
           Archives
         </span>
@@ -259,7 +262,7 @@ export default function GalleryClient({ projets, categories }: GalleryClientProp
         </div>
       </header>
 
-      <section className="max-w-7xl mx-auto px-6">
+      <section className="max-w-7xl mx-auto px-6 relative z-10">
         {paginatedProjets.length > 0 ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-10">
             {paginatedProjets.map((projet) => (
