@@ -180,11 +180,8 @@ function ContactPageContent() {
 
         <div className="max-w-6xl mx-auto relative z-10">
           <div className="text-center mb-6">
-            <span className="font-sub text-z-blue text-[10px] font-bold uppercase tracking-[0.3em] mb-2 block animate-fade-in">
-              Collaboration
-            </span>
             <h1 className="font-display font-bold text-4xl sm:text-5xl uppercase tracking-tighter mb-4 animate-fade-up">
-              Parlons de votre <span className="text-glow">Projet</span>
+              <span className="text-glow">Collaborons</span>
             </h1>
 
             {/* Onglets Prestations / Contact */}
