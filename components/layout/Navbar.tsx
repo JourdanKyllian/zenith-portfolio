@@ -139,22 +139,12 @@ export default function Navbar({ cvUrl, previewUrl, showTicketing = false }: Nav
         <nav
           id="mobile-menu"
           aria-hidden={!isOpen}
-          className={`fixed inset-0 w-full h-dvh bg-[#05060b]/95 backdrop-blur-2xl z-1000 transition-all duration-500 ease-in-out md:hidden overflow-hidden ${
+          className={`fixed inset-0 w-full h-dvh bg-[#06070b]/96 backdrop-blur-2xl z-1000 transition-all duration-500 ease-in-out md:hidden overflow-hidden ${
             isOpen ? 'translate-y-0 opacity-100' : '-translate-y-full opacity-0 pointer-events-none'
           }`}
         >
-          {/* Halo lumineux studio (puits de lumière bleu néon + touche ambre chaleureuse en bas) */}
+          {/* Faisceau diagonal studio sobre (carte de visite) sans blobs artificiels */}
           <StudioLightBackdrop variant="hero" />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -bottom-24 -right-20 w-80 h-80 rounded-full blur-[90px] z-[1]"
-            style={{ background: 'rgba(218, 138, 52, 0.14)' }}
-          />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute top-20 -left-24 w-72 h-72 rounded-full blur-[90px] z-[1]"
-            style={{ background: 'rgba(0, 123, 255, 0.16)' }}
-          />
 
           <div className="relative z-10 flex flex-col h-full pt-28 px-7 pb-[calc(1.75rem+env(safe-area-inset-bottom))]">
             <div className="flex items-center gap-3 mb-7">

@@ -3,14 +3,18 @@ interface StudioLightBackdropProps {
 }
 
 const FADE_BOTTOM_MASK =
-  'linear-gradient(to bottom, black 0%, black 60%, transparent 100%)';
+  'linear-gradient(to bottom, black 0%, black 58%, transparent 100%)';
 
 const FADE_BOTH_MASK =
-  'linear-gradient(to bottom, transparent 0%, black 16%, black 80%, transparent 100%)';
+  'linear-gradient(to bottom, transparent 0%, black 14%, black 84%, transparent 100%)';
+
+const FILM_GRAIN_SVG =
+  "url(\"data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E\")";
 
 /**
- * Éclairage directionnel de studio ("puits de lumière") avec masques verticaux progressifs
- * pour garantir zéro coupure visible entre les sections.
+ * Éclairage directionnel de studio inspiré de la carte de visite (faisceau rasant diagonal
+ * sur noir mat texturé) et de l'ambiance tungstène chaleureuse de la signature mail,
+ * sans halos flottants artificiels.
  */
 export default function StudioLightBackdrop({
   variant = 'section',
@@ -25,29 +29,18 @@ export default function StudioLightBackdrop({
           WebkitMaskImage: FADE_BOTTOM_MASK,
         }}
       >
-        {/* Puits de lumière diagonal principal (carte de visite) */}
+        {/* Faisceau rasant diagonal unique (carte de visite) */}
         <div
           className="absolute inset-0"
           style={{
             background:
-              'linear-gradient(122deg, transparent 22%, rgba(92, 162, 255, 0.08) 36%, rgba(165, 210, 255, 0.18) 45%, rgba(0, 123, 255, 0.11) 54%, transparent 68%)',
+              'linear-gradient(118deg, transparent 26%, rgba(46, 125, 225, 0.06) 38%, rgba(140, 196, 255, 0.14) 44.5%, rgba(210, 232, 255, 0.09) 47%, rgba(0, 110, 235, 0.05) 53%, transparent 64%)',
           }}
         />
-        {/* Faisceau secondaire fin */}
+        {/* Grain mat subtil pour supprimer le banding */}
         <div
-          className="absolute inset-0"
-          style={{
-            background:
-              'linear-gradient(122deg, transparent 41%, rgba(215, 236, 255, 0.10) 45.5%, transparent 50%)',
-          }}
-        />
-        {/* Source lumineuse supérieure */}
-        <div
-          className="absolute -top-24 left-1/2 -translate-x-1/2 w-[780px] h-[340px]"
-          style={{
-            background:
-              'radial-gradient(ellipse at center top, rgba(0, 123, 255, 0.2) 0%, rgba(56, 152, 255, 0.06) 45%, transparent 75%)',
-          }}
+          className="absolute inset-0 opacity-[0.035] mix-blend-overlay"
+          style={{ backgroundImage: FILM_GRAIN_SVG }}
         />
       </div>
     );
@@ -59,54 +52,43 @@ export default function StudioLightBackdrop({
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 overflow-hidden z-0"
       >
-        {/* Puits de lumière diagonal bleu en haut (héros) avec fondu progressif vers 0 */}
+        {/* Faisceau rasant bleu studio en haut de page */}
         <div
-          className="absolute inset-x-0 top-0 h-[860px]"
+          className="absolute inset-x-0 top-0 h-[760px]"
           style={{
             maskImage: FADE_BOTTOM_MASK,
             WebkitMaskImage: FADE_BOTTOM_MASK,
             background:
-              'linear-gradient(122deg, transparent 20%, rgba(0, 123, 255, 0.10) 38%, rgba(165, 210, 255, 0.16) 45%, rgba(0, 123, 255, 0.08) 53%, transparent 68%)',
+              'linear-gradient(118deg, transparent 26%, rgba(46, 125, 225, 0.06) 38%, rgba(140, 196, 255, 0.13) 44.5%, rgba(0, 110, 235, 0.05) 53%, transparent 64%)',
           }}
         />
+
+        {/* Lavis tungstène continu (ambiance chaude de fond sans taches/blobs) */}
         <div
-          className="absolute -top-24 left-1/2 -translate-x-1/2 w-[780px] h-[360px]"
-          style={{
-            maskImage: FADE_BOTTOM_MASK,
-            WebkitMaskImage: FADE_BOTTOM_MASK,
-            background:
-              'radial-gradient(ellipse at center top, rgba(0, 123, 255, 0.18) 0%, rgba(56, 152, 255, 0.06) 48%, transparent 78%)',
-          }}
-        />
-        {/* Lanterne chaleureuse 1 (haut-milieu : galerie / matériel) */}
-        <div
-          className="absolute inset-x-0 top-[22%] h-[780px]"
+          className="absolute inset-0"
           style={{
             maskImage: FADE_BOTH_MASK,
             WebkitMaskImage: FADE_BOTH_MASK,
             background:
-              'radial-gradient(ellipse 62% 52% at 76% 48%, rgba(224, 140, 44, 0.16) 0%, rgba(190, 96, 22, 0.08) 46%, transparent 78%)',
+              'linear-gradient(180deg, transparent 8%, rgba(38, 22, 9, 0.42) 32%, rgba(48, 26, 10, 0.52) 58%, rgba(28, 16, 8, 0.36) 84%, transparent 100%)',
           }}
         />
-        {/* Lanterne chaleureuse 2 (milieu-bas : histoire / suite de la galerie) */}
+
+        {/* Profondeur centrale tungstène très large et diffuse */}
         <div
-          className="absolute inset-x-0 top-[50%] h-[820px]"
+          className="absolute inset-x-0 top-[28%] h-[960px]"
           style={{
             maskImage: FADE_BOTH_MASK,
             WebkitMaskImage: FADE_BOTH_MASK,
             background:
-              'radial-gradient(ellipse 60% 52% at 24% 50%, rgba(218, 124, 36, 0.15) 0%, rgba(175, 84, 18, 0.07) 48%, transparent 78%)',
+              'radial-gradient(ellipse 95% 48% at 50% 50%, rgba(204, 118, 34, 0.10) 0%, rgba(140, 74, 18, 0.04) 55%, transparent 82%)',
           }}
         />
-        {/* Rappel chaud + néon bleu en bas de page */}
+
+        {/* Grain cinéma mat */}
         <div
-          className="absolute inset-x-0 bottom-0 h-[680px]"
-          style={{
-            maskImage: FADE_BOTH_MASK,
-            WebkitMaskImage: FADE_BOTH_MASK,
-            background:
-              'radial-gradient(ellipse 65% 58% at 62% 68%, rgba(220, 134, 40, 0.14) 0%, rgba(0, 123, 255, 0.08) 50%, transparent 80%)',
-          }}
+          className="absolute inset-0 opacity-[0.03] mix-blend-overlay"
+          style={{ backgroundImage: FILM_GRAIN_SVG }}
         />
       </div>
     );
@@ -121,20 +103,16 @@ export default function StudioLightBackdrop({
         WebkitMaskImage: FADE_BOTH_MASK,
       }}
     >
-      {/* Faisceau diagonal doux fondu en haut et en bas */}
       <div
         className="absolute inset-0"
         style={{
           background:
-            'linear-gradient(124deg, transparent 26%, rgba(0, 123, 255, 0.07) 42%, rgba(130, 190, 255, 0.11) 48%, rgba(214, 138, 42, 0.07) 56%, transparent 72%)',
+            'linear-gradient(120deg, transparent 28%, rgba(46, 125, 225, 0.05) 41%, rgba(140, 196, 255, 0.10) 46.5%, transparent 60%)',
         }}
       />
       <div
-        className="absolute inset-x-0 bottom-0 h-[560px]"
-        style={{
-          background:
-            'radial-gradient(ellipse 65% 60% at 50% 80%, rgba(214, 138, 42, 0.12) 0%, rgba(0, 123, 255, 0.07) 45%, transparent 78%)',
-        }}
+        className="absolute inset-0 opacity-[0.03] mix-blend-overlay"
+        style={{ backgroundImage: FILM_GRAIN_SVG }}
       />
     </div>
   );
