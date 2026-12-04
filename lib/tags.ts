@@ -1,9 +1,9 @@
 import type { ProjetSummary } from '@/types';
 
 /**
- * Supprime les accents et met en minuscules pour la comparaison de recherche.
+ * Supprime les accents et met en minuscules pour la comparaison de recherche et dédoublonnage.
  */
-function normalizeForSearch(text: string): string {
+export function normalizeTagKey(text: string): string {
   return text
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
@@ -22,7 +22,7 @@ function splitIntoSearchWords(text: string): string[] {
     .replace(/(\d)([a-zA-ZÀ-ÿ])/g, '$1 $2')
     .replace(/[-_.,/;:+]+/g, ' ');
 
-  return normalizeForSearch(withSpaces)
+  return normalizeTagKey(withSpaces)
     .split(/\s+/)
     .filter(Boolean);
 }
@@ -64,7 +64,7 @@ export function parseTags(raw: string | null | undefined): string[] {
   const result: string[] = [];
 
   for (const tag of tokens) {
-    const key = normalizeForSearch(tag);
+    const key = normalizeTagKey(tag);
     if (!seen.has(key)) {
       seen.add(key);
       result.push(tag);

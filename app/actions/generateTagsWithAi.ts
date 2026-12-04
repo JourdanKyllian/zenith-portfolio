@@ -1,6 +1,6 @@
 'use server';
 
-import { parseTags } from '@/lib/tags';
+import { normalizeTagKey, parseTags } from '@/lib/tags';
 
 export interface GenerateTagsInput {
   title: string;
@@ -10,6 +10,7 @@ export interface GenerateTagsInput {
     titre: string | null;
     description: string | null;
   }>;
+  existingTags?: string[];
 }
 
 export interface GenerateTagsResult {
@@ -92,24 +93,37 @@ export async function generateTagsWithAi(
     })
     .join('\n');
 
+  const existingTags = parseTags((input.existingTags ?? []).join(' '));
+  const existingKeys = new Set(existingTags.map((t) => normalizeTagKey(t)));
+
   const userPrompt = [
     `Titre du projet : ${input.title || 'Sans titre'}`,
     input.categoryName ? `Catégorie : ${input.categoryName}` : null,
     `Description du projet : ${plainDescription}`,
     `Sous-projets / séquences :\n${subProjectsSummary}`,
+    existingTags.length > 0
+      ? `Hashtags déjà saisis sur le projet (NE PAS les ré-émettre ni proposer de quasi-doublons) : ${existingTags.join(' ')}`
+      : 'Aucun hashtag n’est encore saisi sur ce projet.',
   ]
     .filter(Boolean)
     .join('\n\n');
 
   const systemInstruction = [
     "Tu es l'assistant éditorial de Zenith Production (studio audiovisuel, vidéo, photo et graphisme).",
-    'Génère entre 4 et 8 hashtags pertinents et précis pour la recherche de ce projet dans la galerie.',
+    existingTags.length > 0
+      ? 'Complète la liste existante avec 2 à 6 nouveaux hashtags complémentaires et pertinents pour la recherche dans la galerie.'
+      : 'Génère entre 4 et 8 hashtags pertinents et précis pour la recherche de ce projet dans la galerie.',
     'Règles strictes :',
     '- Base-toi uniquement sur les informations fournies (titre, catégorie, description et sous-projets). N’invente aucun lieu, marque ou matériel absent du contexte.',
+    existingTags.length > 0
+      ? '- Ne répète JAMAIS un hashtag déjà saisi ni une variante quasi identique (singulier/pluriel ou avec/sans accent).'
+      : null,
     '- Formate chaque hashtag en PascalCase sans espace ni caractère spécial (ex: #HandiSport #Aftermovie #DroneFPV #CoupeDeFrance).',
     '- Privilégie des mots-clés utiles pour un client qui cherche ce type de réalisation (discipline, format, type d’événement, ambiance).',
-    '- Réponds uniquement avec la liste des hashtags séparés par un espace, sans phrase ni commentaire.',
-  ].join('\n');
+    '- Réponds uniquement avec la liste des nouveaux hashtags séparés par un espace, sans phrase ni commentaire.',
+  ]
+    .filter(Boolean)
+    .join('\n');
 
   try {
     const response = await fetch(
@@ -165,12 +179,17 @@ export async function generateTagsWithAi(
 
     const data = (await response.json()) as GeminiResponse;
     const rawOutput = data.candidates?.[0]?.content?.parts?.[0]?.text ?? '';
-    const generatedTags = parseTags(rawOutput);
+    const generatedTags = parseTags(rawOutput).filter(
+      (tag) => !existingKeys.has(normalizeTagKey(tag))
+    );
 
     if (generatedTags.length === 0) {
       return {
         success: false,
-        error: "L'IA n'a pu extraire aucun hashtag pertinent.",
+        error:
+          existingTags.length > 0
+            ? 'Aucun nouveau hashtag complémentaire trouvé par rapport à ceux déjà saisis.'
+            : "L'IA n'a pu extraire aucun hashtag pertinent.",
       };
     }
 

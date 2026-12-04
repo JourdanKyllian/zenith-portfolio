@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { X, Loader2, RotateCcw, Clock } from 'lucide-react';
-import { formatSingleTag, parseTags } from '@/lib/tags';
+import { formatSingleTag, normalizeTagKey, parseTags } from '@/lib/tags';
 import { generateTagsWithAi, GenerateTagsInput } from '@/app/actions/generateTagsWithAi';
 
 interface TagInputProps {
@@ -55,23 +55,25 @@ export default function TagInput({ value, onChange, aiContext }: TagInputProps) 
       return;
     }
 
-    const existingKeys = new Set(tags.map((t) => t.toLowerCase()));
+    const existingKeys = new Set(tags.map((t) => normalizeTagKey(t)));
     const nextTags = [...tags];
 
     for (const part of parts) {
-      const key = part.toLowerCase();
+      const key = normalizeTagKey(part);
       if (!existingKeys.has(key)) {
         existingKeys.add(key);
         nextTags.push(part);
       }
     }
 
+    setPreviousValue(null);
     onChange(nextTags.join(' '));
     setDraft('');
   };
 
   const removeTag = (tagToRemove: string) => {
     const nextTags = tags.filter((t) => t !== tagToRemove);
+    setPreviousValue(null);
     onChange(nextTags.join(' '));
   };
 
@@ -96,14 +98,17 @@ export default function TagInput({ value, onChange, aiContext }: TagInputProps) 
     setIsGenerating(true);
     setAiMessage(null);
 
-    const result = await generateTagsWithAi(aiContext);
+    const result = await generateTagsWithAi({
+      ...aiContext,
+      existingTags: tags,
+    });
 
     if (result.success && result.tags && result.tags.length > 0) {
       setPreviousValue(value);
-      const existingKeys = new Set(tags.map((t) => t.toLowerCase()));
+      const existingKeys = new Set(tags.map((t) => normalizeTagKey(t)));
       const merged = [...tags];
       for (const suggested of result.tags) {
-        const key = suggested.toLowerCase();
+        const key = normalizeTagKey(suggested);
         if (!existingKeys.has(key)) {
           existingKeys.add(key);
           merged.push(suggested);
@@ -192,7 +197,9 @@ export default function TagInput({ value, onChange, aiContext }: TagInputProps) 
                   ? 'Analyse du projet et des séquences…'
                   : cooldownSeconds > 0
                   ? `Limite IA atteinte — réessayez dans ${cooldownSeconds}s`
-                  : 'Suggérer des #hashtags depuis le projet et ses sous-projets'}
+                  : tags.length > 0
+                  ? 'Compléter avec de nouveaux #hashtags (sans répéter ceux déjà saisis)'
+                  : 'Générer des #hashtags depuis la description et les sous-projets'}
               </div>
             </div>
           </div>
