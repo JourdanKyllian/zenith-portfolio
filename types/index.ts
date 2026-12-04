@@ -18,6 +18,7 @@ export interface Projet {
   titre: string;
   categorie_id: number | null;
   description: string | null;
+  tags?: string | null;
   en_ligne: boolean;
   miniature_url: string | null;
   slug: string;
@@ -52,6 +53,7 @@ export interface ProjetSummary {
   titre: string;
   slug: string;
   description: string | null;
+  tags?: string | null;
   miniature_url: string | null;
   created_at: string;
   categorie?: CategorieSummary | null;

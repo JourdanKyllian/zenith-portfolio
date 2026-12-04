@@ -17,8 +17,10 @@ import Alert from "@/components/ui/Alert";
 import { purgeCache } from "@/app/actions/revalidate";
 import RichTextEditor from "@/components/ui/RichTextEditor";
 import DynamicSocialLinks from "@/components/admin/DynamicSocialLinks";
+import TagInput from "@/components/admin/TagInput";
 import SubmitButton, { SubmitStatus } from "@/components/ui/SubmitButton";
 import { AVAILABLE_SOCIALS } from "@/config/socials";
+import { normalizeTags } from "@/lib/tags";
 
 /**
  * Interface de création d'un nouveau projet.
@@ -35,6 +37,7 @@ export default function NouveauProjetPage() {
   const [slug, setSlug] = useState("");
   const [categorieId, setCategorieId] = useState<string>("");
   const [description, setDescription] = useState("");
+  const [tags, setTags] = useState("");
   const [enLigne, setEnLigne] = useState(false);
   const [miniatureUrl, setMiniatureUrl] = useState("");
 
@@ -119,6 +122,7 @@ export default function NouveauProjetPage() {
       slug,
       categorie_id: categorieId ? parseInt(categorieId) : null,
       description: description || null,
+      tags: normalizeTags(tags),
       en_ligne: enLigne,
       miniature_url: miniatureUrl || null,
       ...socialPayload,
@@ -251,6 +255,7 @@ export default function NouveauProjetPage() {
               minHeight="200px"
             />
           </div>
+          <TagInput value={tags} onChange={setTags} />
         </section>
 
         <section className="bg-z-card border border-z-border rounded-xl p-6 shadow-xl">

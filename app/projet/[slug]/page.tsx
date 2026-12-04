@@ -4,6 +4,7 @@ import { PlayCircle } from 'lucide-react';
 import { getProjectAssetsFromDrive, DriveAssets } from '@/lib/googleDrive';
 import { SousProjet, Projet } from '@/types';
 import ProjectMediaContent from '@/components/project/ProjectMediaContent';
+import { ProjectTags } from '@/components/project/ProjectTags';
 import BackToGalleryLink from '@/components/project/BackToGalleryLink';
 import { CategoryBadge } from '@/components/CategoryBadge';
 import SocialLinks from '@/components/SocialLinks';
@@ -169,6 +170,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ slug: 
             {project.description && (
               <div className="font-body text-z-text/80 leading-relaxed whitespace-pre-wrap rich-text" dangerouslySetInnerHTML={{ __html: project.description }} />
             )}
+            <ProjectTags tags={project.tags} />
           </div>
           {hasAnyVideo && (
             <div className="flex flex-col gap-4">

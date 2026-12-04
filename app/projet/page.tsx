@@ -36,7 +36,7 @@ export default async function GalleryPage() {
     supabase
       .from('projet')
       .select(
-        'id, titre, slug, description, miniature_url, created_at, categorie:categorie_id(id, name, slug, color), sousprojet(youtube_url, drive_url, ordre)'
+        'id, titre, slug, description, tags, miniature_url, created_at, categorie:categorie_id(id, name, slug, color), sousprojet(youtube_url, drive_url, ordre)'
       )
       .eq('en_ligne', true)
       .eq('user_id', userId)

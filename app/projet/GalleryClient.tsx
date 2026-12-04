@@ -5,6 +5,7 @@ import { useSearchParams } from 'next/navigation';
 import { Search, X, ArrowUpDown, ChevronLeft, ChevronRight } from 'lucide-react';
 import ProjectCard from '@/components/project/ProjectCard';
 import { CategorieSummary, ProjetSummary } from '@/types';
+import { matchesProjectSearch } from '@/lib/tags';
 
 export type GallerySort = 'recent' | 'oldest' | 'az';
 
@@ -68,7 +69,7 @@ export default function GalleryClient({ projets, categories }: GalleryClientProp
       if (activeCategory !== 'all' && p.categorie?.slug !== activeCategory) {
         return false;
       }
-      if (q && !p.titre.toLowerCase().includes(q)) {
+      if (q && !matchesProjectSearch(p, q)) {
         return false;
       }
       return true;
@@ -141,7 +142,7 @@ export default function GalleryClient({ projets, categories }: GalleryClientProp
                 setSearchInput(e.target.value);
                 setCurrentPage(1);
               }}
-              placeholder="Rechercher un projet par titre..."
+              placeholder="Rechercher par titre, catégorie ou #tag..."
               aria-label="Rechercher un projet"
               className="w-full bg-z-card border border-z-border rounded-xl py-3.5 pl-11 pr-10 text-sm text-z-text placeholder:text-z-muted/60 focus:border-z-blue focus:outline-none transition-colors"
             />

@@ -13,6 +13,7 @@ import ProjectDetailsSidebar from "@/components/admin/ProjectDetailsSidebar";
 import SubmitButton, { SubmitStatus } from "@/components/ui/SubmitButton";
 import ProjectForm from "@/components/admin/ProjectForm";
 import { AVAILABLE_SOCIALS } from "@/config/socials";
+import { normalizeTags } from "@/lib/tags";
 
 /**
  * Interface étendue pour la prévisualisation des sous-projets.
@@ -43,6 +44,7 @@ export default function EditProjetPage() {
   const [slug, setSlug] = useState("");
   const [categorieId, setCategorieId] = useState<string>("");
   const [description, setDescription] = useState("");
+  const [tags, setTags] = useState("");
   const [enLigne, setEnLigne] = useState(false);
   const [miniatureUrl, setMiniatureUrl] = useState("");
   const [categories, setCategories] = useState<Categorie[]>([]);
@@ -78,7 +80,7 @@ export default function EditProjetPage() {
 
       const p = projetData as Projet;
       setTitre(p.titre || ""); setSlug(p.slug || ""); setCategorieId(p.categorie_id ? p.categorie_id.toString() : "");
-      setDescription(p.description || ""); setEnLigne(p.en_ligne || false); setMiniatureUrl(p.miniature_url || "");
+      setDescription(p.description || ""); setTags(p.tags || ""); setEnLigne(p.en_ligne || false); setMiniatureUrl(p.miniature_url || "");
 
       const fetchedLinks = AVAILABLE_SOCIALS.reduce((acc, net) => {
         acc[net.id] = (p[`link_${net.id}` as keyof Projet] as string) || "";
@@ -122,7 +124,7 @@ export default function EditProjetPage() {
     }, {} as Record<string, string | null>);
 
     const updatedProjet = {
-      titre, slug, categorie_id: categorieId ? parseInt(categorieId) : null, description: description || null, en_ligne: enLigne, miniature_url: miniatureUrl || null, ...socialPayload,
+      titre, slug, categorie_id: categorieId ? parseInt(categorieId) : null, description: description || null, tags: normalizeTags(tags), en_ligne: enLigne, miniature_url: miniatureUrl || null, ...socialPayload,
     };
 
     const { error } = await supabase.from("projet").update(updatedProjet).eq("id", projetId).eq("user_id", process.env.NEXT_PUBLIC_PORTFOLIO_USER_ID);
@@ -182,6 +184,7 @@ export default function EditProjetPage() {
               titre={titre} setTitre={setTitre} slug={slug} setSlug={setSlug}
               categorieId={categorieId} setCategorieId={setCategorieId} categories={categories}
               enLigne={enLigne} setEnLigne={setEnLigne} description={description} setDescription={setDescription}
+              tags={tags} setTags={setTags}
               miniatureUrl={miniatureUrl} setMiniatureUrl={setMiniatureUrl}
               links={links} setLinks={setLinks} activeLinks={activeLinks} setActiveLinks={setActiveLinks}
               onClearMessage={() => setMessage(null)} onSubmit={handleUpdateProjet}
@@ -190,7 +193,7 @@ export default function EditProjetPage() {
 
           <div className={`w-full h-full ${leftPanelMode === "preview" ? "block" : "hidden"}`}>
             <ProjectPreview
-              titre={titre} description={description} miniatureUrl={miniatureUrl}
+              titre={titre} description={description} tags={tags} miniatureUrl={miniatureUrl}
               activeCategory={categories.find((c) => c.id.toString() === categorieId)}
               previewSousProjets={previewSousProjets}
             />

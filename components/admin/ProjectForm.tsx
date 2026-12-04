@@ -5,6 +5,7 @@ import { FileText, Image as ImageIcon, Link2, ToggleLeft, ToggleRight } from "lu
 import { Categorie } from "@/types";
 import RichTextEditor from "@/components/ui/RichTextEditor";
 import DynamicSocialLinks from "@/components/admin/DynamicSocialLinks";
+import TagInput from "@/components/admin/TagInput";
 
 interface ProjectFormProps {
   titre: string;
@@ -18,6 +19,8 @@ interface ProjectFormProps {
   setEnLigne: (val: boolean) => void;
   description: string;
   setDescription: (val: string) => void;
+  tags: string;
+  setTags: (val: string) => void;
   miniatureUrl: string;
   setMiniatureUrl: (val: string) => void;
   links: Record<string, string>;
@@ -37,7 +40,7 @@ interface ProjectFormProps {
  */
 export default function ProjectForm({
   titre, setTitre, slug, setSlug, categorieId, setCategorieId, categories,
-  enLigne, setEnLigne, description, setDescription, miniatureUrl, setMiniatureUrl,
+  enLigne, setEnLigne, description, setDescription, tags, setTags, miniatureUrl, setMiniatureUrl,
   links, setLinks, activeLinks, setActiveLinks, onClearMessage, onSubmit
 }: ProjectFormProps) {
   
@@ -90,6 +93,7 @@ export default function ProjectForm({
           <label className="text-[10px] uppercase font-bold tracking-widest text-z-muted ml-1">Description</label>
           <RichTextEditor value={description} onChange={setDescription} minHeight="200px" />
         </div>
+        <TagInput value={tags} onChange={setTags} />
       </section>
       
       <section className="bg-z-bg border border-z-border rounded-xl p-4 sm:p-6">

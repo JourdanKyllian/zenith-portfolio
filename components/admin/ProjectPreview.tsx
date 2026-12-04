@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { Monitor, Smartphone, Eye } from 'lucide-react';
 import ProjectMediaContent from '@/components/project/ProjectMediaContent';
+import { ProjectTags } from '@/components/project/ProjectTags';
 import { CategoryBadge } from '@/components/CategoryBadge';
 import { Categorie } from '@/types';
 
@@ -26,6 +27,7 @@ interface PreviewSousProjet {
 interface ProjectPreviewProps {
   titre: string;
   description: string;
+  tags: string;
   miniatureUrl: string;
   activeCategory: Categorie | null | undefined;
   previewSousProjets: PreviewSousProjet[];
@@ -58,7 +60,7 @@ function getDriveFileId(urlOrId: string | null | undefined): string | null {
  * @param {PreviewSousProjet[]} previewSousProjets - Collection des séquences médias formatées.
  */
 export default function ProjectPreview({
-  titre, description, miniatureUrl, activeCategory, previewSousProjets
+  titre, description, tags, miniatureUrl, activeCategory, previewSousProjets
 }: ProjectPreviewProps) {
   const [previewDevice, setPreviewDevice] = useState<'desktop' | 'mobile'>('desktop');
 
@@ -122,10 +124,13 @@ export default function ProjectPreview({
             </section>
 
             <section className="px-6 sm:px-12 py-12 grid grid-cols-1 gap-12">
-              {description && (
+              {(description || tags.trim()) && (
                 <div>
                   <h3 className="text-z-muted font-sub text-[10px] font-bold uppercase tracking-widest mb-6">Introduction</h3>
-                  <div className="font-body text-z-text/80 leading-relaxed whitespace-pre-wrap rich-text" dangerouslySetInnerHTML={{ __html: description }} />
+                  {description && (
+                    <div className="font-body text-z-text/80 leading-relaxed whitespace-pre-wrap rich-text" dangerouslySetInnerHTML={{ __html: description }} />
+                  )}
+                  <ProjectTags tags={tags} interactive={false} />
                 </div>
               )}
               
