@@ -1,5 +1,7 @@
 'use server';
 
+import { verifyAdminAccessToken } from '@/lib/adminAuth';
+
 export interface TranscribeAiResult {
   success: boolean;
   text?: string;
@@ -51,8 +53,17 @@ function parseRetryDelaySeconds(
  * Transcrit un enregistrement audio en français via la compréhension audio native de Gemini.
  */
 export async function transcribeAudioWithAi(
-  formData: FormData
+  formData: FormData,
+  accessToken?: string | null
 ): Promise<TranscribeAiResult> {
+  const isAdmin = await verifyAdminAccessToken(accessToken);
+  if (!isAdmin) {
+    return {
+      success: false,
+      error: 'Accès non autorisé (session administrateur requise).',
+    };
+  }
+
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!apiKey) {
     return {

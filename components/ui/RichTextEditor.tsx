@@ -4,6 +4,7 @@ import React, { useRef, useEffect, useState } from 'react';
 import { Bold, Italic, Underline, RotateCcw, Loader2, Clock, Mic, Square } from 'lucide-react';
 import { formatTextWithAi } from '@/app/actions/formatTextWithAi';
 import { transcribeAudioWithAi } from '@/app/actions/transcribeAudioWithAi';
+import { supabase } from '@/lib/supabase';
 
 interface RichTextEditorProps {
   value: string;
@@ -77,7 +78,8 @@ export default function RichTextEditor({ value, onChange, placeholder, minHeight
     setIsFormatting(true);
     setAiMessage(null);
 
-    const result = await formatTextWithAi(currentHtml);
+    const { data: { session } } = await supabase.auth.getSession();
+    const result = await formatTextWithAi(currentHtml, session?.access_token);
 
     if (result.success && result.html) {
       setPreviousHtml(currentHtml);
@@ -151,7 +153,8 @@ export default function RichTextEditor({ value, onChange, placeholder, minHeight
         const formData = new FormData();
         formData.append('audio', blob, 'dictation.webm');
 
-        const result = await transcribeAudioWithAi(formData);
+        const { data: { session } } = await supabase.auth.getSession();
+        const result = await transcribeAudioWithAi(formData, session?.access_token);
         if (result.success && result.text) {
           const currentHtml = editorRef.current?.innerHTML ?? value;
           setPreviousHtml(currentHtml);

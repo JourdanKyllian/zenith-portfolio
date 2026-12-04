@@ -1,6 +1,7 @@
 'use server';
 
 import { normalizeTagKey, parseTags } from '@/lib/tags';
+import { verifyAdminAccessToken } from '@/lib/adminAuth';
 
 export interface GenerateTagsInput {
   title: string;
@@ -67,8 +68,17 @@ function parseRetryDelaySeconds(
  * de la catégorie, de la description du projet et de ses sous-projets enregistrés.
  */
 export async function generateTagsWithAi(
-  input: GenerateTagsInput
+  input: GenerateTagsInput,
+  accessToken?: string | null
 ): Promise<GenerateTagsResult> {
+  const isAdmin = await verifyAdminAccessToken(accessToken);
+  if (!isAdmin) {
+    return {
+      success: false,
+      error: 'Accès non autorisé (session administrateur requise).',
+    };
+  }
+
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
     return {

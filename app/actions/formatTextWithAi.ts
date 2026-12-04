@@ -3,6 +3,7 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { supabase } from '@/lib/supabase';
+import { verifyAdminAccessToken } from '@/lib/adminAuth';
 import { DEFAULT_AI_EDITOR_RULES } from '@/config/defaultAiRules';
 
 export interface FormatAiResult {
@@ -131,7 +132,18 @@ function parseRetryDelaySeconds(
  * Corrige et met en forme le texte HTML de l'éditeur admin via Gemini (Free Tier)
  * en suivant les règles définies dans `config/EDITOR_AI_RULES.md`.
  */
-export async function formatTextWithAi(currentHtml: string): Promise<FormatAiResult> {
+export async function formatTextWithAi(
+  currentHtml: string,
+  accessToken?: string | null
+): Promise<FormatAiResult> {
+  const isAdmin = await verifyAdminAccessToken(accessToken);
+  if (!isAdmin) {
+    return {
+      success: false,
+      error: 'Accès non autorisé (session administrateur requise).',
+    };
+  }
+
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!apiKey) {
     return {

@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from 'react';
 import { X, Loader2, RotateCcw, Clock } from 'lucide-react';
 import { formatSingleTag, normalizeTagKey, parseTags } from '@/lib/tags';
 import { generateTagsWithAi, GenerateTagsInput } from '@/app/actions/generateTagsWithAi';
+import { supabase } from '@/lib/supabase';
 
 interface TagInputProps {
   value: string;
@@ -98,10 +99,14 @@ export default function TagInput({ value, onChange, aiContext }: TagInputProps) 
     setIsGenerating(true);
     setAiMessage(null);
 
-    const result = await generateTagsWithAi({
-      ...aiContext,
-      existingTags: tags,
-    });
+    const { data: { session } } = await supabase.auth.getSession();
+    const result = await generateTagsWithAi(
+      {
+        ...aiContext,
+        existingTags: tags,
+      },
+      session?.access_token
+    );
 
     if (result.success && result.tags && result.tags.length > 0) {
       setPreviousValue(value);
