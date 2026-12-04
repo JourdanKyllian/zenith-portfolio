@@ -109,8 +109,12 @@ export async function POST(request: Request) {
 
         const ticketingResend = getTicketingResendClient();
         if (ticketingResend) {
+          const fromAddress = process.env.RESEND_TICKETING_API_KEY
+            ? 'Zenith Production <noreply@billetterie.zenithproduction.fr>'
+            : 'Zenith Production <contact@zenithproduction.fr>';
+
           await ticketingResend.emails.send({
-            from: 'Zenith Production <contact@zenithproduction.fr>',
+            from: fromAddress,
             to: typed.buyer_email,
             subject: `Votre billet [${typed.ticket_code}] — ${typedEv?.title || 'Événement Zenith Production'}`,
             html: `
@@ -128,6 +132,9 @@ export async function POST(request: Request) {
                     : ''
                 }
                 <p style="font-size: 12px; color: #666;">À très vite,<br/><strong>Zenith Production</strong></p>
+                <p style="font-size: 11px; color: #999; margin-top: 16px; border-top: 1px solid #eee; padding-top: 12px;">
+                  Cet e-mail est envoyé automatiquement, merci de ne pas y répondre.
+                </p>
               </div>
             `,
           });
