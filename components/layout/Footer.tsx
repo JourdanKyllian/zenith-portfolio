@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { Phone, Mail } from 'lucide-react';
 import SocialLinks from '@/components/SocialLinks';
 import { TICKETING_CONFIG } from '@/config/ticketing';
 
@@ -38,13 +39,20 @@ export default function Footer({ socials, showTicketing = false }: FooterProps) 
         <div className="flex flex-col items-center md:items-end gap-4">
           <SocialLinks variant="footer" links={socials} />
 
-          <div className="flex flex-col items-center md:items-end gap-1.5 font-sub text-[10px] font-bold uppercase tracking-widest text-z-muted text-center md:text-right">
-            <a href="tel:+33785548835" className="hover:text-z-blue transition-colors">
-              <span className="text-z-text/50 mr-1">Tél :</span>
-              +33 7 85 54 88 35
+          <div className="flex flex-col items-center md:items-end gap-2 text-center md:text-right">
+            <a
+              href="tel:+33785548835"
+              className="inline-flex items-center gap-2.5 font-display text-lg sm:text-xl font-bold tracking-wider text-white hover:text-z-blue transition-colors tabular-nums py-0.5"
+            >
+              <Phone size={17} className="text-z-blue shrink-0" />
+              <span>+33 7 85 54 88 35</span>
             </a>
-            <a href="mailto:zenithprod.contact@gmail.com" className="hover:text-z-blue transition-colors">
-              zenithprod.contact@gmail.com
+            <a
+              href="mailto:zenithprod.contact@gmail.com"
+              className="inline-flex items-center gap-2 font-body text-xs sm:text-sm font-medium text-z-text/80 hover:text-z-blue transition-colors py-0.5"
+            >
+              <Mail size={14} className="text-z-blue/80 shrink-0" />
+              <span>zenithprod.contact@gmail.com</span>
             </a>
           </div>
         </div>
