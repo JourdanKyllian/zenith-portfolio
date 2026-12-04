@@ -145,7 +145,14 @@ export default function AboutPage() {
   ];
 
   return (
-    <main className="min-h-screen bg-z-bg text-z-text pb-20">
+    <main className="min-h-screen bg-z-bg text-z-text pb-20 relative overflow-hidden">
+      {/* Halos d'ambiance (bleu Zenith + lueur ambre chaleureuse) */}
+      <div className="pointer-events-none absolute inset-0 overflow-hidden">
+        <div className="absolute top-[28%] -left-24 w-[420px] h-[420px] rounded-full bg-z-blue/10 blur-[140px]" />
+        <div className="absolute top-[52%] -right-24 w-[460px] h-[460px] rounded-full bg-[#D98C30]/9 blur-[150px]" />
+        <div className="absolute bottom-[10%] left-[20%] w-[380px] h-[380px] rounded-full bg-[#D98C30]/7 blur-[140px]" />
+      </div>
+
       {/* En-tête de la page */}
       <section className="relative pt-40 pb-16 px-6 overflow-hidden text-center">
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-4xl h-96 bg-z-blue/10 blur-[120px] pointer-events-none" />
@@ -230,9 +237,9 @@ export default function AboutPage() {
       </section>
 
       {/* 3. Derrière la caméra — Zenith Production (logo sans cadre, clic -> Easter Egg) */}
-      <section className="max-w-7xl mx-auto px-6 py-20 grid grid-cols-1 lg:grid-cols-12 gap-16 items-center">
+      <section className="max-w-7xl mx-auto px-6 py-20 grid grid-cols-1 lg:grid-cols-12 gap-16 items-center relative z-10">
         <div className="lg:col-span-5 relative flex items-center justify-center">
-          <div className="absolute w-72 h-72 bg-z-blue/15 blur-[90px] rounded-full pointer-events-none" />
+          <div className="absolute w-72 h-72 bg-linear-to-tr from-z-blue/20 to-[#D98C30]/15 blur-[95px] rounded-full pointer-events-none" />
           <Link
             href="/zenith-run"
             aria-label="Découvrir l'Easter Egg Zenith Run"

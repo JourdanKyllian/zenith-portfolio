@@ -5,6 +5,7 @@ import { useSearchParams } from 'next/navigation';
 import {
   Mail,
   Phone,
+  MapPin,
   MessageSquare,
   Send,
   CheckCircle2,
@@ -174,7 +175,7 @@ function ContactPageContent() {
   return (
     <main className="min-h-screen bg-z-bg text-z-text">
       <section className="relative pt-32 pb-20 px-4 overflow-hidden">
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-4xl h-96 bg-z-blue/10 blur-[120px] pointer-events-none" />
+        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-4xl h-96 bg-linear-to-r from-z-blue/12 via-z-blue/8 to-[#D98C30]/10 blur-[120px] pointer-events-none" />
 
         <div className="max-w-5xl mx-auto relative z-10">
           <div className="text-center mb-10">
@@ -342,6 +343,16 @@ function ContactPageContent() {
                         <p className="text-sm font-medium group-hover:text-z-blue transition-colors">07 85 54 88 35</p>
                       </div>
                     </a>
+
+                    <div className="flex items-center gap-4">
+                      <div className="w-10 h-10 rounded-lg bg-[#D98C30]/10 flex items-center justify-center text-[#E5A952]">
+                        <MapPin size={18} />
+                      </div>
+                      <div>
+                        <p className="text-[10px] uppercase text-z-muted font-bold tracking-widest">Zone</p>
+                        <p className="text-sm font-medium">Marne (Déplacements possibles)</p>
+                      </div>
+                    </div>
 
                     <div className="flex items-center gap-4 group">
                       <div className="w-10 h-10 rounded-lg bg-emerald-500/10 flex items-center justify-center text-emerald-400">
