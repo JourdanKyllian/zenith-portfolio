@@ -17,10 +17,65 @@ import {
   type LeaderboardEntry,
   type SubmitScoreResult,
 } from '@/app/actions/gameLeaderboard';
+import { validateInstaPseudo } from '@/lib/pseudoModeration';
 
 interface ZenithRunnerGameProps {
   initialTop3: LeaderboardEntry[];
   season: string;
+}
+
+function Top3LeaderboardBlock({
+  top3,
+  season,
+}: {
+  top3: LeaderboardEntry[];
+  season: string;
+}) {
+  return (
+    <>
+      <div className="flex items-center justify-between mb-2.5">
+        <span className="inline-flex items-center gap-1.5 font-sub text-[10px] font-bold uppercase tracking-[0.25em] text-z-blue">
+          <Trophy size={13} /> Top 3 Saison {season}
+        </span>
+        <span className="font-body text-[10px] text-z-muted">Reset 31 jan.</span>
+      </div>
+
+      {top3.length > 0 ? (
+        <ol className="space-y-1.5">
+          {top3.map((entry, idx) => (
+            <li
+              key={`${entry.pseudo}-${idx}`}
+              className="flex items-center justify-between text-xs font-body bg-z-bg/60 px-2.5 py-1.5 rounded-lg border border-z-border/60"
+            >
+              <span className="flex items-center gap-2 truncate">
+                <span
+                  className={`font-sub font-bold text-[10px] w-4 ${
+                    idx === 0
+                      ? 'text-amber-400'
+                      : idx === 1
+                      ? 'text-slate-300'
+                      : 'text-amber-600'
+                  }`}
+                >
+                  #{idx + 1}
+                </span>
+                <span className="text-white font-medium truncate">
+                  {entry.pseudo}
+                </span>
+              </span>
+              <span className="font-sub font-bold text-z-blue tabular-nums shrink-0 ml-2">
+                {entry.score} m
+              </span>
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <p className="text-xs font-body text-z-muted py-3 text-center">
+          Aucun score enregistré cette saison. Soyez le premier !
+        </p>
+      )}
+    </>
+  );
 }
 
 type GamePhase = 'pseudo' | 'playing' | 'gameover';
@@ -307,18 +362,19 @@ export default function ZenithRunnerGame({
 
   function handleStartSubmit(e: React.FormEvent) {
     e.preventDefault();
-    const cleaned = pseudo.trim().replace(/\s+/g, ' ');
-    if (cleaned.length < 2 || cleaned.length > 20) {
-      setPseudoError('Choisissez un pseudonyme entre 2 et 20 caractères.');
+    const validation = validateInstaPseudo(pseudo);
+    if (!validation.valid) {
+      setPseudoError(validation.error || 'Identifiant Instagram invalide.');
       return;
     }
     setPseudoError(null);
+    setPseudo(validation.pseudo);
     try {
-      sessionStorage.setItem(PSEUDO_STORAGE_KEY, cleaned);
+      sessionStorage.setItem(PSEUDO_STORAGE_KEY, validation.pseudo);
     } catch {
       // Ignore
     }
-    resetAndStart(cleaned);
+    resetAndStart(validation.pseudo);
   }
 
   return (
@@ -354,47 +410,7 @@ export default function ZenithRunnerGame({
 
           {/* Top 3 en haut à droite */}
           <div className="md:col-span-4 p-4 rounded-2xl bg-z-card border border-z-border">
-            <div className="flex items-center justify-between mb-2.5">
-              <span className="inline-flex items-center gap-1.5 font-sub text-[10px] font-bold uppercase tracking-[0.25em] text-z-blue">
-                <Trophy size={13} /> Top 3 Saison {season}
-              </span>
-              <span className="font-body text-[10px] text-z-muted">Reset 31 jan.</span>
-            </div>
-
-            {top3.length > 0 ? (
-              <ol className="space-y-1.5">
-                {top3.map((entry, idx) => (
-                  <li
-                    key={`${entry.pseudo}-${idx}`}
-                    className="flex items-center justify-between text-xs font-body bg-z-bg/60 px-2.5 py-1.5 rounded-lg border border-z-border/60"
-                  >
-                    <span className="flex items-center gap-2 truncate">
-                      <span
-                        className={`font-sub font-bold text-[10px] w-4 ${
-                          idx === 0
-                            ? 'text-amber-400'
-                            : idx === 1
-                            ? 'text-slate-300'
-                            : 'text-amber-600'
-                        }`}
-                      >
-                        #{idx + 1}
-                      </span>
-                      <span className="text-white font-medium truncate">
-                        {entry.pseudo}
-                      </span>
-                    </span>
-                    <span className="font-sub font-bold text-z-blue tabular-nums shrink-0 ml-2">
-                      {entry.score} m
-                    </span>
-                  </li>
-                ))}
-              </ol>
-            ) : (
-              <p className="text-xs font-body text-z-muted py-3 text-center">
-                Aucun score enregistré cette saison. Soyez le premier !
-              </p>
-            )}
+            <Top3LeaderboardBlock top3={top3} season={season} />
           </div>
         </div>
 
@@ -430,7 +446,7 @@ export default function ZenithRunnerGame({
                   Zenith <span className="text-glow">Run</span>
                 </h1>
                 <p className="font-body text-xs text-z-muted leading-relaxed">
-                  Évitez les trépieds, caméras et drones FPV. Entrez votre pseudonyme pour enregistrer votre record dans le classement saisonnier.
+                  Évitez les trépieds, caméras et drones FPV. Entrez votre <strong className="text-white">@ Instagram</strong> pour enregistrer votre record dans le classement saisonnier.
                 </p>
               </div>
 
@@ -439,21 +455,39 @@ export default function ZenithRunnerGame({
                   htmlFor="runner-pseudo"
                   className="text-[10px] uppercase font-bold tracking-widest text-z-muted ml-1 block"
                 >
-                  Pseudonyme
+                  Pseudo Instagram
                 </label>
-                <input
-                  id="runner-pseudo"
-                  type="text"
-                  required
-                  maxLength={20}
-                  value={pseudo}
-                  onChange={(e) => setPseudo(e.target.value)}
-                  placeholder="Ex : Alex_FPV"
-                  autoFocus
-                  className="w-full bg-z-bg border border-z-border rounded-lg px-4 py-3 text-sm text-white focus:border-z-blue focus:outline-none"
-                />
-                {pseudoError && (
+                <div className="flex items-center bg-z-bg border border-z-border rounded-lg px-3 py-2.5 focus-within:border-z-blue transition-colors gap-2">
+                  <span
+                    aria-hidden="true"
+                    className="inline-flex items-center justify-center w-6 h-6 rounded-md bg-z-blue/20 border border-z-blue/50 text-white text-xs font-bold shrink-0"
+                  >
+                    @
+                  </span>
+                  <input
+                    id="runner-pseudo"
+                    type="text"
+                    required
+                    maxLength={31}
+                    value={pseudo.replace(/^@+/, '')}
+                    onChange={(e) => {
+                      setPseudo(e.target.value.replace(/^@+/, ''));
+                      if (pseudoError) setPseudoError(null);
+                    }}
+                    placeholder="Ex : alex_fpv"
+                    autoFocus
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    spellCheck={false}
+                    className="w-full bg-transparent text-sm text-white placeholder:text-z-muted/40 focus:outline-none"
+                  />
+                </div>
+                {pseudoError ? (
                   <p className="text-xs text-red-400 font-body">{pseudoError}</p>
+                ) : (
+                  <p className="text-[11px] text-z-muted/70 font-body ml-1">
+                    Lettres, chiffres, points (.) et underscores (_) uniquement.
+                  </p>
                 )}
               </div>
 
@@ -463,6 +497,10 @@ export default function ZenithRunnerGame({
               >
                 <Play size={15} fill="currentColor" /> Lancer la partie
               </button>
+
+              <div className="pt-4 border-t border-white/10">
+                <Top3LeaderboardBlock top3={top3} season={season} />
+              </div>
             </form>
           </div>
         )}

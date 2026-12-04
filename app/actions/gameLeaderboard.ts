@@ -1,6 +1,7 @@
 'use server';
 
 import { supabase } from '@/lib/supabase';
+import { isPseudoOffensive, validateInstaPseudo } from '@/lib/pseudoModeration';
 
 export interface LeaderboardEntry {
   pseudo: string;
@@ -39,13 +40,6 @@ function getCurrentParisSeason(): string {
   return String(year);
 }
 
-function sanitizePseudo(raw: string): string {
-  return raw
-    .trim()
-    .replace(/\s+/g, ' ')
-    .slice(0, 20);
-}
-
 /**
  * Récupère le Top 3 de la saison courante depuis Supabase.
  */
@@ -68,17 +62,20 @@ export async function getTop3Leaderboard(): Promise<{
       .eq('season', season)
       .order('score', { ascending: false })
       .order('updated_at', { ascending: true })
-      .limit(3);
+      .limit(15);
 
     if (error || !data) {
       return { top3: [], season };
     }
 
     return {
-      top3: (data as LeaderboardEntry[]).map((entry) => ({
-        pseudo: entry.pseudo,
-        score: entry.score,
-      })),
+      top3: (data as LeaderboardEntry[])
+        .filter((entry) => !isPseudoOffensive(entry.pseudo))
+        .slice(0, 3)
+        .map((entry) => ({
+          pseudo: entry.pseudo,
+          score: entry.score,
+        })),
       season,
     };
   } catch {
@@ -95,11 +92,12 @@ export async function submitGameScore(
   rawDistance: number
 ): Promise<SubmitScoreResult> {
   const season = getCurrentParisSeason();
-  const pseudo = sanitizePseudo(rawPseudo);
+  const validation = validateInstaPseudo(rawPseudo);
+  const pseudo = validation.pseudo;
   const distance = Math.max(0, Math.min(999999, Math.floor(rawDistance)));
   const userId = process.env.NEXT_PUBLIC_PORTFOLIO_USER_ID;
 
-  if (!supabase || !userId || pseudo.length < 2) {
+  if (!supabase || !userId || !validation.valid) {
     return {
       top3: [],
       personalBest: distance,
