@@ -150,8 +150,7 @@ export default function AboutPage() {
       <StudioLightBackdrop variant="warm" />
 
       {/* En-tête de la page */}
-      <section className="relative pt-40 pb-16 px-6 overflow-hidden text-center">
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-4xl h-96 bg-z-blue/10 blur-[120px] pointer-events-none" />
+      <section className="relative pt-40 pb-16 px-6 text-center z-10">
         <div className="max-w-4xl mx-auto relative z-10">
           <span className="font-sub text-z-blue text-[10px] font-bold uppercase tracking-[0.5em] mb-4 block">
             Studio Créatif &amp; Audiovisuel
