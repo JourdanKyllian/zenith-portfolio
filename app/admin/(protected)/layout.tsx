@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
-import { LogOut, FolderKanban, Tags, Settings, PanelLeftClose, PanelLeftOpen, Ticket } from 'lucide-react';
+import { LogOut, FolderKanban, Tags, Settings, PanelLeftClose, PanelLeftOpen, Ticket, Trophy } from 'lucide-react';
 import Link from 'next/link';
 
 /**
@@ -54,6 +54,7 @@ export default function AdminProtectedLayout({
     { href: '/admin/dashboard', icon: FolderKanban, label: 'Projets' },
     { href: '/admin/categories', icon: Tags, label: 'Catégories' },
     { href: '/admin/billetterie', icon: Ticket, label: 'Billetterie' },
+    { href: '/admin/zenith-run', icon: Trophy, label: 'Zenith Run' },
     { href: '/admin/configuration', icon: Settings, label: 'Configuration' },
   ];
 

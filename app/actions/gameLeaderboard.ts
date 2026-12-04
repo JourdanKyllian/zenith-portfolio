@@ -1,5 +1,6 @@
 'use server';
 
+import { createHmac, timingSafeEqual } from 'node:crypto';
 import { supabase } from '@/lib/supabase';
 import { isPseudoOffensive, validateInstaPseudo } from '@/lib/pseudoModeration';
 
@@ -17,6 +18,16 @@ export interface SubmitScoreResult {
   isTop3: boolean;
   season: string;
   isContestArchived: boolean;
+  endsAt: string | null;
+  editionLabel: string;
+}
+
+interface GameEditionRow {
+  id: number;
+  label: string;
+  season_key: string;
+  starts_at: string;
+  ends_at: string | null;
 }
 
 /**
@@ -47,11 +58,126 @@ function getCurrentParisSeason(): string {
  * (soit archivage strict à partir du 24 décembre à 00h00:00 +01:00).
  */
 function getContestCutoffIso(season: string): string {
-  return `${season}-12-24T00:00:00+01:00`;
+  return `${season}-12-23T23:59:59+01:00`;
 }
 
-function isContestArchivedForSeason(season: string): boolean {
-  return Date.now() >= Date.parse(getContestCutoffIso(season));
+async function getActiveEdition(): Promise<{
+  season: string;
+  cutoffIso: string | null;
+  isContestArchived: boolean;
+  editionLabel: string;
+}> {
+  const fallbackSeason = getCurrentParisSeason();
+  const fallbackCutoff = getContestCutoffIso(fallbackSeason);
+  const userId = process.env.NEXT_PUBLIC_PORTFOLIO_USER_ID;
+
+  if (supabase && userId) {
+    try {
+      const { data, error } = await supabase
+        .from('game_editions')
+        .select('id, label, season_key, starts_at, ends_at')
+        .eq('user_id', userId)
+        .order('starts_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      if (!error && data) {
+        const edition = data as GameEditionRow;
+        const isArchived = edition.ends_at
+          ? Date.now() >= Date.parse(edition.ends_at)
+          : false;
+        return {
+          season: edition.season_key,
+          cutoffIso: edition.ends_at,
+          isContestArchived: isArchived,
+          editionLabel: edition.label,
+        };
+      }
+    } catch {
+      // Fallback si la table game_editions n'est pas encore créée
+    }
+  }
+
+  return {
+    season: fallbackSeason,
+    cutoffIso: fallbackCutoff,
+    isContestArchived: Date.now() >= Date.parse(fallbackCutoff),
+    editionLabel: `Saison ${fallbackSeason}`,
+  };
+}
+
+function getRunTokenSecret(): string {
+  return (
+    process.env.GAME_RUN_SECRET ||
+    process.env.STRIPE_SECRET_KEY ||
+    process.env.GEMINI_API_KEY ||
+    process.env.NEXT_PUBLIC_PORTFOLIO_USER_ID ||
+    'zenith-run-dev-secret'
+  );
+}
+
+function signRunPayload(payloadB64: string): string {
+  return createHmac('sha256', getRunTokenSecret())
+    .update(payloadB64)
+    .digest('base64url');
+}
+
+/**
+ * Crée un jeton signé côté serveur au démarrage d'une partie pour vérifier
+ * la durée réelle écoulée entre le début et le Game Over (anti-speedhack / anti-replay).
+ */
+export async function startGameRun(rawPseudo: string): Promise<string | null> {
+  const { isContestArchived } = await getActiveEdition();
+  if (isContestArchived) return null;
+
+  const validation = validateInstaPseudo(rawPseudo);
+  if (!validation.valid) return null;
+
+  const payload = JSON.stringify({
+    p: validation.pseudo,
+    t: Date.now(),
+  });
+  const payloadB64 = Buffer.from(payload, 'utf8').toString('base64url');
+  const sig = signRunPayload(payloadB64);
+  return `${payloadB64}.${sig}`;
+}
+
+function verifyRunToken(
+  token: string | null | undefined,
+  expectedPseudo: string,
+  claimedDistance: number
+): boolean {
+  if (!token || !token.includes('.')) return false;
+  const [payloadB64, sig] = token.split('.');
+  if (!payloadB64 || !sig) return false;
+
+  const expectedSig = signRunPayload(payloadB64);
+  const sigBuf = Buffer.from(sig);
+  const expectedBuf = Buffer.from(expectedSig);
+  if (sigBuf.length !== expectedBuf.length || !timingSafeEqual(sigBuf, expectedBuf)) {
+    return false;
+  }
+
+  try {
+    const parsed = JSON.parse(Buffer.from(payloadB64, 'base64url').toString('utf8')) as {
+      p?: string;
+      t?: number;
+    };
+    if (parsed.p !== expectedPseudo || typeof parsed.t !== 'number') {
+      return false;
+    }
+
+    const elapsedSeconds = (Date.now() - parsed.t) / 1000;
+    if (elapsedSeconds < 0 || elapsedSeconds > 3600 * 4) {
+      return false;
+    }
+
+    // Vitesse max physique du jeu : 13.8 px/frame * 60 fps / 14 px/m = 59.14 m/s (+ marge 5% et grâce réseau 20m)
+    const maxPossibleMeters = elapsedSeconds * 62 + 20;
+    return claimedDistance <= maxPossibleMeters;
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -62,29 +188,48 @@ export async function getTop3Leaderboard(): Promise<{
   top10: LeaderboardEntry[];
   season: string;
   isContestArchived: boolean;
+  endsAt: string | null;
+  editionLabel: string;
 }> {
-  const season = getCurrentParisSeason();
-  const cutoffIso = getContestCutoffIso(season);
-  const isContestArchived = isContestArchivedForSeason(season);
+  const { season, cutoffIso, isContestArchived, editionLabel } = await getActiveEdition();
   const userId = process.env.NEXT_PUBLIC_PORTFOLIO_USER_ID;
 
   if (!supabase || !userId) {
-    return { top3: [], top10: [], season, isContestArchived };
+    return {
+      top3: [],
+      top10: [],
+      season,
+      isContestArchived,
+      endsAt: cutoffIso,
+      editionLabel,
+    };
   }
 
   try {
-    const { data, error } = await supabase
+    let query = supabase
       .from('game_scores')
       .select('pseudo, score')
       .eq('user_id', userId)
-      .eq('season', season)
-      .lt('updated_at', cutoffIso)
+      .eq('season', season);
+
+    if (cutoffIso) {
+      query = query.lte('updated_at', cutoffIso);
+    }
+
+    const { data, error } = await query
       .order('score', { ascending: false })
       .order('updated_at', { ascending: true })
       .limit(25);
 
     if (error || !data) {
-      return { top3: [], top10: [], season, isContestArchived };
+      return {
+        top3: [],
+        top10: [],
+        season,
+        isContestArchived,
+        endsAt: cutoffIso,
+        editionLabel,
+      };
     }
 
     const top10 = (data as LeaderboardEntry[])
@@ -100,9 +245,18 @@ export async function getTop3Leaderboard(): Promise<{
       top10,
       season,
       isContestArchived,
+      endsAt: cutoffIso,
+      editionLabel,
     };
   } catch {
-    return { top3: [], top10: [], season, isContestArchived };
+    return {
+      top3: [],
+      top10: [],
+      season,
+      isContestArchived,
+      endsAt: cutoffIso,
+      editionLabel,
+    };
   }
 }
 
@@ -112,11 +266,10 @@ export async function getTop3Leaderboard(): Promise<{
  */
 export async function submitGameScore(
   rawPseudo: string,
-  rawDistance: number
+  rawDistance: number,
+  runToken?: string | null
 ): Promise<SubmitScoreResult> {
-  const season = getCurrentParisSeason();
-  const isContestArchived = isContestArchivedForSeason(season);
-  const cutoffIso = getContestCutoffIso(season);
+  const { season, cutoffIso, isContestArchived, editionLabel } = await getActiveEdition();
   const validation = validateInstaPseudo(rawPseudo);
   const pseudo = validation.pseudo;
   const distance = Math.max(0, Math.min(999999, Math.floor(rawDistance)));
@@ -133,19 +286,24 @@ export async function submitGameScore(
       isTop3: false,
       season,
       isContestArchived: true,
+      endsAt: cutoffIso,
+      editionLabel,
     };
   }
 
-  if (!supabase || !userId || !validation.valid) {
+  if (!supabase || !userId || !validation.valid || !verifyRunToken(runToken, pseudo, distance)) {
+    const { top3, top10 } = await getTop3Leaderboard();
     return {
-      top3: [],
-      top10: [],
+      top3,
+      top10,
       personalBest: distance,
       rank: null,
       isNewPersonalBest: false,
       isTop3: false,
       season,
       isContestArchived: false,
+      endsAt: cutoffIso,
+      editionLabel,
     };
   }
 
@@ -184,15 +342,20 @@ export async function submitGameScore(
       isNewPersonalBest = true;
     }
 
+    let countQuery = supabase
+      .from('game_scores')
+      .select('*', { count: 'exact', head: true })
+      .eq('user_id', userId)
+      .eq('season', season)
+      .gt('score', personalBest);
+
+    if (cutoffIso) {
+      countQuery = countQuery.lte('updated_at', cutoffIso);
+    }
+
     const [{ top3, top10 }, { count: higherCount }] = await Promise.all([
       getTop3Leaderboard(),
-      supabase
-        .from('game_scores')
-        .select('*', { count: 'exact', head: true })
-        .eq('user_id', userId)
-        .eq('season', season)
-        .lt('updated_at', cutoffIso)
-        .gt('score', personalBest),
+      countQuery,
     ]);
 
     const rank = typeof higherCount === 'number' ? higherCount + 1 : null;
@@ -207,6 +370,8 @@ export async function submitGameScore(
       isTop3,
       season,
       isContestArchived: false,
+      endsAt: cutoffIso,
+      editionLabel,
     };
   } catch (err) {
     console.error('Erreur submitGameScore :', err);
@@ -219,6 +384,8 @@ export async function submitGameScore(
       isTop3: false,
       season,
       isContestArchived: false,
+      endsAt: cutoffIso,
+      editionLabel,
     };
   }
 }

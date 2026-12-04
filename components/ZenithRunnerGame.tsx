@@ -13,6 +13,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import {
+  startGameRun,
   submitGameScore,
   type LeaderboardEntry,
   type SubmitScoreResult,
@@ -23,17 +24,42 @@ interface ZenithRunnerGameProps {
   initialLeaderboard: LeaderboardEntry[];
   season: string;
   initialContestArchived: boolean;
+  initialEndsAt: string | null;
+  initialEditionLabel: string;
+}
+
+function formatParisResetDate(iso: string | null): string | null {
+  if (!iso) return null;
+  const ms = Date.parse(iso);
+  if (!Number.isFinite(ms)) return null;
+  const date = new Date(ms);
+  const dayMonth = new Intl.DateTimeFormat('fr-FR', {
+    timeZone: 'Europe/Paris',
+    day: 'numeric',
+    month: 'short',
+  }).format(date);
+  const timeParts = new Intl.DateTimeFormat('fr-FR', {
+    timeZone: 'Europe/Paris',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).formatToParts(date);
+  const hh = timeParts.find((p) => p.type === 'hour')?.value ?? '23';
+  const mm = timeParts.find((p) => p.type === 'minute')?.value ?? '59';
+  return `${dayMonth} à ${hh}h${mm}`;
 }
 
 function LeaderboardBlock({
   entries,
-  season,
+  editionLabel,
   isContestArchived,
+  endsAtLabel,
   maxItems = 3,
 }: {
   entries: LeaderboardEntry[];
-  season: string;
+  editionLabel: string;
   isContestArchived: boolean;
+  endsAtLabel: string | null;
   maxItems?: number;
 }) {
   const visibleEntries = entries.slice(0, maxItems);
@@ -41,16 +67,18 @@ function LeaderboardBlock({
   return (
     <>
       <div className="flex items-center justify-between gap-2 mb-2.5">
-        <span className="inline-flex items-center gap-1.5 font-sub text-[10px] font-bold uppercase tracking-[0.25em] text-z-blue">
-          <Trophy size={13} /> Top {maxItems} Saison {season}
+        <span className="inline-flex items-center gap-1.5 font-sub text-[10px] font-bold uppercase tracking-[0.2em] text-z-blue truncate">
+          <Trophy size={13} className="shrink-0" /> Top {maxItems} • {editionLabel}
         </span>
         {isContestArchived ? (
-          <span className="font-sub text-[10px] font-bold uppercase tracking-wider text-amber-400">
-            Archivé • 23 déc.
+          <span className="font-sub text-[10px] font-bold uppercase tracking-wider text-amber-400 shrink-0">
+            Archivé
           </span>
-        ) : (
-          <span className="font-body text-[10px] text-z-muted">Clôture 23 déc. 23h59</span>
-        )}
+        ) : endsAtLabel ? (
+          <span className="font-body text-[10px] text-z-muted shrink-0">
+            Reset le {endsAtLabel}
+          </span>
+        ) : null}
       </div>
 
       {visibleEntries.length > 0 ? (
@@ -125,9 +153,14 @@ export default function ZenithRunnerGame({
   initialLeaderboard,
   season,
   initialContestArchived,
+  initialEndsAt,
+  initialEditionLabel,
 }: ZenithRunnerGameProps) {
   const [phase, setPhase] = useState<GamePhase>('pseudo');
   const [contestArchived, setContestArchived] = useState(initialContestArchived);
+  const [endsAt, setEndsAt] = useState<string | null>(initialEndsAt);
+  const [editionLabel, setEditionLabel] = useState(initialEditionLabel);
+  const endsAtLabel = formatParisResetDate(endsAt);
   const [pseudo, setPseudo] = useState(() => {
     if (typeof window === 'undefined') return '';
     try {
@@ -147,6 +180,7 @@ export default function ZenithRunnerGame({
   const phaseRef = useRef<GamePhase>('pseudo');
   const pseudoRef = useRef(pseudo);
   const gameOverAtRef = useRef(0);
+  const runTokenPromiseRef = useRef<Promise<string | null> | null>(null);
 
   const gameStateRef = useRef({
     playerY: GROUND_Y - STAND_H,
@@ -182,6 +216,7 @@ export default function ZenithRunnerGame({
 
     pseudoRef.current = playerPseudo;
     phaseRef.current = 'playing';
+    runTokenPromiseRef.current = startGameRun(playerPseudo);
     setDistance(0);
     setGameResult(null);
     setPhase('playing');
@@ -213,10 +248,17 @@ export default function ZenithRunnerGame({
     setDistance(finalMeters);
     setIsSavingScore(true);
 
-    const res = await submitGameScore(pseudoRef.current, finalMeters);
+    const runToken = runTokenPromiseRef.current
+      ? await runTokenPromiseRef.current
+      : null;
+    runTokenPromiseRef.current = null;
+
+    const res = await submitGameScore(pseudoRef.current, finalMeters, runToken);
     setLeaderboard(res.top10);
     setPersonalBest(res.personalBest);
     setContestArchived(res.isContestArchived);
+    setEndsAt(res.endsAt);
+    setEditionLabel(res.editionLabel);
     setGameResult(res);
     setIsSavingScore(false);
   }, []);
@@ -271,7 +313,12 @@ export default function ZenithRunnerGame({
     let lastTime = performance.now();
 
     const loop = (now: number) => {
-      const dtScale = Math.min((now - lastTime) / 16.6667, 2.2);
+      const elapsedMs = now - lastTime;
+      if (elapsedMs <= 0) {
+        rafId = requestAnimationFrame(loop);
+        return;
+      }
+      const dtScale = Math.min(elapsedMs / 16.6667, 2.2);
       lastTime = now;
 
       const s = gameStateRef.current;
@@ -430,8 +477,9 @@ export default function ZenithRunnerGame({
           <div className="md:col-span-4 p-4 rounded-2xl bg-z-card border border-z-border">
             <LeaderboardBlock
               entries={leaderboard}
-              season={season}
+              editionLabel={editionLabel}
               isContestArchived={contestArchived}
+              endsAtLabel={endsAtLabel}
               maxItems={3}
             />
           </div>
@@ -476,7 +524,7 @@ export default function ZenithRunnerGame({
                   {contestArchived ? (
                     <div className="mt-2 p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-left space-y-1">
                       <p className="font-sub text-[10px] font-bold uppercase tracking-[0.2em] text-amber-400">
-                        Concours clôturé &amp; archivé (23 déc. à 23h59)
+                        Concours clôturé &amp; archivé{endsAtLabel ? ` (${endsAtLabel})` : ''}
                       </p>
                       <p className="font-body text-[11px] text-z-text/80 leading-relaxed">
                         Le classement est figé pour le tirage au sort. Vous pouvez toujours jouer librement pour le fun, mais les nouveaux scores ne sont plus enregistrés.
@@ -485,10 +533,10 @@ export default function ZenithRunnerGame({
                   ) : (
                     <div className="mt-2 p-3 rounded-xl bg-z-blue/10 border border-z-blue/25 text-left space-y-1">
                       <p className="font-sub text-[10px] font-bold uppercase tracking-[0.2em] text-z-blue">
-                        Jeu-concours jusqu’au 23 déc. à 23h59
+                        {endsAtLabel ? `Reset / Clôture le ${endsAtLabel}` : editionLabel}
                       </p>
                       <p className="font-body text-[11px] text-z-text/80 leading-relaxed">
-                        Seuls les joueurs ayant renseigné leur <strong className="text-white">@ Instagram exact</strong>, suivi la page de <strong className="text-white">Zenith Production</strong> et laissé un commentaire avec ce même compte avant le 24 décembre à 00h00 pourront participer au tirage au sort.
+                        Seuls les joueurs ayant renseigné leur <strong className="text-white">@ Instagram exact</strong>, suivi la page de <strong className="text-white">Zenith Production</strong> et laissé un commentaire avec ce même compte{endsAtLabel ? ` avant le ${endsAtLabel}` : ''} pourront participer au tirage au sort.
                       </p>
                     </div>
                   )}
@@ -546,8 +594,9 @@ export default function ZenithRunnerGame({
               <div className="md:col-span-5 pt-4 md:pt-0 border-t md:border-t-0 md:border-l border-white/10 md:pl-6 max-h-96 overflow-y-auto custom-scrollbar">
                 <LeaderboardBlock
                   entries={leaderboard}
-                  season={season}
+                  editionLabel={editionLabel}
                   isContestArchived={contestArchived}
+                  endsAtLabel={endsAtLabel}
                   maxItems={10}
                 />
               </div>
@@ -581,8 +630,8 @@ export default function ZenithRunnerGame({
                   {isSavingScore
                     ? 'Enregistrement du score...'
                     : contestArchived
-                    ? 'Partie libre — concours archivé depuis le 24 déc. à 00h00'
-                    : `Classement saison ${season}`}
+                    ? `Partie libre — concours archivé${endsAtLabel ? ` depuis le ${endsAtLabel}` : ''}`
+                    : `${editionLabel} (${season})`}
                 </p>
               </div>
 
