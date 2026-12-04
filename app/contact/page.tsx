@@ -175,15 +175,15 @@ function ContactPageContent() {
 
   return (
     <main className="min-h-screen bg-z-bg text-z-text">
-      <section className="relative pt-32 pb-20 px-4 overflow-hidden">
+      <section className="relative pt-24 sm:pt-28 pb-10 px-4 sm:px-6 overflow-hidden">
         <StudioLightBackdrop variant="warm" />
 
-        <div className="max-w-5xl mx-auto relative z-10">
-          <div className="text-center mb-10">
-            <span className="font-sub text-z-blue text-[10px] font-bold uppercase tracking-[0.3em] mb-4 block animate-fade-in">
+        <div className="max-w-6xl mx-auto relative z-10">
+          <div className="text-center mb-6">
+            <span className="font-sub text-z-blue text-[10px] font-bold uppercase tracking-[0.3em] mb-2 block animate-fade-in">
               Collaboration
             </span>
-            <h1 className="font-display font-bold text-5xl sm:text-7xl uppercase tracking-tighter mb-6 animate-fade-up">
+            <h1 className="font-display font-bold text-4xl sm:text-5xl uppercase tracking-tighter mb-4 animate-fade-up">
               Parlons de votre <span className="text-glow">Projet</span>
             </h1>
 
@@ -191,14 +191,14 @@ function ContactPageContent() {
             <div
               role="tablist"
               aria-label="Navigation Contact et Prestations"
-              className="inline-flex items-center p-1.5 rounded-xl bg-z-card border border-z-border gap-1.5 mt-2"
+              className="inline-flex items-center p-1 rounded-xl bg-z-card border border-z-border gap-1"
             >
               <button
                 type="button"
                 role="tab"
                 aria-selected={activeTab === 'prestations'}
                 onClick={() => switchTab('prestations')}
-                className={`px-6 py-2.5 rounded-lg font-sub text-[11px] font-bold uppercase tracking-[0.2em] transition-all cursor-pointer ${
+                className={`px-5 py-2 rounded-lg font-sub text-[10px] font-bold uppercase tracking-[0.2em] transition-all cursor-pointer ${
                   activeTab === 'prestations'
                     ? 'bg-z-blue text-white shadow-lg shadow-z-blue/25'
                     : 'text-z-muted hover:text-white'
@@ -211,7 +211,7 @@ function ContactPageContent() {
                 role="tab"
                 aria-selected={activeTab === 'contact'}
                 onClick={() => switchTab('contact')}
-                className={`px-6 py-2.5 rounded-lg font-sub text-[11px] font-bold uppercase tracking-[0.2em] transition-all cursor-pointer ${
+                className={`px-5 py-2 rounded-lg font-sub text-[10px] font-bold uppercase tracking-[0.2em] transition-all cursor-pointer ${
                   activeTab === 'contact'
                     ? 'bg-z-blue text-white shadow-lg shadow-z-blue/25'
                     : 'text-z-muted hover:text-white'
@@ -223,42 +223,42 @@ function ContactPageContent() {
           </div>
 
           {activeTab === 'prestations' ? (
-            <div className="space-y-8 animate-fade-in">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="animate-fade-in">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {PRESTATIONS.map((presta) => {
                   const Icon = presta.icon;
                   return (
                     <article
                       key={presta.title}
-                      className="p-7 rounded-2xl bg-linear-to-br from-z-card to-z-bg border border-z-blue/20 hover:border-z-blue/50 transition-all duration-300 flex flex-col justify-between shadow-lg"
+                      className="p-5 rounded-2xl bg-linear-to-br from-z-card to-z-bg border border-z-blue/20 hover:border-z-blue/50 transition-all duration-300 flex flex-col justify-between shadow-lg"
                     >
                       <div>
-                        <div className="flex items-center justify-between gap-4 mb-5">
-                          <span className="inline-flex items-center gap-2 font-sub text-[10px] font-bold uppercase tracking-[0.2em] text-z-blue bg-z-blue/10 border border-z-blue/20 px-3 py-1.5 rounded-full">
-                            <Icon className="w-4 h-4 text-z-blue" />
+                        <div className="flex items-center justify-between gap-3 mb-3">
+                          <span className="inline-flex items-center gap-2 font-sub text-[10px] font-bold uppercase tracking-[0.2em] text-z-blue bg-z-blue/10 border border-z-blue/20 px-2.5 py-1 rounded-full">
+                            <Icon className="w-3.5 h-3.5 text-z-blue" />
                             {presta.tag}
                           </span>
-                          <Layers size={16} className="text-z-muted/40" />
+                          <Layers size={15} className="text-z-muted/40" />
                         </div>
 
-                        <h2 className="font-display font-bold text-2xl uppercase tracking-wide text-white mb-4">
+                        <h2 className="font-display font-bold text-lg sm:text-xl uppercase tracking-wide text-white mb-2.5">
                           {presta.title}
                         </h2>
 
-                        <ul className="space-y-2.5 mb-6">
+                        <ul className="space-y-1.5 mb-4">
                           {presta.points.map((pt) => (
                             <li
                               key={pt}
-                              className="font-body text-xs sm:text-sm text-z-text/80 flex items-start gap-2.5"
+                              className="font-body text-xs text-z-text/80 flex items-start gap-2"
                             >
-                              <Check size={15} className="text-z-blue shrink-0 mt-0.5" />
+                              <Check size={14} className="text-z-blue shrink-0 mt-0.5" />
                               <span>{pt}</span>
                             </li>
                           ))}
                         </ul>
                       </div>
 
-                      <div className="pt-4 border-t border-z-border/60">
+                      <div className="pt-3 border-t border-z-border/60">
                         <button
                           type="button"
                           onClick={() => handleSelectPrestation(presta.missionType)}
@@ -273,11 +273,11 @@ function ContactPageContent() {
               </div>
             </div>
           ) : (
-            <div className="grid grid-cols-1 lg:grid-cols-5 gap-12 items-start animate-fade-in">
-              <div className="lg:col-span-2 space-y-8">
-                <div className="p-8 rounded-2xl bg-z-card border border-z-border">
-                  <h3 className="font-display font-bold text-xl uppercase mb-6">Coordonnées</h3>
-                  <div className="space-y-6">
+            <div className="grid grid-cols-1 lg:grid-cols-5 gap-6 lg:gap-8 items-start animate-fade-in">
+              <div className="lg:col-span-2">
+                <div className="p-6 rounded-2xl bg-z-card border border-z-border">
+                  <h3 className="font-display font-bold text-lg uppercase mb-4">Coordonnées</h3>
+                  <div className="space-y-4">
                     <div className="space-y-3">
                       <button
                         type="button"
@@ -368,8 +368,8 @@ function ContactPageContent() {
                 </div>
               </div>
 
-              <div className="lg:col-span-3 p-8 sm:p-10 rounded-2xl bg-z-card border border-z-border shadow-2xl">
-                <form action={handleAction} ref={formRef} className="space-y-6">
+              <div className="lg:col-span-3 p-6 sm:p-7 rounded-2xl bg-z-card border border-z-border shadow-2xl">
+                <form action={handleAction} ref={formRef} className="space-y-4">
                   <div className="absolute -left-[9999px] top-auto w-px h-px overflow-hidden">
                     <label htmlFor="company_tax_id">Identifiant légal de l&apos;entreprise :</label>
                     <input
@@ -381,8 +381,8 @@ function ContactPageContent() {
                     />
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                    <div className="space-y-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="space-y-1.5">
                       <label htmlFor="fullname" className="text-[10px] uppercase font-bold tracking-widest text-z-muted ml-1">
                         Nom complet
                       </label>
@@ -392,10 +392,10 @@ function ContactPageContent() {
                         required
                         type="text"
                         placeholder="Prenom NOM"
-                        className="w-full bg-z-bg border border-z-border rounded-lg p-4 text-sm focus:border-z-blue focus:outline-none transition-colors"
+                        className="w-full bg-z-bg border border-z-border rounded-lg px-3.5 py-2.5 text-sm focus:border-z-blue focus:outline-none transition-colors"
                       />
                     </div>
-                    <div className="space-y-2">
+                    <div className="space-y-1.5">
                       <label htmlFor="email" className="text-[10px] uppercase font-bold tracking-widest text-z-muted ml-1">
                         Email
                       </label>
@@ -405,12 +405,12 @@ function ContactPageContent() {
                         required
                         type="email"
                         placeholder="contact@exemple.com"
-                        className="w-full bg-z-bg border border-z-border rounded-lg p-4 text-sm focus:border-z-blue focus:outline-none transition-colors"
+                        className="w-full bg-z-bg border border-z-border rounded-lg px-3.5 py-2.5 text-sm focus:border-z-blue focus:outline-none transition-colors"
                       />
                     </div>
                   </div>
 
-                  <div className="space-y-2">
+                  <div className="space-y-1.5">
                     <label htmlFor="mission_type" className="text-[10px] uppercase font-bold tracking-widest text-z-muted ml-1">
                       Type de mission
                     </label>
@@ -419,7 +419,7 @@ function ContactPageContent() {
                       name="type"
                       value={selectedMission}
                       onChange={(e) => setSelectedMission(e.target.value)}
-                      className="w-full bg-z-bg border border-z-border rounded-lg p-4 text-sm focus:border-z-blue focus:outline-none transition-colors appearance-none"
+                      className="w-full bg-z-bg border border-z-border rounded-lg px-3.5 py-2.5 text-sm focus:border-z-blue focus:outline-none transition-colors appearance-none"
                     >
                       <option>Montage Vidéo / Post-prod</option>
                       <option>Cadrage / Captation</option>
@@ -428,7 +428,7 @@ function ContactPageContent() {
                     </select>
                   </div>
 
-                  <div className="space-y-2">
+                  <div className="space-y-1.5">
                     <label htmlFor="message" className="text-[10px] uppercase font-bold tracking-widest text-z-muted ml-1">
                       Message
                     </label>
@@ -436,14 +436,14 @@ function ContactPageContent() {
                       id="message"
                       name="message"
                       required
-                      rows={5}
+                      rows={3}
                       placeholder="Dites-moi tout sur votre projet..."
-                      className="w-full bg-z-bg border border-z-border rounded-lg p-4 text-sm focus:border-z-blue focus:outline-none transition-colors resize-none"
+                      className="w-full bg-z-bg border border-z-border rounded-lg px-3.5 py-2.5 text-sm focus:border-z-blue focus:outline-none transition-colors resize-none"
                     ></textarea>
                   </div>
 
                   {status === 'error' && feedbackMessage && (
-                    <div className="flex items-start gap-2.5 p-4 rounded-lg border border-red-500/20 bg-red-500/5 text-red-400 text-xs font-body leading-relaxed animate-fade-in">
+                    <div className="flex items-start gap-2.5 p-3 rounded-lg border border-red-500/20 bg-red-500/5 text-red-400 text-xs font-body leading-relaxed animate-fade-in">
                       <AlertCircle size={16} className="shrink-0 mt-0.5" />
                       <span>{feedbackMessage}</span>
                     </div>
@@ -452,7 +452,7 @@ function ContactPageContent() {
                   <button
                     type="submit"
                     disabled={status === 'loading' || status === 'success'}
-                    className={`btn-blue w-full p-4 rounded-lg flex items-center justify-center gap-3 text-xs font-bold transition-all ${
+                    className={`btn-blue w-full py-3.5 px-4 rounded-lg flex items-center justify-center gap-3 text-xs font-bold transition-all ${
                       status === 'loading' || status === 'success' ? 'opacity-70 cursor-not-allowed' : 'hover:scale-[1.01]'
                     }`}
                   >
