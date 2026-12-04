@@ -21,6 +21,7 @@ import {
   ArrowRight,
 } from 'lucide-react';
 import { sendEmail, getContactChallenge, type ContactChallenge } from '@/app/actions/sendEmail';
+import StudioLightBackdrop from '@/components/StudioLightBackdrop';
 
 type ContactTab = 'contact' | 'prestations';
 
@@ -175,7 +176,7 @@ function ContactPageContent() {
   return (
     <main className="min-h-screen bg-z-bg text-z-text">
       <section className="relative pt-32 pb-20 px-4 overflow-hidden">
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-4xl h-96 bg-linear-to-r from-z-blue/12 via-z-blue/8 to-[#D98C30]/10 blur-[120px] pointer-events-none" />
+        <StudioLightBackdrop variant="warm" />
 
         <div className="max-w-5xl mx-auto relative z-10">
           <div className="text-center mb-10">

@@ -8,6 +8,7 @@ import { Swiper, SwiperSlide } from 'swiper/react';
 import { Autoplay } from 'swiper/modules';
 
 import 'swiper/css';
+import StudioLightBackdrop from '@/components/StudioLightBackdrop';
 
 interface MarqueeProject {
   url: string;
@@ -83,6 +84,7 @@ export default function Hero({ categoriesCount, marqueeProjects = [] }: HeroProp
       </div>
 
       <div className="diag-lines z-0 opacity-40"></div>
+      <StudioLightBackdrop variant="hero" />
 
       <div className="animate-fade-in relative z-10 flex items-center gap-2.5 px-4 py-2 rounded-md border border-z-blue/20 bg-z-blue/5 mb-8 overflow-hidden shadow-lg backdrop-blur-sm">
         <div className="relative w-2 h-2">

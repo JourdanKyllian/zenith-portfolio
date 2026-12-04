@@ -3,6 +3,7 @@ import { supabase } from '@/lib/supabase';
 import Hero from '@/components/Hero';
 import ProjectCard from '@/components/project/ProjectCard';
 import GoogleReviewsSection from '@/components/GoogleReviewsSection';
+import StudioLightBackdrop from '@/components/StudioLightBackdrop';
 import Link from 'next/link';
 import { Projet } from '@/types';
 
@@ -75,20 +76,16 @@ export default async function Home() {
 
   return (
     <main className="min-h-screen bg-z-bg overflow-x-hidden flex flex-col relative">
-      {/* Halos lumineux d'ambiance (bleu Zenith + touche ambre chaleureuse) */}
-      <div className="pointer-events-none fixed inset-0 overflow-hidden z-0">
-        <div className="absolute -top-24 -left-24 w-[520px] h-[520px] rounded-full bg-z-blue/10 blur-[140px]" />
-        <div className="absolute top-[38%] -right-32 w-[480px] h-[480px] rounded-full bg-[#D98C30]/8 blur-[150px]" />
-        <div className="absolute bottom-[12%] left-[10%] w-[420px] h-[420px] rounded-full bg-z-blue/8 blur-[140px]" />
-      </div>
-
       <Hero 
         categoriesCount={categoriesCount || 0} 
         yearsOfExperience={yearsOfExperience} 
         marqueeProjects={marqueeProjects}
       />
 
-      <section className="max-w-7xl mx-auto px-6 py-16 w-full relative z-10">
+      <div className="relative">
+        <StudioLightBackdrop variant="section" />
+
+        <section className="max-w-7xl mx-auto px-6 py-16 w-full relative z-10">
         <div className="flex flex-col md:flex-row justify-between items-end mb-16 gap-8">
           <div className="max-w-xl">
             <span className="font-sub text-z-blue text-[10px] font-bold uppercase tracking-[0.4em] mb-4 block">Sélection</span>
@@ -116,8 +113,7 @@ export default async function Home() {
         <GoogleReviewsSection />
       </div>
 
-      <section className="py-32 lg:py-48 bg-linear-to-b from-transparent via-z-night/80 to-z-night text-center px-6 relative overflow-hidden grow flex flex-col justify-center z-10">
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[520px] h-[360px] bg-linear-to-tr from-z-blue/12 via-[#D98C30]/10 to-transparent blur-[130px] pointer-events-none" />
+      <section className="py-32 lg:py-48 bg-linear-to-b from-transparent via-z-night/70 to-z-night text-center px-6 relative overflow-hidden grow flex flex-col justify-center z-10">
         <div className="max-w-3xl mx-auto relative z-10">
           <span className="font-sub text-z-blue text-[10px] font-bold uppercase tracking-[0.5em] mb-8 block">Collaborons</span>
           <h2 className="font-display font-bold text-4xl sm:text-7xl text-z-text uppercase mb-10 tracking-tighter leading-[0.9]">
@@ -129,6 +125,7 @@ export default async function Home() {
           </Link>
         </div>
       </section>
+      </div>
     </main>
   );
 }

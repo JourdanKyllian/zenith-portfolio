@@ -10,6 +10,7 @@ import {
   Layers,
 } from 'lucide-react';
 import EquipmentCarousel from '@/components/EquipmentCarousel';
+import StudioLightBackdrop from '@/components/StudioLightBackdrop';
 import SoundwaveTimeline, {
   type TimelineItem,
 } from '@/components/SoundwaveTimeline';
@@ -146,12 +147,7 @@ export default function AboutPage() {
 
   return (
     <main className="min-h-screen bg-z-bg text-z-text pb-20 relative overflow-hidden">
-      {/* Halos d'ambiance (bleu Zenith + lueur ambre chaleureuse) */}
-      <div className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div className="absolute top-[28%] -left-24 w-[420px] h-[420px] rounded-full bg-z-blue/10 blur-[140px]" />
-        <div className="absolute top-[52%] -right-24 w-[460px] h-[460px] rounded-full bg-[#D98C30]/9 blur-[150px]" />
-        <div className="absolute bottom-[10%] left-[20%] w-[380px] h-[380px] rounded-full bg-[#D98C30]/7 blur-[140px]" />
-      </div>
+      <StudioLightBackdrop variant="warm" />
 
       {/* En-tête de la page */}
       <section className="relative pt-40 pb-16 px-6 overflow-hidden text-center">
