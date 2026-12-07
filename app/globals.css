@@ -207,6 +207,8 @@
   .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
   .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(142, 142, 168, 0.15); border-radius: 10px; }
   .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #007BFF; }
+  .no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
 
   /* Masque en dégradé pour adoucir les bords de la pellicule (Effet Bowling) */
   .mask-edges {

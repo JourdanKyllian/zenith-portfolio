@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Rajdhani, Roboto, Montserrat } from "next/font/google";
 import "./globals.css";
 import { Analytics } from '@vercel/analytics/next';
@@ -10,6 +10,7 @@ import { supabase } from "@/lib/supabase";
 import { AVAILABLE_SOCIALS } from "@/config/socials";
 import { hasActiveTicketing } from "@/lib/ticketing";
 import TicketingFloatingBanner from "@/components/TicketingFloatingBanner";
+import PwaRegister from "@/components/PwaRegister";
 
 export const revalidate = 3600; 
 
@@ -25,7 +26,7 @@ export const metadata: Metadata = {
   },
   description: "Zenith Production : studio de production audiovisuelle, cadrage, montage vidéo, post-production et design graphique.",
   applicationName: "ZENITH PRODUCTION",
-  appleWebApp: { title: "ZENITH PRODUCTION", statusBarStyle: "black-translucent" },
+  appleWebApp: { capable: true, title: "ZENITH PRODUCTION", statusBarStyle: "black-translucent" },
   openGraph: {
     title: "ZENITH PRODUCTION — Studio Audiovisuel & Graphique",
     description: "Découvrez les réalisations de Zenith Production : clips, captations, montage vidéo, post-production et identité visuelle.",
@@ -33,6 +34,11 @@ export const metadata: Metadata = {
     locale: "fr_FR",
     type: "website",
   },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#090D16",
+  viewportFit: "cover",
 };
 
 /**
@@ -84,6 +90,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         <main className="grow">{children}</main>
         <Footer socials={socials} showTicketing={showTicketing} />
         <TicketingFloatingBanner showTicketing={showTicketing} />
+        <PwaRegister />
         <Analytics />
         <SpeedInsights />
       </body>

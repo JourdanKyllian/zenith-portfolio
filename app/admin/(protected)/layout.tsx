@@ -24,6 +24,15 @@ export default function AdminProtectedLayout({
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [showScrollTop, setShowScrollTop] = useState(false);
   const mainRef = useRef<HTMLElement>(null);
+  const activeNavRef = useRef<HTMLAnchorElement>(null);
+
+  useEffect(() => {
+    activeNavRef.current?.scrollIntoView({
+      inline: 'center',
+      block: 'nearest',
+      behavior: 'smooth',
+    });
+  }, [pathname]);
 
   useEffect(() => {
     const verifierHabilitation = async () => {
@@ -201,23 +210,43 @@ export default function AdminProtectedLayout({
         )}
       </main>
 
-      <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-z-card/90 backdrop-blur-xl border-t border-z-border z-50">
-        <div className="flex items-center justify-around px-2 pt-2 pb-[calc(env(safe-area-inset-bottom)+0.5rem)]">
+      <nav
+        aria-label="Navigation administration mobile"
+        className="md:hidden fixed bottom-0 left-0 right-0 bg-z-card/95 backdrop-blur-xl border-t border-z-border z-50"
+      >
+        <div className="flex items-center gap-1 overflow-x-auto no-scrollbar touch-pan-x px-3 pt-2 pb-[calc(env(safe-area-inset-bottom)+0.5rem)]">
           {navLinks.map((link) => {
             const isActive = pathname === link.href || pathname?.startsWith(`${link.href}/`);
             const Icon = link.icon;
             return (
-              <Link key={link.href} href={link.href} className={`flex flex-col items-center justify-center w-full gap-1 p-2 transition-colors ${isActive ? 'text-z-blue' : 'text-z-muted hover:text-white'}`}>
+              <Link
+                key={link.href}
+                ref={isActive ? activeNavRef : undefined}
+                href={link.href}
+                className={`shrink-0 min-w-[74px] flex flex-col items-center justify-center gap-1 px-2.5 py-1.5 rounded-xl transition-colors ${
+                  isActive ? 'text-z-blue' : 'text-z-muted hover:text-white'
+                }`}
+              >
                 <div className={`relative p-1.5 rounded-xl transition-all ${isActive ? 'bg-z-blue/15' : ''}`}>
                   <Icon size={20} className={isActive ? 'drop-shadow-[0_0_8px_rgba(0,123,255,0.5)]' : ''} />
                 </div>
-                <span className="text-[9px] font-bold uppercase tracking-widest">{link.label}</span>
+                <span className="text-[9px] font-bold uppercase tracking-wider whitespace-nowrap">
+                  {link.label}
+                </span>
               </Link>
             );
           })}
-          <button onClick={handleLogout} className="flex flex-col items-center justify-center w-full gap-1 p-2 text-z-muted hover:text-red-400 transition-colors">
-            <div className="relative p-1.5 rounded-xl transition-all hover:bg-red-400/10"><LogOut size={20} /></div>
-            <span className="text-[9px] font-bold uppercase tracking-widest">Sortir</span>
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="shrink-0 min-w-[74px] flex flex-col items-center justify-center gap-1 px-2.5 py-1.5 rounded-xl text-z-muted hover:text-red-400 transition-colors cursor-pointer"
+          >
+            <div className="relative p-1.5 rounded-xl transition-all hover:bg-red-400/10">
+              <LogOut size={20} />
+            </div>
+            <span className="text-[9px] font-bold uppercase tracking-wider whitespace-nowrap">
+              Sortir
+            </span>
           </button>
         </div>
       </nav>
