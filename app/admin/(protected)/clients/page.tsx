@@ -25,6 +25,7 @@ import {
 import { supabase } from '@/lib/supabase';
 import Toast from '@/components/ui/Toast';
 import ConfirmModal from '@/components/ui/ConfirmModal';
+import { getActiveActorName } from '@/components/admin/AdminProfileSelector';
 import {
   getAdminClients,
   upsertAdminClient,
@@ -226,6 +227,7 @@ export default function AdminClientsPage() {
         tiime_client_ref: tiimeClientRef,
         photo_url: photoUrl,
         notes,
+        actor: getActiveActorName(),
       },
       token
     );
@@ -258,7 +260,12 @@ export default function AdminClientsPage() {
 
     const token =
       accessTokenRef.current ?? (await supabase.auth.getSession()).data.session?.access_token;
-    const res = await deleteAdminClient(target.id, token);
+    const res = await deleteAdminClient(
+      target.id,
+      token,
+      getActiveActorName(),
+      target.name
+    );
     if (res.success) {
       setFeedback({ text: `Fiche de « ${target.name} » supprimée.`, type: 'success' });
     } else {

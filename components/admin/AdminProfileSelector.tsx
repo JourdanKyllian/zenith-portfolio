@@ -95,6 +95,17 @@ export function loadActiveProfile(profiles: AdminProfile[]): AdminProfile | null
   return profiles.find((p) => p.id === id) ?? null;
 }
 
+/**
+ * Retourne le prénom du profil actif (Morgan, Axel, Gabin...) sur cet appareil.
+ */
+export function getActiveActorName(): string {
+  if (typeof window === 'undefined') return 'Équipe';
+  const id = window.localStorage.getItem(ACTIVE_PROFILE_STORAGE_KEY) as StarterTheme | null;
+  if (!id) return 'Équipe';
+  const profiles = loadTeamProfiles();
+  return profiles.find((p) => p.id === id)?.firstName || 'Équipe';
+}
+
 interface AdminProfileSelectorProps {
   profiles: AdminProfile[];
   connectedEmail?: string | null;

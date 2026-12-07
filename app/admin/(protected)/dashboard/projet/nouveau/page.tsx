@@ -15,6 +15,8 @@ import Link from "next/link";
 import { Categorie } from "@/types";
 import Alert from "@/components/ui/Alert";
 import { purgeCache } from "@/app/actions/revalidate";
+import { recordAdminActivity } from "@/app/actions/auditLog";
+import { getActiveActorName } from "@/components/admin/AdminProfileSelector";
 import RichTextEditor from "@/components/ui/RichTextEditor";
 import DynamicSocialLinks from "@/components/admin/DynamicSocialLinks";
 import TagInput from "@/components/admin/TagInput";
@@ -141,6 +143,16 @@ export default function NouveauProjetPage() {
       window.scrollTo({ top: 0, behavior: "smooth" });
       setTimeout(() => setStatus("idle"), 3000);
     } else if (data) {
+      const { data: { session } } = await supabase.auth.getSession();
+      void recordAdminActivity(
+        {
+          actor: getActiveActorName(),
+          action: 'Création',
+          entity_type: 'Projet',
+          entity_label: titre,
+        },
+        session?.access_token
+      );
       setStatus("success");
       await purgeCache();
       setTimeout(() => router.push(`/admin/dashboard/projet/${data.id}`), 1000);

@@ -8,6 +8,8 @@ import Link from "next/link";
 import { Categorie, Projet, SousProjet } from "@/types";
 import Toast from "@/components/ui/Toast";
 import { purgeCache } from "@/app/actions/revalidate";
+import { recordAdminActivity } from "@/app/actions/auditLog";
+import { getActiveActorName } from "@/components/admin/AdminProfileSelector";
 import ProjectPreview from "@/components/admin/ProjectPreview";
 import ProjectDetailsSidebar from "@/components/admin/ProjectDetailsSidebar";
 import SubmitButton, { SubmitStatus } from "@/components/ui/SubmitButton";
@@ -133,6 +135,16 @@ export default function EditProjetPage() {
       setStatus("error"); setMessage({ text: "Erreur : " + error.message, type: "error" });
       scrollToTop(); setTimeout(() => setStatus("idle"), 3000);
     } else {
+      const { data: { session } } = await supabase.auth.getSession();
+      void recordAdminActivity(
+        {
+          actor: getActiveActorName(),
+          action: 'Modification',
+          entity_type: 'Projet',
+          entity_label: titre,
+        },
+        session?.access_token
+      );
       await purgeCache();
       setStatus("success"); setMessage({ text: "Projet mis à jour avec succès !", type: "success" });
       setTimeout(() => { setStatus("idle"); setMessage(null); }, 3000);

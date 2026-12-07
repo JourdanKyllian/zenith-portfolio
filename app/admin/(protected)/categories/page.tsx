@@ -6,6 +6,8 @@ import { Plus } from 'lucide-react';
 import ConfirmModal from '@/components/ui/ConfirmModal';
 import DeleteBlockerModal from '@/components/ui/DeleteBlockerModal';
 import Toast from '@/components/ui/Toast';
+import { recordAdminActivity } from '@/app/actions/auditLog';
+import { getActiveActorName } from '@/components/admin/AdminProfileSelector';
 import { purgeCache } from '@/app/actions/revalidate';
 import CategoryForm from '@/components/admin/CategoryForm';
 import CategoryTable from '@/components/admin/CategoryTable';
@@ -59,6 +61,17 @@ export default function CategoriesPage() {
    * @param {boolean} isNew - Détermine s'il s'agit d'une création ou d'une mise à jour.
    */
   const handleFormSuccess = (cat: Categorie, isNew: boolean) => {
+    void supabase.auth.getSession().then(({ data: { session } }) => {
+      void recordAdminActivity(
+        {
+          actor: getActiveActorName(),
+          action: isNew ? 'Création' : 'Modification',
+          entity_type: 'Catégorie',
+          entity_label: cat.name,
+        },
+        session?.access_token
+      );
+    });
     if (isNew) {
       setCategories([...categories, cat].sort((a, b) => a.name.localeCompare(b.name)));
     } else {

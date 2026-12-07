@@ -20,6 +20,8 @@ import {
 import Link from 'next/link';
 import { Projet } from '@/types';
 import ConfirmModal from '@/components/ui/ConfirmModal';
+import { recordAdminActivity } from '@/app/actions/auditLog';
+import { getActiveActorName } from '@/components/admin/AdminProfileSelector';
 import DeleteBlockerModal from '@/components/ui/DeleteBlockerModal';
 import { purgeCache } from '@/app/actions/revalidate';
 
@@ -119,11 +121,22 @@ export default function DashboardPage() {
    * @param {number} id - Identifiant du projet à supprimer.
    */
   const executeDelete = async (id: number) => {
+    const deletedTitle = projets.find((p) => p.id === id)?.titre ?? `#${id}`;
     setDeleteTarget(null); 
     setIsLoading(true);
     const { error } = await supabase.from('projet').delete().eq('id', id);
 
     if (!error) {
+      const { data: { session } } = await supabase.auth.getSession();
+      void recordAdminActivity(
+        {
+          actor: getActiveActorName(),
+          action: 'Suppression',
+          entity_type: 'Projet',
+          entity_label: deletedTitle,
+        },
+        session?.access_token
+      );
       await purgeCache();
       setProjets(projets.filter(p => p.id !== id));
     } else {

@@ -3,6 +3,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
 import { verifyAdminAccessToken } from '@/lib/adminAuth';
+import { recordAdminActivity } from '@/app/actions/auditLog';
 
 export type TaskStatus = 'todo' | 'in_progress' | 'done';
 export type TaskAssignee = 'Morgan' | 'Axel' | 'Gabin' | 'Équipe';
@@ -148,6 +149,15 @@ export async function upsertAdminTask(
       .eq('user_id', userId);
 
     if (error) return { success: false, error: error.message };
+    await recordAdminActivity(
+      {
+        actor,
+        action: 'Modification',
+        entity_type: 'Tâche',
+        entity_label: title,
+      },
+      accessToken
+    );
     return { success: true };
   }
 
@@ -173,6 +183,15 @@ export async function upsertAdminTask(
   ]);
 
   if (error) return { success: false, error: error.message };
+  await recordAdminActivity(
+    {
+      actor,
+      action: 'Création',
+      entity_type: 'Tâche',
+      entity_label: title,
+    },
+    accessToken
+  );
   return { success: true };
 }
 
@@ -226,6 +245,15 @@ export async function moveAdminTask(
     .eq('user_id', userId);
 
   if (error) return { success: false, error: error.message };
+  await recordAdminActivity(
+    {
+      actor: actor.trim() || 'Équipe',
+      action: `Déplacement → ${STATUS_LABELS[nextStatus]}`,
+      entity_type: 'Tâche',
+      entity_label: `#${taskId}`,
+    },
+    accessToken
+  );
   return { success: true };
 }
 

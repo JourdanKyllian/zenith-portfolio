@@ -20,10 +20,16 @@ import {
   List,
   ChevronLeft,
   ChevronRight,
+  History,
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import Toast from '@/components/ui/Toast';
 import ConfirmModal from '@/components/ui/ConfirmModal';
+import { getActiveActorName } from '@/components/admin/AdminProfileSelector';
+import {
+  getAdminActivityLogs,
+  type AdminActivityLog,
+} from '@/app/actions/auditLog';
 import {
   getAdminMissions,
   upsertAdminMission,
@@ -221,7 +227,11 @@ export default function AdminActivitePage() {
     window.addEventListener('resize', computeSize);
     return () => window.removeEventListener('resize', computeSize);
   }, []);
-  const [viewMode, setViewMode] = useState<'list' | 'calendar'>('list');
+  const [viewMode, setViewMode] = useState<'list' | 'calendar' | 'logs'>('list');
+  const [logs, setLogs] = useState<AdminActivityLog[]>([]);
+  const [logsMissingTable, setLogsMissingTable] = useState(false);
+  const [logsLoading, setLogsLoading] = useState(false);
+  const [logActorFilter, setLogActorFilter] = useState<string>('ALL');
   const [calendarCursor, setCalendarCursor] = useState(() => {
     const now = new Date();
     return { year: now.getFullYear(), month: now.getMonth() };
@@ -380,6 +390,7 @@ export default function AdminActivitePage() {
         planned_date: plannedDate,
         cancel_reason: cancelReason,
         notes,
+        actor: getActiveActorName(),
       },
       session?.access_token
     );
@@ -403,7 +414,12 @@ export default function AdminActivitePage() {
     setDeleteTarget(null);
 
     const { data: { session } } = await supabase.auth.getSession();
-    const res = await deleteAdminMission(target.id, session?.access_token);
+    const res = await deleteAdminMission(
+      target.id,
+      session?.access_token,
+      getActiveActorName(),
+      `${target.client_name} — ${target.title}`
+    );
     if (res.success) {
       setMissions((prev) => prev.filter((m) => m.id !== target.id));
       setFeedback({ text: `Prestation « ${target.title} » supprimée.`, type: 'success' });
@@ -716,7 +732,11 @@ export default function AdminActivitePage() {
       }
 
       const { data: { session } } = await supabase.auth.getSession();
-      const res = await importAdminMissions(parsed, session?.access_token);
+      const res = await importAdminMissions(
+        parsed,
+        session?.access_token,
+        getActiveActorName()
+      );
       if (res.success) {
         setFeedback({
           text: `${res.importedCount} prestation${res.importedCount > 1 ? 's' : ''} importée${res.importedCount > 1 ? 's' : ''} avec succès.`,
@@ -1176,6 +1196,25 @@ export default function AdminActivitePage() {
               >
                 <CalendarIcon size={13} /> Calendrier
               </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setViewMode('logs');
+                  setLogsLoading(true);
+                  void supabase.auth.getSession().then(({ data: { session } }) => {
+                    void getAdminActivityLogs(session?.access_token).then((res) => {
+                      setLogs(res.logs);
+                      setLogsMissingTable(res.missingTable);
+                      setLogsLoading(false);
+                    });
+                  });
+                }}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-[10px] font-sub font-bold uppercase tracking-wider cursor-pointer transition-colors ${
+                  viewMode === 'logs' ? 'bg-z-blue text-white' : 'text-z-muted hover:text-white'
+                }`}
+              >
+                <History size={13} /> Journal
+              </button>
             </div>
             {(
               [
@@ -1258,6 +1297,86 @@ export default function AdminActivitePage() {
                 ))}
               </tbody>
             </table>
+          </div>
+        ) : viewMode === 'logs' ? (
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-xs text-z-muted">
+                Historique horodaté des actions effectuées par <strong className="text-white">Morgan</strong>, <strong className="text-white">Axel</strong> et <strong className="text-white">Gabin</strong>.
+              </p>
+              <div className="flex items-center gap-1.5">
+                {(['ALL', 'Morgan', 'Axel', 'Gabin'] as const).map((actor) => (
+                  <button
+                    key={actor}
+                    type="button"
+                    onClick={() => setLogActorFilter(actor)}
+                    className={`px-3 py-1.5 rounded-lg text-[10px] font-sub font-bold uppercase tracking-wider border cursor-pointer transition-colors ${
+                      logActorFilter === actor
+                        ? 'bg-z-blue text-white border-z-blue'
+                        : 'bg-z-bg text-z-muted border-z-border hover:text-white'
+                    }`}
+                  >
+                    {actor === 'ALL' ? 'Tous' : actor}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {logsMissingTable ? (
+              <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-300">
+                Exécutez le script SQL de création de <code className="text-white">admin_activity_logs</code> dans Supabase pour activer la journalisation.
+              </div>
+            ) : logsLoading ? (
+              <div className="space-y-2 animate-pulse">
+                {Array.from({ length: 5 }).map((_, i) => (
+                  <div key={i} className="h-11 rounded-lg bg-z-bg border border-z-border" />
+                ))}
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse table-fixed min-w-[680px]">
+                  <thead>
+                    <tr className="border-b border-z-border font-sub text-[10px] uppercase tracking-widest text-z-muted">
+                      <th className="py-3 pr-3 font-bold w-[16%]">Profil</th>
+                      <th className="py-3 pr-3 font-bold w-[18%]">Action</th>
+                      <th className="py-3 pr-3 font-bold w-[16%]">Section</th>
+                      <th className="py-3 pr-3 font-bold w-[30%]">Élément</th>
+                      <th className="py-3 font-bold w-[20%] text-right">Date &amp; Heure</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-z-border/60 text-xs">
+                    {logs
+                      .filter((l) => logActorFilter === 'ALL' || l.actor === logActorFilter)
+                      .map((log) => (
+                        <tr key={log.id} className="hover:bg-white/[0.02]">
+                          <td className="py-3 pr-3 font-bold text-white truncate">{log.actor}</td>
+                          <td className="py-3 pr-3 text-z-blue font-semibold truncate">{log.action}</td>
+                          <td className="py-3 pr-3 text-z-muted truncate">{log.entity_type}</td>
+                          <td className="py-3 pr-3 text-z-text truncate" title={log.entity_label}>
+                            {log.entity_label}
+                          </td>
+                          <td className="py-3 text-right font-mono text-[11px] text-z-muted tabular-nums">
+                            {new Intl.DateTimeFormat('fr-FR', {
+                              day: '2-digit',
+                              month: '2-digit',
+                              year: 'numeric',
+                              hour: '2-digit',
+                              minute: '2-digit',
+                            }).format(new Date(log.created_at))}
+                          </td>
+                        </tr>
+                      ))}
+                    {logs.filter((l) => logActorFilter === 'ALL' || l.actor === logActorFilter).length === 0 && (
+                      <tr>
+                        <td colSpan={5} className="py-10 text-center text-z-muted">
+                          Aucune action journalisée pour le moment.
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </div>
         ) : viewMode === 'calendar' ? (
           <div className="space-y-6">

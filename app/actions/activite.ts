@@ -3,6 +3,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
 import { verifyAdminAccessToken } from '@/lib/adminAuth';
+import { recordAdminActivity } from '@/app/actions/auditLog';
 
 export type MissionStatus = 'prospect' | 'en_cours' | 'facturee' | 'annulee';
 
@@ -35,6 +36,7 @@ export interface UpsertMissionInput {
   planned_date: string;
   cancel_reason: string;
   notes: string;
+  actor?: string;
 }
 
 function getAdminDb(accessToken?: string | null) {
@@ -140,17 +142,36 @@ export async function upsertAdminMission(
       .eq('id', input.id)
       .eq('user_id', userId);
     if (error) return { success: false, error: error.message };
+    await recordAdminActivity(
+      {
+        actor: input.actor || 'Équipe',
+        action: 'Modification',
+        entity_type: 'Prestation',
+        entity_label: `${input.client_name.trim()} — ${input.title.trim()}`,
+      },
+      accessToken
+    );
     return { success: true };
   }
 
   const { error } = await db.from('client_missions').insert([payload]);
   if (error) return { success: false, error: error.message };
+  await recordAdminActivity(
+    {
+      actor: input.actor || 'Équipe',
+      action: 'Création',
+      entity_type: 'Prestation',
+      entity_label: `${input.client_name.trim()} — ${input.title.trim()}`,
+    },
+    accessToken
+  );
   return { success: true };
 }
 
 export async function importAdminMissions(
   items: UpsertMissionInput[],
-  accessToken?: string | null
+  accessToken?: string | null,
+  actor = 'Équipe'
 ): Promise<{ success: boolean; importedCount: number; error?: string }> {
   const isAdmin = await verifyAdminAccessToken(accessToken);
   if (!isAdmin) return { success: false, importedCount: 0, error: 'Accès non autorisé.' };
@@ -173,12 +194,23 @@ export async function importAdminMissions(
 
   const { error } = await db.from('client_missions').insert(validPayloads);
   if (error) return { success: false, importedCount: 0, error: error.message };
+  await recordAdminActivity(
+    {
+      actor,
+      action: 'Import',
+      entity_type: 'Prestation',
+      entity_label: `${validPayloads.length} prestation(s)`,
+    },
+    accessToken
+  );
   return { success: true, importedCount: validPayloads.length };
 }
 
 export async function deleteAdminMission(
   missionId: number,
-  accessToken?: string | null
+  accessToken?: string | null,
+  actor = 'Équipe',
+  missionLabel = `#${missionId}`
 ): Promise<{ success: boolean; error?: string }> {
   const isAdmin = await verifyAdminAccessToken(accessToken);
   if (!isAdmin) return { success: false, error: 'Accès non autorisé.' };
@@ -194,5 +226,14 @@ export async function deleteAdminMission(
     .eq('user_id', userId);
 
   if (error) return { success: false, error: error.message };
+  await recordAdminActivity(
+    {
+      actor,
+      action: 'Suppression',
+      entity_type: 'Prestation',
+      entity_label: missionLabel,
+    },
+    accessToken
+  );
   return { success: true };
 }

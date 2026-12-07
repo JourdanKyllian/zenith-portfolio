@@ -3,6 +3,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
 import { verifyAdminAccessToken } from '@/lib/adminAuth';
+import { recordAdminActivity } from '@/app/actions/auditLog';
 
 export interface ClientProfile {
   id: number;
@@ -31,6 +32,7 @@ export interface UpsertClientInput {
   tiime_client_ref: string;
   photo_url: string;
   notes: string;
+  actor?: string;
 }
 
 function getAdminDb(accessToken?: string | null) {
@@ -124,6 +126,15 @@ export async function upsertAdminClient(
       .select(CLIENT_PUBLIC_COLUMNS)
       .single();
     if (error) return { success: false, error: error.message };
+    await recordAdminActivity(
+      {
+        actor: input.actor || 'Équipe',
+        action: 'Modification',
+        entity_type: 'Client',
+        entity_label: name,
+      },
+      accessToken
+    );
     return { success: true, client: data as ClientProfile };
   }
 
@@ -133,12 +144,23 @@ export async function upsertAdminClient(
     .select(CLIENT_PUBLIC_COLUMNS)
     .single();
   if (error) return { success: false, error: error.message };
+  await recordAdminActivity(
+    {
+      actor: input.actor || 'Équipe',
+      action: 'Création',
+      entity_type: 'Client',
+      entity_label: name,
+    },
+    accessToken
+  );
   return { success: true, client: data as ClientProfile };
 }
 
 export async function deleteAdminClient(
   clientId: number,
-  accessToken?: string | null
+  accessToken?: string | null,
+  actor = 'Équipe',
+  clientName = `#${clientId}`
 ): Promise<{ success: boolean; error?: string }> {
   const isAdmin = await verifyAdminAccessToken(accessToken);
   if (!isAdmin) return { success: false, error: 'Accès non autorisé.' };
@@ -154,5 +176,14 @@ export async function deleteAdminClient(
     .eq('user_id', userId);
 
   if (error) return { success: false, error: error.message };
+  await recordAdminActivity(
+    {
+      actor,
+      action: 'Suppression',
+      entity_type: 'Client',
+      entity_label: clientName,
+    },
+    accessToken
+  );
   return { success: true };
 }
