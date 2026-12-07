@@ -1,11 +1,13 @@
 'use client';
 
-import { useEffect, useState, useMemo, useCallback } from 'react';
+import { useEffect, useState, useMemo, useCallback, useRef } from 'react';
 import {
   Briefcase,
   Plus,
   Search,
   Download,
+  Upload,
+  ChevronDown,
   Edit3,
   Trash2,
   Loader2,
@@ -25,9 +27,11 @@ import ConfirmModal from '@/components/ui/ConfirmModal';
 import {
   getAdminMissions,
   upsertAdminMission,
+  importAdminMissions,
   deleteAdminMission,
   type ClientMission,
   type MissionStatus,
+  type UpsertMissionInput,
 } from '@/app/actions/activite';
 
 const CATEGORIES = [
@@ -72,6 +76,129 @@ function formatEuros(cents: number): string {
  * Tableau de bord de suivi d'activité (prestations, devis/budget potentiel,
  * acomptes, annulations et références Tiime avec export CSV).
  */
+/**
+ * Normalise un libellé de statut issu d'un fichier CSV/TSV/JSON vers MissionStatus.
+ */
+function normalizeMissionStatus(raw: string | undefined): MissionStatus {
+  const s = (raw ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim()
+    .toLowerCase();
+  if (s === 'en_cours' || s.includes('cours')) return 'en_cours';
+  if (s === 'facturee' || s.includes('factur') || s.includes('paye')) return 'facturee';
+  if (s === 'annulee' || s.includes('annul')) return 'annulee';
+  return 'prospect';
+}
+
+function parseDelimitedRow(line: string, delimiter: string): string[] {
+  const result: string[] = [];
+  let current = '';
+  let inQuotes = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (ch === '"') {
+      if (inQuotes && line[i + 1] === '"') {
+        current += '"';
+        i++;
+      } else {
+        inQuotes = !inQuotes;
+      }
+    } else if (ch === delimiter && !inQuotes) {
+      result.push(current.trim());
+      current = '';
+    } else {
+      current += ch;
+    }
+  }
+  result.push(current.trim());
+  return result;
+}
+
+function parseEuroAmount(val: string | number | undefined): number {
+  if (typeof val === 'number') return Number.isFinite(val) ? val : 0;
+  if (!val) return 0;
+  const cleaned = val.replace(/\s+/g, '').replace('€', '').replace(',', '.');
+  const parsed = Number.parseFloat(cleaned);
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+/**
+ * Parse un fichier CSV, TSV ou JSON en tableau de UpsertMissionInput.
+ */
+function parseMissionsImportFile(text: string, fileName: string): UpsertMissionInput[] {
+  const stripped = text.replace(/^\uFEFF/, '').trim();
+  if (!stripped) return [];
+
+  if (fileName.toLowerCase().endsWith('.json') || stripped.startsWith('[') || stripped.startsWith('{')) {
+    const parsed = JSON.parse(stripped) as Record<string, unknown>[] | { missions?: Record<string, unknown>[] };
+    const rows = Array.isArray(parsed) ? parsed : parsed.missions ?? [];
+    return rows.map((row) => ({
+      client_name: String(row.client_name ?? row.client ?? ''),
+      title: String(row.title ?? row.prestation ?? ''),
+      category: String(row.category ?? row.categorie ?? 'Autre'),
+      status: normalizeMissionStatus(String(row.status ?? row.statut ?? 'prospect')),
+      budget_euros:
+        row.budget_cents !== undefined
+          ? Number(row.budget_cents) / 100
+          : parseEuroAmount(row.budget_euros as string | number | undefined),
+      deposit_euros:
+        row.deposit_cents !== undefined
+          ? Number(row.deposit_cents) / 100
+          : parseEuroAmount(row.deposit_euros as string | number | undefined),
+      tiime_ref: String(row.tiime_ref ?? row.ref_tiime ?? ''),
+      planned_date: String(row.planned_date ?? row.date_prevue ?? ''),
+      cancel_reason: String(row.cancel_reason ?? row.motif_annulation ?? ''),
+      notes: String(row.notes ?? ''),
+    }));
+  }
+
+  const lines = stripped.split(/\r?\n/).filter((l) => l.trim().length > 0);
+  if (lines.length < 2) return [];
+
+  const firstLine = lines[0];
+  const delimiter = firstLine.includes('\t') ? '\t' : firstLine.includes(';') ? ';' : ',';
+  const headers = parseDelimitedRow(firstLine, delimiter).map((h) =>
+    h
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .trim()
+  );
+
+  const findCol = (candidates: string[]) =>
+    headers.findIndex((h) => candidates.some((c) => h === c || h.includes(c)));
+
+  const idxClient = findCol(['client', 'client_name', 'marque']);
+  const idxTitle = findCol(['prestation', 'title', 'titre', 'mission']);
+  const idxCat = findCol(['categorie', 'category']);
+  const idxStatus = findCol(['statut', 'status']);
+  const idxBudget = findCol(['montant', 'budget']);
+  const idxDeposit = findCol(['acompte', 'deposit']);
+  const idxTiime = findCol(['tiime', 'ref_tiime', 'tiime_ref']);
+  const idxDate = findCol(['date', 'date_prevue', 'planned_date']);
+  const idxCancel = findCol(['motif', 'cancel_reason']);
+  const idxNotes = findCol(['notes', 'note']);
+
+  if (idxClient === -1 || idxTitle === -1) return [];
+
+  return lines.slice(1).map((line) => {
+    const cols = parseDelimitedRow(line, delimiter);
+    return {
+      client_name: cols[idxClient] ?? '',
+      title: cols[idxTitle] ?? '',
+      category: idxCat >= 0 ? cols[idxCat] || 'Autre' : 'Autre',
+      status: normalizeMissionStatus(idxStatus >= 0 ? cols[idxStatus] : 'prospect'),
+      budget_euros: idxBudget >= 0 ? parseEuroAmount(cols[idxBudget]) : 0,
+      deposit_euros: idxDeposit >= 0 ? parseEuroAmount(cols[idxDeposit]) : 0,
+      tiime_ref: idxTiime >= 0 ? cols[idxTiime] ?? '' : '',
+      planned_date: idxDate >= 0 ? cols[idxDate] ?? '' : '',
+      cancel_reason: idxCancel >= 0 ? cols[idxCancel] ?? '' : '',
+      notes: idxNotes >= 0 ? cols[idxNotes] ?? '' : '',
+    };
+  });
+}
+
 export default function AdminActivitePage() {
   const [missions, setMissions] = useState<ClientMission[]>([]);
   const [missingTable, setMissingTable] = useState(false);
@@ -116,6 +243,9 @@ export default function AdminActivitePage() {
   const [isSaving, setIsSaving] = useState(false);
 
   const [deleteTarget, setDeleteTarget] = useState<ClientMission | null>(null);
+  const [showExportMenu, setShowExportMenu] = useState(false);
+  const [isImporting, setIsImporting] = useState(false);
+  const importInputRef = useRef<HTMLInputElement>(null);
 
   const refreshMissions = useCallback(async () => {
     const { data: { session } } = await supabase.auth.getSession();
@@ -454,6 +584,154 @@ export default function AdminActivitePage() {
     printWin.document.close();
   }
 
+  function handleExportJson() {
+    if (filteredMissions.length === 0) return;
+    const payload = filteredMissions.map((m) => ({
+      client_name: m.client_name,
+      title: m.title,
+      category: m.category,
+      status: m.status,
+      budget_euros: Number((m.budget_cents / 100).toFixed(2)),
+      deposit_euros: Number((m.deposit_cents / 100).toFixed(2)),
+      tiime_ref: m.tiime_ref ?? '',
+      planned_date: m.planned_date ?? '',
+      cancel_reason: m.cancel_reason ?? '',
+      notes: m.notes ?? '',
+    }));
+    const blob = new Blob([JSON.stringify(payload, null, 2)], {
+      type: 'application/json;charset=utf-8;',
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `zenith-prestations-${new Date().toISOString().slice(0, 10)}.json`;
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function handleExportExcel() {
+    if (filteredMissions.length === 0) return;
+    const esc = (str: string) =>
+      str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const rows = filteredMissions
+      .map((m) => {
+        const remaining =
+          m.status === 'annulee' || m.status === 'facturee'
+            ? 0
+            : Math.max(0, m.budget_cents - m.deposit_cents);
+        return `<tr>
+          <td>${esc(m.client_name)}</td>
+          <td>${esc(m.title)}</td>
+          <td>${esc(m.category)}</td>
+          <td>${esc(STATUS_META[m.status].label)}</td>
+          <td>${(m.budget_cents / 100).toFixed(2).replace('.', ',')}</td>
+          <td>${(m.deposit_cents / 100).toFixed(2).replace('.', ',')}</td>
+          <td>${(remaining / 100).toFixed(2).replace('.', ',')}</td>
+          <td>${esc(m.tiime_ref ?? '')}</td>
+          <td>${esc(m.planned_date ?? '')}</td>
+          <td>${esc(m.cancel_reason ?? '')}</td>
+          <td>${esc(m.notes ?? '')}</td>
+        </tr>`;
+      })
+      .join('');
+    const html = `<html><head><meta charset="utf-8" /></head><body><table>
+      <thead><tr>
+        <th>Client</th><th>Prestation</th><th>Catégorie</th><th>Statut</th>
+        <th>Montant (€)</th><th>Acompte (€)</th><th>Reste dû (€)</th>
+        <th>Réf. Tiime</th><th>Date prévue</th><th>Motif annulation</th><th>Notes</th>
+      </tr></thead>
+      <tbody>${rows}</tbody>
+    </table></body></html>`;
+    const blob = new Blob(['\uFEFF' + html], { type: 'application/vnd.ms-excel;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `zenith-prestations-${new Date().toISOString().slice(0, 10)}.xls`;
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function handleExportAllPdf() {
+    if (filteredMissions.length === 0) return;
+    const esc = (str: string) =>
+      str
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    const totalCents = filteredMissions.reduce(
+      (sum, m) => sum + (m.status === 'annulee' ? 0 : m.budget_cents),
+      0
+    );
+    const rowsHtml = filteredMissions
+      .map((m) => {
+        const remaining =
+          m.status === 'annulee' || m.status === 'facturee'
+            ? 0
+            : Math.max(0, m.budget_cents - m.deposit_cents);
+        return `<tr>
+          <td><strong>${esc(m.client_name)}</strong></td>
+          <td>${esc(m.title)}<br><small style="color:#64748b">${esc(m.category)}</small></td>
+          <td>${esc(STATUS_META[m.status].label)}</td>
+          <td>${m.planned_date ? esc(m.planned_date) : '—'}</td>
+          <td style="text-align:right">${esc(formatEuros(m.budget_cents))}</td>
+          <td style="text-align:right">${esc(formatEuros(m.deposit_cents))}</td>
+          <td style="text-align:right"><strong>${esc(formatEuros(remaining))}</strong></td>
+        </tr>`;
+      })
+      .join('');
+    const printWin = window.open('', '_blank', 'width=960,height=720');
+    if (!printWin) {
+      setFeedback({ text: 'Autorisez les pop-ups pour exporter en PDF.', type: 'error' });
+      return;
+    }
+    printWin.document.open();
+    printWin.document.write(`<!doctype html><html lang="fr"><head><meta charset="utf-8" /><title>Zenith Production — Prestations</title>
+      <style>body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#0f172a;margin:32px;}
+      .header{display:flex;justify-content:space-between;border-bottom:2px solid #007bff;padding-bottom:12px;margin-bottom:18px;}
+      table{width:100%;border-collapse:collapse;font-size:12px;}th{text-align:left;background:#0f172a;color:#fff;padding:8px 10px;font-size:10px;text-transform:uppercase;}
+      td{padding:8px 10px;border-bottom:1px solid #e2e8f0;}</style></head>
+      <body><div class="header"><div><strong>ZENITH PRODUCTION</strong><div>Export complet des prestations</div></div><div>${new Date().toLocaleDateString('fr-FR')} · Total hors annulées : <strong>${esc(formatEuros(totalCents))}</strong></div></div>
+      <table><thead><tr><th>Client</th><th>Prestation</th><th>Statut</th><th>Date</th><th style="text-align:right">Montant</th><th style="text-align:right">Acompte</th><th style="text-align:right">Reste dû</th></tr></thead><tbody>${rowsHtml}</tbody></table>
+      <script>window.onload=()=>{window.print();};</script></body></html>`);
+    printWin.document.close();
+  }
+
+  async function handleImportFile(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    setIsImporting(true);
+    try {
+      const text = await file.text();
+      const parsed = parseMissionsImportFile(text, file.name);
+      if (parsed.length === 0) {
+        setFeedback({
+          text: 'Fichier vide ou colonnes Client / Prestation introuvables (formats : CSV, TSV, JSON).',
+          type: 'error',
+        });
+        setIsImporting(false);
+        return;
+      }
+
+      const { data: { session } } = await supabase.auth.getSession();
+      const res = await importAdminMissions(parsed, session?.access_token);
+      if (res.success) {
+        setFeedback({
+          text: `${res.importedCount} prestation${res.importedCount > 1 ? 's' : ''} importée${res.importedCount > 1 ? 's' : ''} avec succès.`,
+          type: 'success',
+        });
+        await refreshMissions();
+      } else {
+        setFeedback({ text: res.error || 'Importation impossible.', type: 'error' });
+      }
+    } catch {
+      setFeedback({ text: 'Format de fichier invalide.', type: 'error' });
+    }
+    setIsImporting(false);
+  }
+
   return (
     <div className="max-w-7xl mx-auto p-2 sm:p-6 space-y-8">
       <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-z-border pb-6">
@@ -470,15 +748,90 @@ export default function AdminActivitePage() {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <input
+            ref={importInputRef}
+            type="file"
+            accept=".csv,.tsv,.json,.txt"
+            onChange={handleImportFile}
+            className="hidden"
+          />
+
           <button
             type="button"
-            onClick={handleExportCsv}
-            disabled={filteredMissions.length === 0}
+            disabled={missingTable || isImporting}
+            onClick={() => importInputRef.current?.click()}
+            title="Importer depuis CSV, TSV ou JSON"
             className="px-4 py-2.5 rounded-lg bg-z-card border border-z-border hover:border-z-blue/40 text-xs font-bold uppercase tracking-widest text-z-text hover:text-white inline-flex items-center gap-2 cursor-pointer transition-colors disabled:opacity-40"
           >
-            <Download size={14} /> Export CSV
+            {isImporting ? <Loader2 size={14} className="animate-spin" /> : <Upload size={14} />}
+            Importer
           </button>
+
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setShowExportMenu((prev) => !prev)}
+              disabled={filteredMissions.length === 0}
+              className="px-4 py-2.5 rounded-lg bg-z-card border border-z-border hover:border-z-blue/40 text-xs font-bold uppercase tracking-widest text-z-text hover:text-white inline-flex items-center gap-2 cursor-pointer transition-colors disabled:opacity-40"
+            >
+              <Download size={14} />
+              Exporter
+              <ChevronDown size={13} className={`transition-transform ${showExportMenu ? 'rotate-180' : ''}`} />
+            </button>
+
+            {showExportMenu && (
+              <>
+                <div
+                  className="fixed inset-0 z-30"
+                  onClick={() => setShowExportMenu(false)}
+                  aria-hidden="true"
+                />
+                <div className="absolute right-0 mt-2 w-48 rounded-xl bg-[#0D1322] border border-z-border shadow-2xl p-1.5 z-40 space-y-1 text-xs font-bold">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowExportMenu(false);
+                      handleExportCsv();
+                    }}
+                    className="w-full text-left px-3 py-2 rounded-lg text-z-text hover:bg-z-blue/15 hover:text-z-blue cursor-pointer transition-colors"
+                  >
+                    CSV (.csv) · Tiime
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowExportMenu(false);
+                      handleExportExcel();
+                    }}
+                    className="w-full text-left px-3 py-2 rounded-lg text-z-text hover:bg-z-blue/15 hover:text-z-blue cursor-pointer transition-colors"
+                  >
+                    Excel (.xls) · Tableur
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowExportMenu(false);
+                      handleExportJson();
+                    }}
+                    className="w-full text-left px-3 py-2 rounded-lg text-z-text hover:bg-z-blue/15 hover:text-z-blue cursor-pointer transition-colors"
+                  >
+                    JSON (.json) · Sauvegarde
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowExportMenu(false);
+                      handleExportAllPdf();
+                    }}
+                    className="w-full text-left px-3 py-2 rounded-lg text-z-text hover:bg-z-blue/15 hover:text-z-blue cursor-pointer transition-colors"
+                  >
+                    PDF (.pdf) · Impression
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
 
           <button
             type="button"

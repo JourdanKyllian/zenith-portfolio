@@ -89,6 +89,29 @@ export async function getAdminMissions(accessToken?: string | null): Promise<{
   };
 }
 
+function buildMissionPayload(input: UpsertMissionInput, userId: string) {
+  const budgetCents = Math.max(0, Math.round((Number(input.budget_euros) || 0) * 100));
+  const depositCents = Math.max(
+    0,
+    Math.min(budgetCents, Math.round((Number(input.deposit_euros) || 0) * 100))
+  );
+
+  return {
+    user_id: userId,
+    client_name: input.client_name.trim(),
+    title: input.title.trim(),
+    category: input.category.trim() || 'Autre',
+    status: input.status,
+    budget_cents: budgetCents,
+    deposit_cents: input.status === 'facturee' ? budgetCents : depositCents,
+    tiime_ref: input.tiime_ref.trim() || null,
+    planned_date: input.planned_date.trim() || null,
+    cancel_reason: input.status === 'annulee' ? input.cancel_reason.trim() || null : null,
+    notes: input.notes.trim() || null,
+    updated_at: new Date().toISOString(),
+  };
+}
+
 export async function upsertAdminMission(
   input: UpsertMissionInput,
   accessToken?: string | null
@@ -104,32 +127,11 @@ export async function upsertAdminMission(
     return { success: false, error: 'Configuration Supabase manquante.' };
   }
 
-  const clientName = input.client_name.trim();
-  const title = input.title.trim();
-  if (!clientName || !title) {
+  if (!input.client_name.trim() || !input.title.trim()) {
     return { success: false, error: 'Le nom du client et le titre sont obligatoires.' };
   }
 
-  const budgetCents = Math.max(0, Math.round((Number(input.budget_euros) || 0) * 100));
-  const depositCents = Math.max(
-    0,
-    Math.min(budgetCents, Math.round((Number(input.deposit_euros) || 0) * 100))
-  );
-
-  const payload = {
-    user_id: userId,
-    client_name: clientName,
-    title,
-    category: input.category.trim() || 'Autre',
-    status: input.status,
-    budget_cents: budgetCents,
-    deposit_cents: input.status === 'facturee' ? budgetCents : depositCents,
-    tiime_ref: input.tiime_ref.trim() || null,
-    planned_date: input.planned_date.trim() || null,
-    cancel_reason: input.status === 'annulee' ? input.cancel_reason.trim() || null : null,
-    notes: input.notes.trim() || null,
-    updated_at: new Date().toISOString(),
-  };
+  const payload = buildMissionPayload(input, userId);
 
   if (input.id) {
     const { error } = await db
@@ -144,6 +146,34 @@ export async function upsertAdminMission(
   const { error } = await db.from('client_missions').insert([payload]);
   if (error) return { success: false, error: error.message };
   return { success: true };
+}
+
+export async function importAdminMissions(
+  items: UpsertMissionInput[],
+  accessToken?: string | null
+): Promise<{ success: boolean; importedCount: number; error?: string }> {
+  const isAdmin = await verifyAdminAccessToken(accessToken);
+  if (!isAdmin) return { success: false, importedCount: 0, error: 'Accès non autorisé.' };
+
+  const userId = process.env.NEXT_PUBLIC_PORTFOLIO_USER_ID;
+  const db = getAdminDb(accessToken);
+  if (!db || !userId) return { success: false, importedCount: 0, error: 'Configuration manquante.' };
+
+  const validPayloads = items
+    .filter((item) => item.client_name.trim() && item.title.trim())
+    .map((item) => buildMissionPayload(item, userId));
+
+  if (validPayloads.length === 0) {
+    return {
+      success: false,
+      importedCount: 0,
+      error: 'Aucune prestation valide trouvée (Client et Prestation requis).',
+    };
+  }
+
+  const { error } = await db.from('client_missions').insert(validPayloads);
+  if (error) return { success: false, importedCount: 0, error: error.message };
+  return { success: true, importedCount: validPayloads.length };
 }
 
 export async function deleteAdminMission(
