@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, Suspense } from 'react';
 import {
   Ticket,
   Plus,
@@ -9,8 +9,15 @@ import {
   CheckCircle2,
   QrCode,
   Loader2,
+  Eye,
+  PenTool,
+  Monitor,
+  Smartphone,
+  ToggleLeft,
+  ToggleRight,
 } from 'lucide-react';
 import Alert from '@/components/ui/Alert';
+import BilletterieClient from '@/components/BilletterieClient';
 import { supabase } from '@/lib/supabase';
 import {
   getAdminEventsWithStats,
@@ -41,7 +48,10 @@ export default function AdminBilletteriePage() {
   const [venue, setVenue] = useState('');
   const [priceEuros, setPriceEuros] = useState('12');
   const [capacity, setCapacity] = useState('100');
+  const [isActiveOnCreate, setIsActiveOnCreate] = useState(false);
   const [isCreating, setIsCreating] = useState(false);
+  const [viewMode, setViewMode] = useState<'manage' | 'preview'>('manage');
+  const [previewDevice, setPreviewDevice] = useState<'desktop' | 'mobile'>('desktop');
 
   const [checkCode, setCheckCode] = useState('');
   const [checkFeedback, setCheckFeedback] = useState<{
@@ -87,6 +97,7 @@ export default function AdminBilletteriePage() {
         venue,
         priceEuros: Number(priceEuros),
         capacity: Number(capacity),
+        isActive: isActiveOnCreate,
       },
       session?.access_token
     );
@@ -96,7 +107,13 @@ export default function AdminBilletteriePage() {
       setDescription('');
       setEventDate('');
       setVenue('');
-      setFeedback({ text: 'Événement créé et billetterie activée !', type: 'success' });
+      setIsActiveOnCreate(false);
+      setFeedback({
+        text: isActiveOnCreate
+          ? 'Événement créé et billetterie activée !'
+          : 'Événement créé en brouillon (masqué du public).',
+        type: 'success',
+      });
       await refreshData();
     } else {
       setFeedback({
@@ -145,18 +162,119 @@ export default function AdminBilletteriePage() {
     }
   }
 
+  const draftPreviewEvent: EventWithAvailability | null = title.trim()
+    ? {
+        id: -1,
+        user_id: process.env.NEXT_PUBLIC_PORTFOLIO_USER_ID || '',
+        slug: 'apercu-brouillon',
+        title: title.trim(),
+        description: description.trim() || null,
+        event_date: eventDate ? new Date(eventDate).toISOString() : new Date().toISOString(),
+        venue: venue.trim() || 'Lieu à définir',
+        price_cents: Math.max(100, Math.round((Number(priceEuros) || 12) * 100)),
+        capacity: Math.max(1, Math.floor(Number(capacity) || 100)),
+        is_active: isActiveOnCreate,
+        created_at: new Date().toISOString(),
+        paid_count: 0,
+        pending_count: 0,
+        available_seats: Math.max(1, Math.floor(Number(capacity) || 100)),
+      }
+    : null;
+
+  const previewEvents: EventWithAvailability[] = draftPreviewEvent
+    ? [draftPreviewEvent, ...events]
+    : events;
+
   return (
     <div className="relative z-10 space-y-8">
-      <header>
-        <h1 className="font-display font-bold text-3xl uppercase tracking-wider text-white">
-          Billetterie
-        </h1>
-        <p className="font-body text-sm text-z-muted mt-1">
-          Tant qu&apos;aucun événement actif n&apos;existe, la billetterie reste invisible sur le site public.
-        </p>
+      <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="font-display font-bold text-3xl uppercase tracking-wider text-white">
+            Billetterie
+          </h1>
+          <p className="font-body text-sm text-z-muted mt-1">
+            Préparez vos événements en brouillon et prévisualisez la boutique avant de les activer pour le public.
+          </p>
+        </div>
+
+        <div className="flex bg-z-card p-1 rounded-xl border border-z-border w-fit shrink-0">
+          <button
+            type="button"
+            onClick={() => setViewMode('manage')}
+            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider transition-all cursor-pointer ${
+              viewMode === 'manage'
+                ? 'bg-z-blue text-white shadow-lg shadow-z-blue/25'
+                : 'text-z-muted hover:text-white'
+            }`}
+          >
+            <PenTool size={14} /> Gestion
+          </button>
+          <button
+            type="button"
+            onClick={() => setViewMode('preview')}
+            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider transition-all cursor-pointer ${
+              viewMode === 'preview'
+                ? 'bg-z-blue text-white shadow-lg shadow-z-blue/25'
+                : 'text-z-muted hover:text-white'
+            }`}
+          >
+            <Eye size={14} /> Prévisualiser boutique
+          </button>
+        </div>
       </header>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      {viewMode === 'preview' ? (
+        <section className="space-y-4">
+          <div className="flex items-center justify-between gap-3 bg-z-card border border-z-border rounded-xl p-3">
+            <span className="text-xs font-body text-z-muted">
+              {previewEvents.length > 0
+                ? `${previewEvents.length} événement(s) affiché(s) en aperçu (brouillons inclus)`
+                : 'Aucun événement à prévisualiser — créez un brouillon dans Gestion.'}
+            </span>
+            <div className="flex bg-z-bg p-1 rounded-lg border border-z-border">
+              <button
+                type="button"
+                onClick={() => setPreviewDevice('desktop')}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-[10px] font-bold uppercase tracking-wider cursor-pointer ${
+                  previewDevice === 'desktop' ? 'bg-white/10 text-white' : 'text-z-muted hover:text-white'
+                }`}
+              >
+                <Monitor size={13} /> Bureau
+              </button>
+              <button
+                type="button"
+                onClick={() => setPreviewDevice('mobile')}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-[10px] font-bold uppercase tracking-wider cursor-pointer ${
+                  previewDevice === 'mobile' ? 'bg-white/10 text-white' : 'text-z-muted hover:text-white'
+                }`}
+              >
+                <Smartphone size={13} /> Mobile
+              </button>
+            </div>
+          </div>
+
+          <div className="flex justify-center bg-[#06070b] border border-z-border rounded-2xl p-2 sm:p-4 overflow-hidden">
+            {previewEvents.length > 0 ? (
+              <div
+                className={`transition-all duration-300 overflow-y-auto custom-scrollbar ${
+                  previewDevice === 'mobile'
+                    ? 'w-93.75 max-h-[75vh] rounded-[2rem] border-8 border-z-card shadow-2xl'
+                    : 'w-full max-h-[75vh] rounded-xl'
+                }`}
+              >
+                <Suspense fallback={null}>
+                  <BilletterieClient events={previewEvents} previewMode />
+                </Suspense>
+              </div>
+            ) : (
+              <div className="py-16 text-center text-xs text-z-muted">
+                Saisissez un événement dans l’onglet Gestion pour voir l’aperçu en direct.
+              </div>
+            )}
+          </div>
+        </section>
+      ) : (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* Formulaire de création */}
         <section className="lg:col-span-5 bg-z-card border border-z-border rounded-xl p-6 shadow-2xl space-y-5">
           <h2 className="font-sub text-xs uppercase tracking-[0.2em] text-z-blue flex items-center gap-2">
@@ -249,6 +367,24 @@ export default function AdminBilletteriePage() {
                 placeholder="Présentation de la projection, programme, accès..."
                 className="w-full bg-z-bg border border-z-border rounded-lg p-3 text-sm text-white focus:border-z-blue focus:outline-none resize-none"
               />
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-[10px] uppercase font-bold tracking-widest text-z-muted ml-1 block">
+                Visibilité à la création
+              </label>
+              <button
+                type="button"
+                onClick={() => setIsActiveOnCreate((prev) => !prev)}
+                className={`flex items-center gap-3 w-fit px-4 py-2 rounded-lg font-bold text-xs uppercase tracking-widest transition-colors cursor-pointer ${
+                  isActiveOnCreate
+                    ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
+                    : 'bg-z-bg border border-z-border text-z-muted'
+                }`}
+              >
+                {isActiveOnCreate ? <ToggleRight size={18} /> : <ToggleLeft size={18} />}
+                {isActiveOnCreate ? 'Public (Actif dès la création)' : 'Brouillon (Masqué du public)'}
+              </button>
             </div>
 
             {feedback && <Alert type={feedback.type}>{feedback.text}</Alert>}
@@ -400,6 +536,7 @@ export default function AdminBilletteriePage() {
           )}
         </div>
       </div>
+      )}
     </div>
   );
 }

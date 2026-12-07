@@ -210,6 +210,7 @@ export async function createTicketingEvent(
     venue: string;
     priceEuros: number;
     capacity: number;
+    isActive?: boolean;
   },
   accessToken?: string | null
 ): Promise<{ success: boolean; error?: string }> {
@@ -252,7 +253,7 @@ export async function createTicketingEvent(
       venue,
       price_cents: priceCents,
       capacity,
-      is_active: true,
+      is_active: Boolean(input.isActive),
     },
   ]);
 

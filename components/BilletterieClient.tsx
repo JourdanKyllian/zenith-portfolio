@@ -21,6 +21,7 @@ import {
 
 interface BilletterieClientProps {
   events: EventWithAvailability[];
+  previewMode?: boolean;
 }
 
 const MAX_TICKETS_PER_ORDER = 5;
@@ -48,10 +49,13 @@ async function solveProofOfWork(
  * Interface publique de réservation de billets (Stripe Checkout) avec protection anti-bot
  * Proof-of-Work, limite à 5 billets par personne et acceptation des CGV.
  */
-export default function BilletterieClient({ events }: BilletterieClientProps) {
+export default function BilletterieClient({
+  events,
+  previewMode = false,
+}: BilletterieClientProps) {
   const searchParams = useSearchParams();
-  const statusParam = searchParams.get('status');
-  const codeParam = searchParams.get('code');
+  const statusParam = previewMode ? null : searchParams.get('status');
+  const codeParam = previewMode ? null : searchParams.get('code');
 
   const [selectedEventId, setSelectedEventId] = useState<number>(events[0]?.id ?? 0);
   const [quantity, setQuantity] = useState(1);
@@ -64,6 +68,7 @@ export default function BilletterieClient({ events }: BilletterieClientProps) {
   const challengeRef = useRef<TicketingChallenge | null>(null);
 
   useEffect(() => {
+    if (previewMode) return;
     let active = true;
     getTicketingChallenge().then((challenge) => {
       if (active) challengeRef.current = challenge;
@@ -71,7 +76,7 @@ export default function BilletterieClient({ events }: BilletterieClientProps) {
     return () => {
       active = false;
     };
-  }, []);
+  }, [previewMode]);
 
   const activeEvent =
     events.find((e) => e.id === selectedEventId) ?? events[0];
@@ -86,6 +91,10 @@ export default function BilletterieClient({ events }: BilletterieClientProps) {
 
   async function handleCheckout(e: React.FormEvent) {
     e.preventDefault();
+    if (previewMode) {
+      setErrorMessage('Mode aperçu administrateur : le paiement est désactivé ici.');
+      return;
+    }
     if (!activeEvent || safeQty <= 0 || isSubmitting) return;
     if (!acceptedCgv) {
       setErrorMessage('Veuillez accepter les CGV et mentions légales pour continuer.');
@@ -162,6 +171,14 @@ export default function BilletterieClient({ events }: BilletterieClientProps) {
             Billetterie <span className="text-glow">Zenith</span>
           </h1>
         </div>
+
+        {previewMode && (
+          <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs font-body flex items-center justify-between gap-3">
+            <span>
+              <strong>Aperçu boutique (Admin)</strong> — Vous visualisez le rendu client exact, y compris vos événements en brouillon.
+            </span>
+          </div>
+        )}
 
         {statusParam === 'success' && (
           <div className="p-6 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex items-start gap-4">
@@ -377,10 +394,15 @@ export default function BilletterieClient({ events }: BilletterieClientProps) {
 
                 <button
                   type="submit"
-                  disabled={isSubmitting}
-                  className="btn-blue w-full py-4 rounded-xl flex items-center justify-center gap-2 text-xs font-bold uppercase tracking-[0.2em] cursor-pointer disabled:opacity-60"
+                  disabled={isSubmitting || previewMode}
+                  className="btn-blue w-full py-4 rounded-xl flex items-center justify-center gap-2 text-xs font-bold uppercase tracking-[0.2em] cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
                 >
-                  {isSubmitting ? (
+                  {previewMode ? (
+                    <>
+                      <Ticket size={15} />
+                      Payer {totalEuros} € (Aperçu)
+                    </>
+                  ) : isSubmitting ? (
                     <>
                       <Loader2 size={15} className="animate-spin" />
                       Redirection vers Stripe...
