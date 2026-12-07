@@ -50,6 +50,16 @@
     min-height: 100vh;
     overflow-x: hidden;
   }
+
+  ::selection {
+    background-color: rgba(0, 123, 255, 0.38);
+    color: #ffffff;
+  }
+
+  ::-moz-selection {
+    background-color: rgba(0, 123, 255, 0.38);
+    color: #ffffff;
+  }
   
   body::before {
     content: '';
