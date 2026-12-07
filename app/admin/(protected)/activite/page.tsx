@@ -867,15 +867,15 @@ export default function AdminActivitePage() {
         ) : (
           <div>
             <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
+              <table className="w-full text-left border-collapse table-fixed min-w-[760px]">
               <thead>
                 <tr className="border-b border-z-border text-[10px] font-sub uppercase tracking-widest text-z-muted">
-                  <th className="py-3 pr-4">Client &amp; Prestation</th>
-                  <th className="py-3 pr-4">Statut</th>
-                  <th className="py-3 pr-4">Budget</th>
-                  <th className="py-3 pr-4">Réf. Tiime</th>
-                  <th className="py-3 pr-4">Date</th>
-                  <th className="py-3 text-right">Actions</th>
+                  <th className="py-3 pr-4 w-[36%]">Client &amp; Prestation</th>
+                  <th className="py-3 pr-4 w-[18%]">Statut</th>
+                  <th className="py-3 pr-4 w-[14%]">Budget</th>
+                  <th className="py-3 pr-4 w-[13%]">Réf. Tiime</th>
+                  <th className="py-3 pr-4 w-[10%]">Date</th>
+                  <th className="py-3 w-[9%] text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/5 text-xs">

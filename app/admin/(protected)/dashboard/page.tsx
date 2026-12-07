@@ -415,13 +415,13 @@ export default function DashboardPage() {
 
       <section className="bg-z-card border border-z-border rounded-xl overflow-hidden relative z-10 shadow-2xl">
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
+          <table className="w-full text-left border-collapse table-fixed min-w-[680px]">
             <thead>
               <tr className="bg-white/5 border-b border-z-border font-sub text-[10px] uppercase tracking-widest text-z-muted">
-                <th className="p-4 font-bold">Projet</th>
-                <th className="p-4 font-bold">Catégorie</th>
-                <th className="p-4 font-bold">Statut</th>
-                <th className="p-4 font-bold text-right">Actions</th>
+                <th className="p-4 font-bold w-[48%]">Projet</th>
+                <th className="p-4 font-bold w-[24%]">Catégorie</th>
+                <th className="p-4 font-bold w-[15%]">Statut</th>
+                <th className="p-4 font-bold w-[13%] text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-z-border">
@@ -449,11 +449,18 @@ export default function DashboardPage() {
                   return (
                     <tr key={projet.id} className="hover:bg-white/2 transition-colors">
                       <td className="p-4">
-                        <div className="font-display font-bold text-sm tracking-wide text-white">{projet.titre}</div>
-                        <div className="font-body text-xs text-z-muted mt-0.5 truncate max-w-62.5">{projet.slug}</div>
+                        <div className="font-display font-bold text-sm tracking-wide text-white truncate" title={projet.titre}>
+                          {projet.titre}
+                        </div>
+                        <div className="font-body text-xs text-z-muted mt-0.5 truncate" title={projet.slug}>
+                          {projet.slug}
+                        </div>
                       </td>
                       <td className="p-4">
-                        <span className="px-2 py-1 bg-z-bg border border-z-border rounded text-[10px] font-sub font-bold uppercase tracking-widest text-z-muted">
+                        <span
+                          title={projet.categorie?.name || 'Général'}
+                          className="inline-block max-w-full truncate px-2 py-1 bg-z-bg border border-z-border rounded text-[10px] font-sub font-bold uppercase tracking-widest text-z-muted align-middle"
+                        >
                           {projet.categorie?.name || 'Général'}
                         </span>
                       </td>
