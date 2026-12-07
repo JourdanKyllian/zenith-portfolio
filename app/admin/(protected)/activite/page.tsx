@@ -14,6 +14,10 @@ import {
   Clock,
   CheckCircle2,
   Ban,
+  Calendar as CalendarIcon,
+  List,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import Alert from '@/components/ui/Alert';
@@ -74,6 +78,11 @@ export default function AdminActivitePage() {
   const [isLoading, setIsLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState<'all' | MissionStatus>('all');
   const [searchQuery, setSearchQuery] = useState('');
+  const [viewMode, setViewMode] = useState<'list' | 'calendar'>('list');
+  const [calendarCursor, setCalendarCursor] = useState(() => {
+    const now = new Date();
+    return { year: now.getFullYear(), month: now.getMonth() };
+  });
   const [feedback, setFeedback] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
 
   const [showForm, setShowForm] = useState(false);
@@ -595,10 +604,30 @@ export default function AdminActivitePage() {
         </form>
       )}
 
-      {/* Liste & filtres */}
+      {/* Liste / Calendrier & filtres */}
       <section className="bg-z-card border border-z-border rounded-xl p-6 space-y-5 shadow-xl">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex bg-z-bg p-1 rounded-lg border border-z-border mr-2">
+              <button
+                type="button"
+                onClick={() => setViewMode('list')}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-[10px] font-sub font-bold uppercase tracking-wider cursor-pointer transition-colors ${
+                  viewMode === 'list' ? 'bg-z-blue text-white' : 'text-z-muted hover:text-white'
+                }`}
+              >
+                <List size={13} /> Liste
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('calendar')}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-[10px] font-sub font-bold uppercase tracking-wider cursor-pointer transition-colors ${
+                  viewMode === 'calendar' ? 'bg-z-blue text-white' : 'text-z-muted hover:text-white'
+                }`}
+              >
+                <CalendarIcon size={13} /> Calendrier
+              </button>
+            </div>
             {(
               [
                 ['all', 'Toutes'],
@@ -642,6 +671,172 @@ export default function AdminActivitePage() {
           <p className="text-xs text-z-muted py-10 text-center animate-pulse">
             Chargement des prestations...
           </p>
+        ) : viewMode === 'calendar' ? (
+          <div className="space-y-6">
+            <div className="flex items-center justify-between">
+              <h3 className="font-display font-bold text-xl uppercase tracking-wide text-white">
+                {new Intl.DateTimeFormat('fr-FR', {
+                  month: 'long',
+                  year: 'numeric',
+                }).format(new Date(calendarCursor.year, calendarCursor.month, 1))}
+              </h3>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setCalendarCursor((prev) =>
+                      prev.month === 0
+                        ? { year: prev.year - 1, month: 11 }
+                        : { year: prev.year, month: prev.month - 1 }
+                    )
+                  }
+                  aria-label="Mois précédent"
+                  className="p-2 rounded-lg border border-z-border bg-z-bg text-z-muted hover:text-white hover:border-z-blue/40 cursor-pointer"
+                >
+                  <ChevronLeft size={15} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const now = new Date();
+                    setCalendarCursor({ year: now.getFullYear(), month: now.getMonth() });
+                  }}
+                  className="px-3 py-1.5 rounded-lg border border-z-border bg-z-bg text-[10px] font-sub font-bold uppercase tracking-wider text-z-muted hover:text-white cursor-pointer"
+                >
+                  Aujourd&apos;hui
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setCalendarCursor((prev) =>
+                      prev.month === 11
+                        ? { year: prev.year + 1, month: 0 }
+                        : { year: prev.year, month: prev.month + 1 }
+                    )
+                  }
+                  aria-label="Mois suivant"
+                  className="p-2 rounded-lg border border-z-border bg-z-bg text-z-muted hover:text-white hover:border-z-blue/40 cursor-pointer"
+                >
+                  <ChevronRight size={15} />
+                </button>
+              </div>
+            </div>
+
+            {(() => {
+              const firstDayOfMonth = new Date(calendarCursor.year, calendarCursor.month, 1);
+              const startOffset = (firstDayOfMonth.getDay() + 6) % 7; // Lundi = 0
+              const daysInMonth = new Date(
+                calendarCursor.year,
+                calendarCursor.month + 1,
+                0
+              ).getDate();
+              const totalCells = Math.ceil((startOffset + daysInMonth) / 7) * 7;
+              const todayKey = new Date().toISOString().slice(0, 10);
+
+              const cells = Array.from({ length: totalCells }, (_, i) => {
+                const dayNumber = i - startOffset + 1;
+                if (dayNumber < 1 || dayNumber > daysInMonth) return null;
+                const dateKey = `${calendarCursor.year}-${String(calendarCursor.month + 1).padStart(2, '0')}-${String(dayNumber).padStart(2, '0')}`;
+                const dayMissions = filteredMissions.filter(
+                  (m) => m.planned_date === dateKey
+                );
+                return { dayNumber, dateKey, dayMissions };
+              });
+
+              return (
+                <div className="grid grid-cols-7 gap-1.5 sm:gap-2">
+                  {['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'].map((d) => (
+                    <div
+                      key={d}
+                      className="text-center font-sub text-[10px] font-bold uppercase tracking-widest text-z-muted py-1.5"
+                    >
+                      {d}
+                    </div>
+                  ))}
+                  {cells.map((cell, idx) =>
+                    !cell ? (
+                      <div
+                        key={`empty-${idx}`}
+                        className="min-h-20 sm:min-h-24 rounded-lg bg-z-bg/30 border border-white/[0.03]"
+                      />
+                    ) : (
+                      <div
+                        key={cell.dateKey}
+                        className={`min-h-20 sm:min-h-24 rounded-lg p-1.5 sm:p-2 border flex flex-col gap-1 ${
+                          cell.dateKey === todayKey
+                            ? 'bg-z-blue/10 border-z-blue/40'
+                            : 'bg-z-bg/70 border-z-border/70'
+                        }`}
+                      >
+                        <span
+                          className={`text-[10px] font-sub font-bold tabular-nums ${
+                            cell.dateKey === todayKey ? 'text-z-blue' : 'text-z-muted'
+                          }`}
+                        >
+                          {cell.dayNumber}
+                        </span>
+                        <div className="space-y-1 overflow-y-auto max-h-20">
+                          {cell.dayMissions.map((m) => (
+                            <button
+                              key={m.id}
+                              type="button"
+                              onClick={() => openEditForm(m)}
+                              title={`${m.client_name} — ${m.title} (${formatEuros(m.budget_cents)})`}
+                              className={`w-full text-left px-1.5 py-1 rounded border text-[10px] truncate cursor-pointer transition-opacity hover:opacity-85 ${STATUS_META[m.status].badgeClass}`}
+                            >
+                              {m.client_name} · {Math.round(m.budget_cents / 100)}€
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )
+                  )}
+                </div>
+              );
+            })()}
+
+            <div className="pt-4 border-t border-z-border space-y-2">
+              <p className="font-sub text-[10px] font-bold uppercase tracking-[0.2em] text-z-muted">
+                Prochaines échéances à suivre (non facturées)
+              </p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                {filteredMissions
+                  .filter(
+                    (m) =>
+                      m.planned_date &&
+                      m.status !== 'facturee' &&
+                      m.status !== 'annulee'
+                  )
+                  .sort((a, b) =>
+                    (a.planned_date ?? '').localeCompare(b.planned_date ?? '')
+                  )
+                  .slice(0, 6)
+                  .map((m) => (
+                    <button
+                      key={m.id}
+                      type="button"
+                      onClick={() => openEditForm(m)}
+                      className="text-left p-3 rounded-lg bg-z-bg border border-z-border hover:border-z-blue/40 transition-colors cursor-pointer flex items-center justify-between gap-2"
+                    >
+                      <div className="min-w-0">
+                        <p className="text-xs font-bold text-white truncate">
+                          {m.client_name}
+                        </p>
+                        <p className="text-[11px] text-z-muted truncate">
+                          {m.planned_date
+                            ? new Date(m.planned_date).toLocaleDateString('fr-FR')
+                            : ''}{' '}
+                          · {m.tiime_ref || m.title}
+                        </p>
+                      </div>
+                      <span className="font-sub text-xs font-bold text-z-blue tabular-nums shrink-0">
+                        {formatEuros(m.budget_cents)}
+                      </span>
+                    </button>
+                  ))}
+              </div>
+            </div>
+          </div>
         ) : filteredMissions.length === 0 ? (
           <p className="text-xs text-z-muted py-10 text-center">
             Aucune prestation enregistrée pour ce filtre.
