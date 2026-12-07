@@ -865,11 +865,8 @@ export default function AdminActivitePage() {
             Aucune prestation enregistrée pour ce filtre.
           </p>
         ) : (
-          <div>
-            <div
-              className="overflow-x-auto"
-              style={{ minHeight: `${pageSize * 60 + 40}px` }}
-            >
+          <div className="flex flex-col justify-between md:min-h-[26rem]">
+            <div className="overflow-x-auto flex-1">
               <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-z-border text-[10px] font-sub uppercase tracking-widest text-z-muted">
