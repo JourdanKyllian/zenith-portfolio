@@ -331,6 +331,129 @@ export default function AdminActivitePage() {
     URL.revokeObjectURL(url);
   }
 
+  function exportKpiPdf(scope: 'potential' | 'active' | 'collected' | 'canceled') {
+    const config: Record<
+      typeof scope,
+      { title: string; totalCents: number; rows: ClientMission[] }
+    > = {
+      potential: {
+        title: 'Budget potentiel (Devis / Prospects)',
+        totalCents: stats.potentialCents,
+        rows: missions.filter((m) => m.status === 'prospect'),
+      },
+      active: {
+        title: 'Prestations en cours (Reste dû)',
+        totalCents: stats.remainingToCollectCents,
+        rows: missions.filter((m) => m.status === 'en_cours'),
+      },
+      collected: {
+        title: 'Encaissé / Facturé',
+        totalCents: stats.collectedCents,
+        rows: missions.filter(
+          (m) => m.status === 'facturee' || (m.status === 'en_cours' && m.deposit_cents > 0)
+        ),
+      },
+      canceled: {
+        title: 'Prestations annulées',
+        totalCents: stats.canceledCents,
+        rows: missions.filter((m) => m.status === 'annulee'),
+      },
+    };
+
+    const { title, totalCents, rows } = config[scope];
+    if (rows.length === 0) {
+      setFeedback({ text: `Aucune ligne à exporter pour « ${title} ».`, type: 'error' });
+      return;
+    }
+
+    const esc = (str: string) =>
+      str
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+
+    const tableRows = rows
+      .map((m) => {
+        const remaining =
+          m.status === 'annulee' || m.status === 'facturee'
+            ? 0
+            : Math.max(0, m.budget_cents - m.deposit_cents);
+        return `
+          <tr>
+            <td><strong>${esc(m.client_name)}</strong></td>
+            <td>${esc(m.title)}<br><small style="color:#64748b">${esc(m.category)}${m.tiime_ref ? ` · Tiime: ${esc(m.tiime_ref)}` : ''}</small></td>
+            <td>${esc(STATUS_META[m.status].label)}</td>
+            <td>${m.planned_date ? esc(m.planned_date) : '—'}</td>
+            <td style="text-align:right">${esc(formatEuros(m.budget_cents))}</td>
+            <td style="text-align:right">${esc(formatEuros(m.deposit_cents))}</td>
+            <td style="text-align:right"><strong>${esc(formatEuros(remaining))}</strong></td>
+            <td><small>${esc(m.cancel_reason || m.notes || '—')}</small></td>
+          </tr>
+        `;
+      })
+      .join('');
+
+    const html = `<!doctype html>
+      <html lang="fr">
+        <head>
+          <meta charset="utf-8" />
+          <title>Zenith Production — ${esc(title)}</title>
+          <style>
+            body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #0f172a; margin: 32px; }
+            .header { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #007bff; padding-bottom: 14px; margin-bottom: 20px; }
+            .brand { font-size: 20px; font-weight: 800; letter-spacing: 0.08em; }
+            .sub { font-size: 11px; color: #64748b; text-transform: uppercase; letter-spacing: 0.14em; }
+            .summary { background: #f1f5f9; border-radius: 8px; padding: 12px 16px; margin-bottom: 18px; display: flex; justify-content: space-between; align-items: center; }
+            table { width: 100%; border-collapse: collapse; font-size: 12px; }
+            th { text-align: left; background: #0f172a; color: #fff; padding: 8px 10px; font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; }
+            td { padding: 8px 10px; border-bottom: 1px solid #e2e8f0; vertical-align: top; }
+            @media print { body { margin: 16px; } }
+          </style>
+        </head>
+        <body>
+          <div class="header">
+            <div>
+              <div class="brand">ZENITH PRODUCTION</div>
+              <div class="sub">${esc(title)}</div>
+            </div>
+            <div style="text-align:right;font-size:11px;color:#475569">
+              Édité le ${new Date().toLocaleDateString('fr-FR')}
+            </div>
+          </div>
+          <div class="summary">
+            <span><strong>${rows.length}</strong> prestation${rows.length > 1 ? 's' : ''}</span>
+            <span>Total : <strong style="font-size:15px">${esc(formatEuros(totalCents))}</strong></span>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Client</th>
+                <th>Prestation</th>
+                <th>Statut</th>
+                <th>Date prévue</th>
+                <th style="text-align:right">Montant</th>
+                <th style="text-align:right">Acompte</th>
+                <th style="text-align:right">Reste dû</th>
+                <th>Infos / Notes</th>
+              </tr>
+            </thead>
+            <tbody>${tableRows}</tbody>
+          </table>
+          <script>window.onload = () => { window.print(); };</script>
+        </body>
+      </html>`;
+
+    const printWin = window.open('', '_blank', 'width=960,height=720');
+    if (!printWin) {
+      setFeedback({ text: 'Autorisez les pop-ups pour générer le PDF imprimable.', type: 'error' });
+      return;
+    }
+    printWin.document.open();
+    printWin.document.write(html);
+    printWin.document.close();
+  }
+
   return (
     <div className="max-w-7xl mx-auto p-2 sm:p-6 space-y-8">
       <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-z-border pb-6">
@@ -394,7 +517,18 @@ export default function AdminActivitePage() {
             <span className="font-sub text-[10px] font-bold uppercase tracking-[0.2em]">
               Budget potentiel
             </span>
-            <Clock size={16} />
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => exportKpiPdf('potential')}
+                title="Télécharger / Imprimer en PDF"
+                aria-label="Télécharger Budget potentiel en PDF"
+                className="p-1.5 rounded-lg bg-z-blue/10 hover:bg-z-blue text-z-blue hover:text-white transition-colors cursor-pointer"
+              >
+                <Download size={13} />
+              </button>
+              <Clock size={16} />
+            </div>
           </div>
           <p className="font-display font-bold text-2xl sm:text-3xl text-white tabular-nums">
             {formatEuros(stats.potentialCents)}
@@ -407,7 +541,18 @@ export default function AdminActivitePage() {
             <span className="font-sub text-[10px] font-bold uppercase tracking-[0.2em]">
               En cours (reste dû)
             </span>
-            <TrendingUp size={16} />
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => exportKpiPdf('active')}
+                title="Télécharger / Imprimer en PDF"
+                aria-label="Télécharger En cours en PDF"
+                className="p-1.5 rounded-lg bg-amber-500/10 hover:bg-amber-400 text-amber-300 hover:text-black transition-colors cursor-pointer"
+              >
+                <Download size={13} />
+              </button>
+              <TrendingUp size={16} />
+            </div>
           </div>
           <p className="font-display font-bold text-2xl sm:text-3xl text-white tabular-nums">
             {formatEuros(stats.activeTotalCents)}
@@ -422,7 +567,18 @@ export default function AdminActivitePage() {
             <span className="font-sub text-[10px] font-bold uppercase tracking-[0.2em]">
               Encaissé / Facturé
             </span>
-            <CheckCircle2 size={16} />
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => exportKpiPdf('collected')}
+                title="Télécharger / Imprimer en PDF"
+                aria-label="Télécharger Encaissé / Facturé en PDF"
+                className="p-1.5 rounded-lg bg-emerald-500/10 hover:bg-emerald-400 text-emerald-400 hover:text-black transition-colors cursor-pointer"
+              >
+                <Download size={13} />
+              </button>
+              <CheckCircle2 size={16} />
+            </div>
           </div>
           <p className="font-display font-bold text-2xl sm:text-3xl text-white tabular-nums">
             {formatEuros(stats.collectedCents)}
@@ -435,7 +591,18 @@ export default function AdminActivitePage() {
             <span className="font-sub text-[10px] font-bold uppercase tracking-[0.2em]">
               Annulations
             </span>
-            <Ban size={16} />
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => exportKpiPdf('canceled')}
+                title="Télécharger / Imprimer en PDF"
+                aria-label="Télécharger Annulations en PDF"
+                className="p-1.5 rounded-lg bg-red-500/10 hover:bg-red-400 text-red-400 hover:text-black transition-colors cursor-pointer"
+              >
+                <Download size={13} />
+              </button>
+              <Ban size={16} />
+            </div>
           </div>
           <p className="font-display font-bold text-2xl sm:text-3xl text-white tabular-nums">
             {formatEuros(stats.canceledCents)}
