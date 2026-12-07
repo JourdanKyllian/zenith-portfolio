@@ -39,7 +39,7 @@ function getYoutubeId(url: string | null | undefined): string | null {
 export default async function Home() {
   const { data: recentProjects } = await supabase
     .from('projet') 
-    .select('*, categorie(*), sousprojet(*)')
+    .select('id, titre, slug, description, miniature_url, created_at, categorie:categorie_id(id, name, slug, color), sousprojet(youtube_url, drive_url, ordre)')
     .eq('en_ligne', true)
     .eq('user_id', process.env.NEXT_PUBLIC_PORTFOLIO_USER_ID)
     .order('created_at', { ascending: false })
@@ -47,7 +47,7 @@ export default async function Home() {
 
   const { count: categoriesCount } = await supabase
     .from('categorie')
-    .select('*', { count: 'exact', head: true })
+    .select('id', { count: 'exact', head: true })
     .eq('user_id', process.env.NEXT_PUBLIC_PORTFOLIO_USER_ID);
 
   const startDate = new Date("2017-09-01");
@@ -103,7 +103,7 @@ export default async function Home() {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-10">
-          {(highlights as Projet[]).map((p) => (
+          {(highlights as unknown as Projet[]).map((p) => (
             <ProjectCard key={p.id} project={p} />
           ))}
         </div>

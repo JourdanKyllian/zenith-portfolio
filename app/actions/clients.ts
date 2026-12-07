@@ -6,7 +6,7 @@ import { verifyAdminAccessToken } from '@/lib/adminAuth';
 
 export interface ClientProfile {
   id: number;
-  user_id: string;
+  user_id?: string;
   name: string;
   company: string | null;
   email: string | null;
@@ -52,6 +52,9 @@ function getAdminDb(accessToken?: string | null) {
   return supabase;
 }
 
+const CLIENT_PUBLIC_COLUMNS =
+  'id, name, company, email, phone, siret, address, tiime_client_ref, photo_url, notes, created_at, updated_at';
+
 export async function getAdminClients(accessToken?: string | null): Promise<{
   clients: ClientProfile[];
   missingTable: boolean;
@@ -66,7 +69,7 @@ export async function getAdminClients(accessToken?: string | null): Promise<{
 
   const { data, error } = await db
     .from('clients')
-    .select('*')
+    .select(CLIENT_PUBLIC_COLUMNS)
     .eq('user_id', userId)
     .order('name', { ascending: true });
 
@@ -118,7 +121,7 @@ export async function upsertAdminClient(
       .update(payload)
       .eq('id', input.id)
       .eq('user_id', userId)
-      .select('*')
+      .select(CLIENT_PUBLIC_COLUMNS)
       .single();
     if (error) return { success: false, error: error.message };
     return { success: true, client: data as ClientProfile };
@@ -127,7 +130,7 @@ export async function upsertAdminClient(
   const { data, error } = await db
     .from('clients')
     .insert([payload])
-    .select('*')
+    .select(CLIENT_PUBLIC_COLUMNS)
     .single();
   if (error) return { success: false, error: error.message };
   return { success: true, client: data as ClientProfile };

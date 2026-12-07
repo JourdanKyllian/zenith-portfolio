@@ -8,7 +8,7 @@ export type MissionStatus = 'prospect' | 'en_cours' | 'facturee' | 'annulee';
 
 export interface ClientMission {
   id: number;
-  user_id: string;
+  user_id?: string;
   client_name: string;
   title: string;
   category: string;
@@ -56,6 +56,9 @@ function getAdminDb(accessToken?: string | null) {
   return supabase;
 }
 
+const MISSION_COLUMNS =
+  'id, client_name, title, category, status, budget_cents, deposit_cents, tiime_ref, planned_date, cancel_reason, notes, created_at, updated_at';
+
 export async function getAdminMissions(accessToken?: string | null): Promise<{
   missions: ClientMission[];
   missingTable: boolean;
@@ -70,7 +73,7 @@ export async function getAdminMissions(accessToken?: string | null): Promise<{
 
   const { data, error } = await db
     .from('client_missions')
-    .select('*')
+    .select(MISSION_COLUMNS)
     .eq('user_id', userId)
     .order('created_at', { ascending: false });
 

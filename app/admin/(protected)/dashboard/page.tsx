@@ -70,7 +70,7 @@ export default function DashboardPage() {
     const loadProjets = async () => {
       const { data, error } = await supabase
         .from('projet')
-        .select('*, categorie(*), sousprojet(id)')
+        .select('id, titre, slug, en_ligne, created_at, categorie:categorie_id(id, name, color), sousprojet(id)')
         .eq('user_id', process.env.NEXT_PUBLIC_PORTFOLIO_USER_ID)
         .order('created_at', { ascending: false });
 

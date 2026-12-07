@@ -43,7 +43,13 @@ interface ProcessedSousProjet extends SousProjet {
  */
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const { data } = await supabase.from('projet').select('*, categorie(*)').eq('slug', slug).eq('user_id', process.env.NEXT_PUBLIC_PORTFOLIO_USER_ID).single();
+  const { data } = await supabase
+    .from('projet')
+    .select('titre, description, categorie:categorie_id(name)')
+    .eq('slug', slug)
+    .eq('en_ligne', true)
+    .eq('user_id', process.env.NEXT_PUBLIC_PORTFOLIO_USER_ID)
+    .single();
   if (!data) {
     return {
       title: 'Projet — ZENITH PRODUCTION',
@@ -103,8 +109,9 @@ export default async function ProjectPage({ params }: { params: Promise<{ slug: 
 
   const { data } = await supabase
     .from('projet')
-    .select('*, categorie(*), sousprojet(*)')
+    .select('id, titre, slug, description, tags, miniature_url, created_at, categorie:categorie_id(id, name, slug, color), sousprojet(id, titre, youtube_url, drive_url, ordre)')
     .eq('slug', slug)
+    .eq('en_ligne', true)
     .eq('user_id', process.env.NEXT_PUBLIC_PORTFOLIO_USER_ID)
     .single();
 

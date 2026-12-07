@@ -15,7 +15,7 @@ export interface TaskHistoryEntry {
 
 export interface AdminTask {
   id: number;
-  user_id: string;
+  user_id?: string;
   title: string;
   description_html: string;
   status: TaskStatus;
@@ -60,6 +60,9 @@ const STATUS_LABELS: Record<TaskStatus, string> = {
   done: 'Fait',
 };
 
+const TASK_COLUMNS =
+  'id, title, description_html, status, assignee, created_by, history, created_at, updated_at';
+
 export async function getAdminTasks(accessToken?: string | null): Promise<{
   tasks: AdminTask[];
   missingTable: boolean;
@@ -74,7 +77,7 @@ export async function getAdminTasks(accessToken?: string | null): Promise<{
 
   const { data, error } = await db
     .from('tasks')
-    .select('*')
+    .select(TASK_COLUMNS)
     .eq('user_id', userId)
     .order('updated_at', { ascending: false });
 

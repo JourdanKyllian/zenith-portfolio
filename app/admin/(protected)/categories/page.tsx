@@ -32,7 +32,7 @@ export default function CategoriesPage() {
     const fetchCategories = async () => {
       const { data, error } = await supabase
         .from('categorie')
-        .select('*, projet(id)')
+        .select('id, name, slug, color, projet(id)')
         .eq('user_id', process.env.NEXT_PUBLIC_PORTFOLIO_USER_ID)
         .order('name', { ascending: true });
 
