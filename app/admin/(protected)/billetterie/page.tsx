@@ -16,6 +16,8 @@ import {
   ToggleLeft,
   ToggleRight,
   ExternalLink,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 import Link from 'next/link';
 import Alert from '@/components/ui/Alert';
@@ -54,6 +56,7 @@ export default function AdminBilletteriePage() {
   const [isCreating, setIsCreating] = useState(false);
   const [togglingEventId, setTogglingEventId] = useState<number | null>(null);
   const [deletingEventId, setDeletingEventId] = useState<number | null>(null);
+  const [eventsPage, setEventsPage] = useState(1);
   const [viewMode, setViewMode] = useState<'manage' | 'preview'>('manage');
   const [previewDevice, setPreviewDevice] = useState<'desktop' | 'mobile'>('desktop');
 
@@ -441,14 +444,49 @@ export default function AdminBilletteriePage() {
             </h2>
 
             {isLoading ? (
-              <p className="text-xs text-z-muted">Chargement...</p>
+              <div className="space-y-4">
+                {Array.from({ length: 3 }).map((_, idx) => (
+                  <div
+                    key={idx}
+                    className="p-4 rounded-xl bg-z-bg border border-z-border flex flex-col sm:flex-row sm:items-center justify-between gap-4 animate-pulse"
+                  >
+                    <div className="space-y-2.5 flex-1">
+                      <div className="flex items-center gap-2">
+                        <div className="w-2 h-2 rounded-full bg-z-blue/30" />
+                        <div className="h-5 w-48 bg-z-blue/15 rounded" />
+                      </div>
+                      <div className="h-3 w-56 bg-white/10 rounded" />
+                      <div className="flex gap-3 pt-1">
+                        <div className="h-3 w-16 bg-emerald-500/15 rounded" />
+                        <div className="h-3 w-16 bg-amber-500/15 rounded" />
+                        <div className="h-3 w-24 bg-z-blue/15 rounded" />
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <div className="h-9 w-24 bg-white/10 rounded-lg" />
+                      <div className="h-9 w-9 bg-red-500/10 rounded-lg" />
+                    </div>
+                  </div>
+                ))}
+              </div>
             ) : events.length === 0 ? (
               <p className="text-xs text-z-muted">
                 Aucun événement enregistré. La billetterie est masquée sur le site public.
               </p>
             ) : (
-              <div className="space-y-4">
-                {events.map((ev) => (
+              (() => {
+                const pageSize = 3;
+                const totalPages = Math.max(1, Math.ceil(events.length / pageSize));
+                const safePage = Math.min(eventsPage, totalPages);
+                const visibleEvents = events.slice(
+                  (safePage - 1) * pageSize,
+                  safePage * pageSize
+                );
+
+                return (
+                  <div className="space-y-4">
+                    <div className="space-y-4">
+                      {visibleEvents.map((ev) => (
                   <div
                     key={ev.id}
                     className="p-4 rounded-xl bg-z-bg border border-z-border flex flex-col sm:flex-row sm:items-center justify-between gap-4"
@@ -522,8 +560,55 @@ export default function AdminBilletteriePage() {
                       </button>
                     </div>
                   </div>
-                ))}
-              </div>
+                      ))}
+                      {events.length > 3 &&
+                        Array.from({
+                          length: Math.max(0, pageSize - visibleEvents.length),
+                        }).map((_, idx) => (
+                          <div
+                            key={`event-spacer-${idx}`}
+                            aria-hidden="true"
+                            className="p-4 rounded-xl border border-transparent select-none pointer-events-none invisible"
+                          >
+                            <div className="space-y-1">
+                              <h3 className="font-display font-bold text-lg">&nbsp;</h3>
+                              <p className="text-xs">&nbsp;</p>
+                              <div className="text-[11px] pt-1">&nbsp;</div>
+                            </div>
+                          </div>
+                        ))}
+                    </div>
+
+                    {events.length > 3 && (
+                      <div className="pt-3 border-t border-z-border flex items-center justify-between gap-4 text-xs text-z-muted">
+                        <span className="tabular-nums">
+                          {events.length} événements · Page {safePage}/{totalPages}
+                        </span>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            disabled={safePage <= 1}
+                            onClick={() => setEventsPage((p) => Math.max(1, p - 1))}
+                            aria-label="Page précédente"
+                            className="w-8 h-8 rounded-lg border border-z-border bg-z-bg flex items-center justify-center hover:text-white hover:border-z-blue/40 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                          >
+                            <ChevronLeft size={14} />
+                          </button>
+                          <button
+                            type="button"
+                            disabled={safePage >= totalPages}
+                            onClick={() => setEventsPage((p) => Math.min(totalPages, p + 1))}
+                            aria-label="Page suivante"
+                            className="w-8 h-8 rounded-lg border border-z-border bg-z-bg flex items-center justify-center hover:text-white hover:border-z-blue/40 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                          >
+                            <ChevronRight size={14} />
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })()
             )}
           </section>
 

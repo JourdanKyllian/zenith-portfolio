@@ -691,9 +691,48 @@ export default function AdminActivitePage() {
         </div>
 
         {isLoading ? (
-          <p className="text-xs text-z-muted py-10 text-center animate-pulse">
-            Chargement des prestations...
-          </p>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse table-fixed min-w-[760px]">
+              <thead>
+                <tr className="border-b border-z-border text-[10px] font-sub uppercase tracking-widest text-z-muted">
+                  <th className="py-3 pr-4 w-[36%]">Client &amp; Prestation</th>
+                  <th className="py-3 pr-4 w-[18%]">Statut</th>
+                  <th className="py-3 pr-4 w-[14%]">Budget</th>
+                  <th className="py-3 pr-4 w-[13%]">Réf. Tiime</th>
+                  <th className="py-3 pr-4 w-[10%]">Date</th>
+                  <th className="py-3 w-[9%] text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-white/5">
+                {Array.from({ length: pageSize }).map((_, idx) => (
+                  <tr key={idx} className="animate-pulse">
+                    <td className="py-3.5 pr-4">
+                      <div className="h-4 w-40 bg-z-blue/15 rounded mb-1.5" />
+                      <div className="h-3 w-52 bg-white/10 rounded" />
+                    </td>
+                    <td className="py-3.5 pr-4">
+                      <div className="h-6 w-28 bg-white/10 rounded-md" />
+                    </td>
+                    <td className="py-3.5 pr-4">
+                      <div className="h-4 w-16 bg-z-blue/15 rounded" />
+                    </td>
+                    <td className="py-3.5 pr-4">
+                      <div className="h-3 w-20 bg-white/10 rounded" />
+                    </td>
+                    <td className="py-3.5 pr-4">
+                      <div className="h-3 w-16 bg-white/10 rounded" />
+                    </td>
+                    <td className="py-3.5 text-right">
+                      <div className="inline-flex gap-1.5">
+                        <div className="h-8 w-8 bg-white/10 rounded-lg" />
+                        <div className="h-8 w-8 bg-red-500/10 rounded-lg" />
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         ) : viewMode === 'calendar' ? (
           <div className="space-y-6">
             <div className="flex items-center justify-between">
