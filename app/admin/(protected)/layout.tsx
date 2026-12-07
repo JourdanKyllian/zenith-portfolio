@@ -3,7 +3,26 @@
 import { useEffect, useState, useRef } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
-import { LogOut, FolderKanban, Tags, Settings, PanelLeftClose, PanelLeftOpen, Ticket, Trophy, Briefcase, Users, ArrowUp, Flame, Droplets, Sprout } from 'lucide-react';
+import {
+  LogOut,
+  FolderKanban,
+  Tags,
+  Settings,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Ticket,
+  Trophy,
+  Briefcase,
+  Users,
+  ArrowUp,
+  Flame,
+  Droplets,
+  Sprout,
+  ChevronDown,
+  ChevronUp,
+  UserCircle,
+  RefreshCw,
+} from 'lucide-react';
 import Link from 'next/link';
 import AdminProfileSelector, {
   type AdminProfile,
@@ -35,16 +54,10 @@ export default function AdminProtectedLayout({
   const [activeProfile, setActiveProfile] = useState<AdminProfile | null>(null);
   const [showProfileSwitcher, setShowProfileSwitcher] = useState(false);
   const [profileReady, setProfileReady] = useState(false);
+  const [openMobileMenu, setOpenMobileMenu] = useState<string | null>(null);
+  const [openDesktopAccount, setOpenDesktopAccount] = useState(false);
+  const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
   const mainRef = useRef<HTMLElement>(null);
-  const activeNavRef = useRef<HTMLAnchorElement>(null);
-
-  useEffect(() => {
-    activeNavRef.current?.scrollIntoView({
-      inline: 'center',
-      block: 'nearest',
-      behavior: 'smooth',
-    });
-  }, [pathname]);
 
   useEffect(() => {
     const verifierHabilitation = async () => {
@@ -92,6 +105,7 @@ export default function AdminProtectedLayout({
   const navGroups = [
     {
       label: 'Portfolio',
+      icon: FolderKanban,
       items: [
         { href: '/admin/dashboard', icon: FolderKanban, label: 'Projets' },
         { href: '/admin/categories', icon: Tags, label: 'Catégories' },
@@ -100,6 +114,7 @@ export default function AdminProtectedLayout({
     },
     {
       label: 'Comptabilité',
+      icon: Briefcase,
       items: [
         { href: '/admin/billetterie', icon: Ticket, label: 'Billetterie' },
         { href: '/admin/activite', icon: Briefcase, label: 'Prestation' },
@@ -108,13 +123,16 @@ export default function AdminProtectedLayout({
     },
     {
       label: 'Jeu',
+      icon: Trophy,
       items: [
         { href: '/admin/zenith-run', icon: Trophy, label: 'Zenith Run' },
       ],
     },
   ];
 
-  const navLinks = navGroups.flatMap((group) => group.items);
+  const toggleGroup = (label: string) => {
+    setCollapsedGroups((prev) => ({ ...prev, [label]: !prev[label] }));
+  };
 
   if (!isAuthorized) {
     return (
@@ -147,92 +165,127 @@ export default function AdminProtectedLayout({
           )}
         </div>
 
-        <nav className="flex-1 space-y-5 w-full overflow-y-auto custom-scrollbar pr-0.5">
-          {navGroups.map((group, groupIdx) => (
-            <div key={group.label} className="space-y-1.5">
-              {!isSidebarCollapsed ? (
-                <p className="px-4 font-sub text-[9px] font-bold uppercase tracking-[0.25em] text-z-muted/60">
-                  {group.label}
-                </p>
-              ) : (
-                groupIdx > 0 && <div className="h-px w-6 mx-auto bg-z-border my-2" />
-              )}
+        <nav className="flex-1 space-y-4 w-full overflow-y-auto custom-scrollbar pr-0.5">
+          {navGroups.map((group, groupIdx) => {
+            const isGroupCollapsed = Boolean(collapsedGroups[group.label]);
+            return (
+              <div key={group.label} className="space-y-1.5">
+                {!isSidebarCollapsed ? (
+                  <button
+                    type="button"
+                    onClick={() => toggleGroup(group.label)}
+                    className="w-full px-3 py-1 flex items-center justify-between font-sub text-[10px] font-bold uppercase tracking-[0.22em] text-z-muted/75 hover:text-white transition-colors cursor-pointer"
+                  >
+                    <span>{group.label}</span>
+                    {isGroupCollapsed ? <ChevronDown size={13} /> : <ChevronUp size={13} />}
+                  </button>
+                ) : (
+                  groupIdx > 0 && <div className="h-px w-6 mx-auto bg-z-border my-2" />
+                )}
 
-              <div className="space-y-1">
-                {group.items.map((link) => {
-                  const isActive = pathname === link.href || pathname?.startsWith(`${link.href}/`);
-                  const Icon = link.icon;
+                {(!isGroupCollapsed || isSidebarCollapsed) && (
+                  <div className="space-y-1">
+                    {group.items.map((link) => {
+                      const isActive = pathname === link.href || pathname?.startsWith(`${link.href}/`);
+                      const Icon = link.icon;
 
-                  return (
-                    <Link
-                      key={link.href}
-                      href={link.href}
-                      title={isSidebarCollapsed ? link.label : undefined}
-                      className={`w-full flex items-center ${isSidebarCollapsed ? 'justify-center p-3' : 'gap-3 px-4 py-2.5'} rounded-lg text-xs font-bold uppercase tracking-widest transition-colors ${
-                        isActive
-                          ? 'bg-z-blue/10 text-z-blue border border-z-blue/20 cursor-default'
-                          : 'text-z-muted hover:text-white hover:bg-white/5 border border-transparent'
-                      }`}
-                    >
-                      <Icon size={isSidebarCollapsed ? 20 : 16} />
-                      {!isSidebarCollapsed && <span>{link.label}</span>}
-                    </Link>
-                  );
-                })}
+                      return (
+                        <Link
+                          key={link.href}
+                          href={link.href}
+                          title={isSidebarCollapsed ? link.label : undefined}
+                          className={`w-full flex items-center ${isSidebarCollapsed ? 'justify-center p-3' : 'gap-3 px-4 py-2.5'} rounded-lg text-xs font-bold uppercase tracking-widest transition-colors ${
+                            isActive
+                              ? 'bg-z-blue/10 text-z-blue border border-z-blue/20 cursor-default'
+                              : 'text-z-muted hover:text-white hover:bg-white/5 border border-transparent'
+                          }`}
+                        >
+                          <Icon size={isSidebarCollapsed ? 20 : 16} />
+                          {!isSidebarCollapsed && <span>{link.label}</span>}
+                        </Link>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
-            </div>
-          ))}
+            );
+          })}
         </nav>
 
-        <div className="mt-auto space-y-2 w-full">
-          {activeProfile && (
-            <button
-              type="button"
-              onClick={() => setShowProfileSwitcher(true)}
-              title={`Profil actif : ${activeProfile.firstName} (${activeProfile.starterLabel}) — Cliquer pour changer`}
-              className={`w-full flex items-center ${isSidebarCollapsed ? 'justify-center p-2' : 'gap-2.5 px-3 py-2'} rounded-xl bg-z-bg/80 border border-z-border hover:border-z-blue/40 transition-colors cursor-pointer`}
-            >
+        <div className="mt-auto space-y-2 w-full relative">
+          {openDesktopAccount && (
+            <div className="absolute bottom-full left-0 right-0 mb-2 rounded-xl bg-[#0D1322] border border-z-border shadow-2xl p-1.5 space-y-1 z-30">
+              <button
+                type="button"
+                onClick={() => {
+                  setOpenDesktopAccount(false);
+                  setShowProfileSwitcher(true);
+                }}
+                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-bold uppercase tracking-wider text-z-text hover:bg-z-blue/15 hover:text-z-blue transition-colors cursor-pointer"
+              >
+                <RefreshCw size={14} />
+                {!isSidebarCollapsed && <span>Changer de profil</span>}
+              </button>
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-bold uppercase tracking-wider text-red-400 hover:bg-red-500/10 transition-colors cursor-pointer"
+              >
+                <LogOut size={14} />
+                {!isSidebarCollapsed && <span>Déconnexion</span>}
+              </button>
+            </div>
+          )}
+
+          <button
+            type="button"
+            onClick={() => setOpenDesktopAccount((prev) => !prev)}
+            title={activeProfile ? `Compte · ${activeProfile.firstName}` : 'Compte'}
+            className={`w-full flex items-center ${isSidebarCollapsed ? 'justify-center p-2.5' : 'justify-between gap-2.5 px-3 py-2.5'} rounded-xl bg-z-bg/80 border border-z-border hover:border-z-blue/40 transition-colors cursor-pointer`}
+          >
+            <div className="flex items-center gap-2.5 min-w-0">
               <div className="w-7 h-7 rounded-full overflow-hidden border border-white/20 bg-z-card shrink-0 flex items-center justify-center">
-                {resolveProfilePhotoUrl(activeProfile.photoUrl) ? (
+                {activeProfile && resolveProfilePhotoUrl(activeProfile.photoUrl) ? (
                   <img
                     src={resolveProfilePhotoUrl(activeProfile.photoUrl)!}
                     alt={activeProfile.firstName}
                     className="w-full h-full object-cover"
                   />
-                ) : activeProfile.id === 'fire' ? (
+                ) : activeProfile?.id === 'fire' ? (
                   <Flame size={14} className="text-orange-400" />
-                ) : activeProfile.id === 'water' ? (
+                ) : activeProfile?.id === 'water' ? (
                   <Droplets size={14} className="text-cyan-400" />
-                ) : (
+                ) : activeProfile?.id === 'grass' ? (
                   <Sprout size={14} className="text-emerald-400" />
+                ) : (
+                  <UserCircle size={16} className="text-z-muted" />
                 )}
               </div>
               {!isSidebarCollapsed && (
-                <div className="min-w-0 text-left flex-1">
-                  <p className="text-xs font-bold text-white truncate">{activeProfile.firstName}</p>
+                <div className="min-w-0 text-left">
+                  <p className="text-xs font-bold text-white truncate">
+                    {activeProfile ? activeProfile.firstName : 'Compte'}
+                  </p>
                   <p className="text-[9px] uppercase tracking-wider text-z-muted truncate">
-                    {activeProfile.starterLabel} · Changer
+                    {activeProfile ? `${activeProfile.starterLabel} · Compte` : 'Profil & Session'}
                   </p>
                 </div>
               )}
-            </button>
-          )}
+            </div>
+            {!isSidebarCollapsed && (
+              <ChevronUp
+                size={14}
+                className={`text-z-muted transition-transform ${openDesktopAccount ? 'rotate-180' : ''}`}
+              />
+            )}
+          </button>
 
           <button 
             onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
             title={isSidebarCollapsed ? "Déplier le menu" : "Réduire le menu"}
-            className={`w-full flex items-center ${isSidebarCollapsed ? 'justify-center p-3' : 'gap-3 px-4 py-3'} text-z-muted hover:text-white hover:bg-white/5 rounded-lg text-xs font-bold uppercase tracking-widest transition-colors cursor-pointer border border-transparent`}
+            className={`w-full flex items-center ${isSidebarCollapsed ? 'justify-center p-3' : 'gap-3 px-4 py-2.5'} text-z-muted hover:text-white hover:bg-white/5 rounded-lg text-xs font-bold uppercase tracking-widest transition-colors cursor-pointer border border-transparent`}
           >
             {isSidebarCollapsed ? <PanelLeftOpen size={20} /> : <><PanelLeftClose size={16} /> <span>Réduire</span></>}
-          </button>
-
-          <button 
-            onClick={handleLogout}
-            title={isSidebarCollapsed ? "Déconnexion" : undefined}
-            className={`w-full flex items-center ${isSidebarCollapsed ? 'justify-center p-3' : 'gap-3 px-4 py-3'} text-red-400 hover:bg-red-400/10 rounded-lg text-xs font-bold uppercase tracking-widest transition-colors cursor-pointer border border-transparent`}
-          >
-            <LogOut size={isSidebarCollapsed ? 20 : 16} />
-            {!isSidebarCollapsed && <span>Déconnexion</span>}
           </button>
         </div>
       </aside>
@@ -290,42 +343,145 @@ export default function AdminProtectedLayout({
         )}
       </main>
 
+      {openMobileMenu && (
+        <div
+          className="md:hidden fixed inset-0 z-40 bg-black/50 backdrop-blur-[2px]"
+          onClick={() => setOpenMobileMenu(null)}
+          aria-hidden="true"
+        />
+      )}
+
+      {openMobileMenu && (
+        <div
+          role="menu"
+          className="md:hidden fixed bottom-[calc(env(safe-area-inset-bottom)+4.6rem)] left-3 right-3 z-50 rounded-2xl bg-[#0D1322]/95 backdrop-blur-xl border border-z-border shadow-[0_20px_60px_rgba(0,0,0,0.85)] p-2 space-y-1"
+        >
+          <p className="px-3 py-1.5 font-sub text-[10px] font-bold uppercase tracking-[0.25em] text-z-blue border-b border-z-border/70">
+            {openMobileMenu}
+          </p>
+
+          {openMobileMenu === 'Compte' ? (
+            <div className="pt-1 space-y-1">
+              {activeProfile && (
+                <div className="px-3 py-2 rounded-xl bg-white/[0.03] flex items-center gap-2.5">
+                  <div className="w-8 h-8 rounded-full overflow-hidden border border-white/20 bg-z-bg shrink-0 flex items-center justify-center">
+                    {resolveProfilePhotoUrl(activeProfile.photoUrl) ? (
+                      <img
+                        src={resolveProfilePhotoUrl(activeProfile.photoUrl)!}
+                        alt={activeProfile.firstName}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : activeProfile.id === 'fire' ? (
+                      <Flame size={15} className="text-orange-400" />
+                    ) : activeProfile.id === 'water' ? (
+                      <Droplets size={15} className="text-cyan-400" />
+                    ) : (
+                      <Sprout size={15} className="text-emerald-400" />
+                    )}
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-xs font-bold text-white truncate">{activeProfile.firstName}</p>
+                    <p className="text-[10px] text-z-muted">{activeProfile.starterLabel} · {activeProfile.elementLabel}</p>
+                  </div>
+                </div>
+              )}
+
+              <button
+                type="button"
+                onClick={() => {
+                  setOpenMobileMenu(null);
+                  setShowProfileSwitcher(true);
+                }}
+                className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider text-z-text hover:bg-z-blue/15 hover:text-z-blue transition-colors cursor-pointer"
+              >
+                <RefreshCw size={16} />
+                <span>Changer de profil</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setOpenMobileMenu(null);
+                  handleLogout();
+                }}
+                className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider text-red-400 hover:bg-red-500/10 transition-colors cursor-pointer"
+              >
+                <LogOut size={16} />
+                <span>Déconnexion</span>
+              </button>
+            </div>
+          ) : (
+            <div className="pt-1 space-y-1">
+              {navGroups
+                .find((g) => g.label === openMobileMenu)
+                ?.items.map((link) => {
+                  const isActive = pathname === link.href || pathname?.startsWith(`${link.href}/`);
+                  const Icon = link.icon;
+                  return (
+                    <Link
+                      key={link.href}
+                      href={link.href}
+                      onClick={() => setOpenMobileMenu(null)}
+                      className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-colors ${
+                        isActive
+                          ? 'bg-z-blue/15 text-z-blue border border-z-blue/25'
+                          : 'text-z-text hover:bg-white/5'
+                      }`}
+                    >
+                      <Icon size={16} />
+                      <span>{link.label}</span>
+                    </Link>
+                  );
+                })}
+            </div>
+          )}
+        </div>
+      )}
+
       <nav
         aria-label="Navigation administration mobile"
         className="md:hidden fixed bottom-0 left-0 right-0 bg-z-card/95 backdrop-blur-xl border-t border-z-border z-50"
       >
-        <div className="flex items-center gap-1 overflow-x-auto no-scrollbar touch-pan-x px-3 pt-2 pb-[calc(env(safe-area-inset-bottom)+0.5rem)]">
-          {navLinks.map((link) => {
-            const isActive = pathname === link.href || pathname?.startsWith(`${link.href}/`);
-            const Icon = link.icon;
+        <div className="flex items-center justify-around overflow-x-auto no-scrollbar touch-pan-x px-2 pt-2 pb-[calc(env(safe-area-inset-bottom)+0.5rem)]">
+          {navGroups.map((group) => {
+            const GroupIcon = group.icon;
+            const hasActiveChild = group.items.some(
+              (item) => pathname === item.href || pathname?.startsWith(`${item.href}/`)
+            );
+            const isOpen = openMobileMenu === group.label;
             return (
-              <Link
-                key={link.href}
-                ref={isActive ? activeNavRef : undefined}
-                href={link.href}
-                className={`shrink-0 min-w-[74px] flex flex-col items-center justify-center gap-1 px-2.5 py-1.5 rounded-xl transition-colors ${
-                  isActive ? 'text-z-blue' : 'text-z-muted hover:text-white'
+              <button
+                key={group.label}
+                type="button"
+                onClick={() => setOpenMobileMenu((prev) => (prev === group.label ? null : group.label))}
+                className={`shrink-0 min-w-[78px] flex flex-col items-center justify-center gap-1 px-2.5 py-1.5 rounded-xl transition-colors cursor-pointer ${
+                  isOpen || hasActiveChild ? 'text-z-blue' : 'text-z-muted hover:text-white'
                 }`}
               >
-                <div className={`relative p-1.5 rounded-xl transition-all ${isActive ? 'bg-z-blue/15' : ''}`}>
-                  <Icon size={20} className={isActive ? 'drop-shadow-[0_0_8px_rgba(0,123,255,0.5)]' : ''} />
+                <div className={`relative p-1.5 rounded-xl transition-all ${isOpen || hasActiveChild ? 'bg-z-blue/15' : ''}`}>
+                  <GroupIcon size={20} />
                 </div>
-                <span className="text-[9px] font-bold uppercase tracking-wider whitespace-nowrap">
-                  {link.label}
+                <span className="text-[9px] font-bold uppercase tracking-wider whitespace-nowrap inline-flex items-center gap-0.5">
+                  {group.label}
+                  <ChevronUp size={10} className={`transition-transform ${isOpen ? 'rotate-180' : ''}`} />
                 </span>
-              </Link>
+              </button>
             );
           })}
+
           <button
             type="button"
-            onClick={handleLogout}
-            className="shrink-0 min-w-[74px] flex flex-col items-center justify-center gap-1 px-2.5 py-1.5 rounded-xl text-z-muted hover:text-red-400 transition-colors cursor-pointer"
+            onClick={() => setOpenMobileMenu((prev) => (prev === 'Compte' ? null : 'Compte'))}
+            className={`shrink-0 min-w-[78px] flex flex-col items-center justify-center gap-1 px-2.5 py-1.5 rounded-xl transition-colors cursor-pointer ${
+              openMobileMenu === 'Compte' ? 'text-z-blue' : 'text-z-muted hover:text-white'
+            }`}
           >
-            <div className="relative p-1.5 rounded-xl transition-all hover:bg-red-400/10">
-              <LogOut size={20} />
+            <div className={`relative p-1.5 rounded-xl transition-all ${openMobileMenu === 'Compte' ? 'bg-z-blue/15' : ''}`}>
+              <UserCircle size={20} />
             </div>
-            <span className="text-[9px] font-bold uppercase tracking-wider whitespace-nowrap">
-              Sortir
+            <span className="text-[9px] font-bold uppercase tracking-wider whitespace-nowrap inline-flex items-center gap-0.5">
+              Compte
+              <ChevronUp size={10} className={`transition-transform ${openMobileMenu === 'Compte' ? 'rotate-180' : ''}`} />
             </span>
           </button>
         </div>
