@@ -23,7 +23,7 @@ export default function StudioLightBackdrop({
     return (
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 overflow-hidden z-[1]"
+        className="pointer-events-none absolute inset-x-0 top-0 h-[780px] overflow-hidden z-[1]"
         style={{
           maskImage: FADE_BOTTOM_MASK,
           WebkitMaskImage: FADE_BOTTOM_MASK,
@@ -104,10 +104,10 @@ export default function StudioLightBackdrop({
       }}
     >
       <div
-        className="absolute inset-0"
+        className="absolute inset-x-0 top-0 h-[780px]"
         style={{
           background:
-            'linear-gradient(120deg, transparent 27%, rgba(64, 142, 240, 0.07) 39%, rgba(190, 222, 255, 0.17) 44.5%, rgba(255, 255, 255, 0.14) 47%, transparent 61%)',
+            'linear-gradient(118deg, transparent 27%, rgba(64, 142, 240, 0.07) 39%, rgba(190, 222, 255, 0.17) 44.5%, rgba(255, 255, 255, 0.14) 47%, transparent 61%)',
         }}
       />
       <div
