@@ -19,6 +19,28 @@ import {
   type EventWithAvailability,
   type TicketingChallenge,
 } from '@/app/actions/ticketing';
+import StudioLightBackdrop from '@/components/StudioLightBackdrop';
+
+function resolvePosterImageUrl(urlOrId: string | null | undefined): string | null {
+  if (!urlOrId) return null;
+  const trimmed = urlOrId.trim();
+  if (!trimmed) return null;
+  if (trimmed.startsWith('http') && !trimmed.includes('drive.google.com')) {
+    return trimmed;
+  }
+  if (!trimmed.includes('/')) {
+    return `https://drive.google.com/thumbnail?id=${trimmed}&sz=w1600`;
+  }
+  const fileDMatch = trimmed.match(/\/d\/([a-zA-Z0-9-_]+)/);
+  if (fileDMatch) {
+    return `https://drive.google.com/thumbnail?id=${fileDMatch[1]}&sz=w1600`;
+  }
+  const idParamMatch = trimmed.match(/id=([a-zA-Z0-9-_]+)/);
+  if (idParamMatch) {
+    return `https://drive.google.com/thumbnail?id=${idParamMatch[1]}&sz=w1600`;
+  }
+  return null;
+}
 
 interface BilletterieClientProps {
   events: EventWithAvailability[];
@@ -158,8 +180,8 @@ export default function BilletterieClient({
   }
 
   return (
-    <main className="min-h-screen bg-z-bg text-z-text pt-32 pb-20 px-6">
-      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-4xl h-96 bg-z-blue/10 blur-[120px] pointer-events-none" />
+    <main className="min-h-screen bg-z-bg text-z-text pt-32 pb-20 px-6 relative overflow-hidden">
+      <StudioLightBackdrop variant="warm" />
 
       <div className="max-w-5xl mx-auto relative z-10 space-y-10">
         <div>
@@ -239,9 +261,20 @@ export default function BilletterieClient({
             {events.map((ev) => {
               const priceLabel = (ev.price_cents / 100).toFixed(2).replace('.', ',');
               const isSoldOut = ev.available_seats <= 0;
+              const posterImg = resolvePosterImageUrl(ev.poster_url);
 
               const cardContent = (
-                <article className="h-full p-7 rounded-2xl bg-z-card border border-z-border hover:border-z-blue/50 transition-all duration-300 flex flex-col justify-between gap-6 shadow-2xl group">
+                <article className="h-full rounded-2xl bg-z-card border border-z-border hover:border-z-blue/50 transition-all duration-300 flex flex-col justify-between shadow-2xl group overflow-hidden">
+                  {posterImg && (
+                    <div className="relative aspect-16/9 w-full overflow-hidden border-b border-z-border/60 bg-z-bg">
+                      <img
+                        src={posterImg}
+                        alt={ev.title}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                      />
+                    </div>
+                  )}
+                  <div className="p-7 flex-1 flex flex-col justify-between gap-6">
                   <div className="space-y-4">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="inline-flex items-center gap-1.5 font-sub text-[10px] font-bold uppercase tracking-[0.2em] text-z-blue bg-z-blue/10 border border-z-blue/20 px-3 py-1 rounded-full">
@@ -309,6 +342,7 @@ export default function BilletterieClient({
                       <ArrowRight size={14} />
                     </span>
                   </div>
+                  </div>
                 </article>
               );
 
@@ -339,7 +373,17 @@ export default function BilletterieClient({
         ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
           {/* Détails de l'événement */}
-          <div className="lg:col-span-7 p-7 sm:p-9 rounded-2xl bg-z-card border border-z-border space-y-6 shadow-2xl">
+          <div className="lg:col-span-7 rounded-2xl bg-z-card border border-z-border shadow-2xl overflow-hidden">
+            {resolvePosterImageUrl(activeEvent.poster_url) && (
+              <div className="relative aspect-16/9 w-full overflow-hidden border-b border-z-border/60 bg-z-bg">
+                <img
+                  src={resolvePosterImageUrl(activeEvent.poster_url) ?? ''}
+                  alt={activeEvent.title}
+                  className="w-full h-full object-cover"
+                />
+              </div>
+            )}
+            <div className="p-7 sm:p-9 space-y-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <span className="inline-flex items-center gap-2 font-sub text-[10px] font-bold uppercase tracking-[0.2em] text-z-blue bg-z-blue/10 border border-z-blue/20 px-3 py-1.5 rounded-full">
                 <Ticket size={13} /> Projection &amp; Rencontre
@@ -406,6 +450,7 @@ export default function BilletterieClient({
                   </p>
                 </div>
               </div>
+            </div>
             </div>
           </div>
 

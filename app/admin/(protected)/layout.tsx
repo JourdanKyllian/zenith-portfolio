@@ -75,17 +75,17 @@ export default function AdminProtectedLayout({
   return (
     <div className="min-h-screen bg-z-bg text-z-text flex flex-col md:flex-row overflow-hidden">
       
-      <aside className={`hidden md:flex h-screen sticky top-0 bg-z-card border-r border-z-border flex-col z-20 shadow-2xl transition-all duration-300 ${
+      <aside className={`hidden md:flex h-screen sticky top-0 bg-[#0d0a07] border-r border-[#D98C30]/15 flex-col z-20 shadow-2xl transition-all duration-300 ${
         isSidebarCollapsed ? 'w-20 p-4 items-center' : 'w-64 p-6'
       }`}>
         <div className={`mb-10 w-full flex ${isSidebarCollapsed ? 'justify-center mt-2' : 'justify-between items-center'}`}>
           {!isSidebarCollapsed ? (
             <div>
-              <Link href="/" className="font-martyric text-3xl text-white hover:text-z-blue transition-colors">ZENITH</Link>
-              <p className="font-sub text-[9px] uppercase tracking-widest text-z-muted mt-1">Administration</p>
+              <Link href="/" className="font-martyric text-3xl text-white hover:text-[#E5A952] transition-colors">ZENITH</Link>
+              <p className="font-sub text-[9px] uppercase tracking-widest text-[#E5A952]/80 mt-1">Administration</p>
             </div>
           ) : (
-            <Link href="/" className="font-martyric text-3xl text-white hover:text-z-blue transition-colors">Z</Link>
+            <Link href="/" className="font-martyric text-3xl text-white hover:text-[#E5A952] transition-colors">Z</Link>
           )}
         </div>
 
@@ -101,7 +101,7 @@ export default function AdminProtectedLayout({
                 title={isSidebarCollapsed ? link.label : undefined}
                 className={`w-full flex items-center ${isSidebarCollapsed ? 'justify-center p-3' : 'gap-3 px-4 py-3'} rounded-lg text-xs font-bold uppercase tracking-widest transition-colors ${
                   isActive 
-                    ? 'bg-z-blue/10 text-z-blue border border-z-blue/20 cursor-default' 
+                    ? 'bg-[#D98C30]/15 text-[#E5A952] border border-[#D98C30]/35 cursor-default shadow-[0_0_18px_rgba(217,140,48,0.12)]' 
                     : 'text-z-muted hover:text-white hover:bg-white/5 border border-transparent'
                 }`}
               >
@@ -132,25 +132,32 @@ export default function AdminProtectedLayout({
         </div>
       </aside>
 
-      <header className="md:hidden flex items-center justify-between px-6 py-4 bg-z-card/90 backdrop-blur-md border-b border-z-border sticky top-0 z-40">
+      <header className="md:hidden flex items-center justify-between px-6 py-4 bg-[#0d0a07]/95 backdrop-blur-md border-b border-[#D98C30]/20 sticky top-0 z-40">
         <Link href="/" className="font-martyric text-2xl text-white">ZENITH</Link>
-        <span className="font-sub text-[9px] uppercase tracking-widest text-z-blue bg-z-blue/10 px-2 py-1 rounded">Admin</span>
+        <span className="font-sub text-[9px] uppercase tracking-widest text-[#E5A952] bg-[#D98C30]/15 border border-[#D98C30]/30 px-2.5 py-1 rounded">Admin</span>
       </header>
 
-      <main className="flex-1 p-4 md:p-6 lg:p-8 pb-28 md:pb-8 relative h-screen overflow-y-auto custom-scrollbar">
-        <div className="absolute top-0 right-0 w-125 h-125 bg-z-blue/5 blur-[120px] pointer-events-none" />
-        {children} 
+      <main className="flex-1 p-4 md:p-6 lg:p-8 pb-28 md:pb-8 relative h-screen overflow-y-auto custom-scrollbar bg-[#090705]">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-0 z-0"
+          style={{
+            background:
+              'linear-gradient(125deg, rgba(217, 140, 48, 0.08) 0%, rgba(168, 92, 22, 0.04) 35%, transparent 65%)',
+          }}
+        />
+        <div className="relative z-10">{children}</div>
       </main>
 
-      <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-z-card/90 backdrop-blur-xl border-t border-z-border z-50">
+      <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-[#0d0a07]/95 backdrop-blur-xl border-t border-[#D98C30]/20 z-50">
         <div className="flex items-center justify-around px-2 pt-2 pb-[calc(env(safe-area-inset-bottom)+0.5rem)]">
           {navLinks.map((link) => {
             const isActive = pathname === link.href || pathname?.startsWith(`${link.href}/`);
             const Icon = link.icon;
             return (
-              <Link key={link.href} href={link.href} className={`flex flex-col items-center justify-center w-full gap-1 p-2 transition-colors ${isActive ? 'text-z-blue' : 'text-z-muted hover:text-white'}`}>
-                <div className={`relative p-1.5 rounded-xl transition-all ${isActive ? 'bg-z-blue/15' : ''}`}>
-                  <Icon size={20} className={isActive ? 'drop-shadow-[0_0_8px_rgba(0,123,255,0.5)]' : ''} />
+              <Link key={link.href} href={link.href} className={`flex flex-col items-center justify-center w-full gap-1 p-2 transition-colors ${isActive ? 'text-[#E5A952]' : 'text-z-muted hover:text-white'}`}>
+                <div className={`relative p-1.5 rounded-xl transition-all ${isActive ? 'bg-[#D98C30]/15' : ''}`}>
+                  <Icon size={20} className={isActive ? 'drop-shadow-[0_0_8px_rgba(217,140,48,0.5)]' : ''} />
                 </div>
                 <span className="text-[9px] font-bold uppercase tracking-widest">{link.label}</span>
               </Link>

@@ -62,6 +62,7 @@ export interface TicketingEvent {
   slug: string;
   title: string;
   description: string | null;
+  poster_url: string | null;
   event_date: string;
   venue: string;
   price_cents: number;
@@ -104,7 +105,7 @@ export async function getPublicActiveEvents(): Promise<EventWithAvailability[]> 
   try {
     const { data: events, error } = await serverDb
       .from('events')
-      .select('id, user_id, slug, title, description, event_date, venue, price_cents, capacity, is_active, created_at')
+      .select('id, user_id, slug, title, description, poster_url, event_date, venue, price_cents, capacity, is_active, created_at')
       .eq('user_id', userId)
       .eq('is_active', true)
       .order('event_date', { ascending: true });
@@ -223,6 +224,7 @@ export async function createTicketingEvent(
   input: {
     title: string;
     description: string;
+    posterUrl?: string;
     eventDate: string;
     venue: string;
     priceEuros: number;
@@ -266,6 +268,7 @@ export async function createTicketingEvent(
       slug,
       title,
       description: input.description.trim() || null,
+      poster_url: input.posterUrl?.trim() || null,
       event_date: new Date(input.eventDate).toISOString(),
       venue,
       price_cents: priceCents,

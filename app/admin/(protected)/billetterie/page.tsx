@@ -45,6 +45,7 @@ export default function AdminBilletteriePage() {
 
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
+  const [posterUrl, setPosterUrl] = useState('');
   const [eventDate, setEventDate] = useState('');
   const [venue, setVenue] = useState('');
   const [priceEuros, setPriceEuros] = useState('12');
@@ -94,6 +95,7 @@ export default function AdminBilletteriePage() {
       {
         title,
         description,
+        posterUrl,
         eventDate,
         venue,
         priceEuros: Number(priceEuros),
@@ -106,6 +108,7 @@ export default function AdminBilletteriePage() {
     if (res.success) {
       setTitle('');
       setDescription('');
+      setPosterUrl('');
       setEventDate('');
       setVenue('');
       setIsActiveOnCreate(false);
@@ -341,6 +344,19 @@ export default function AdminBilletteriePage() {
                   className="w-full bg-z-bg border border-z-border rounded-lg p-3 text-sm text-white focus:border-z-blue focus:outline-none"
                 />
               </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-[10px] uppercase font-bold tracking-widest text-z-muted ml-1">
+                Affiche (lien Google Drive ou URL image)
+              </label>
+              <input
+                type="url"
+                value={posterUrl}
+                onChange={(e) => setPosterUrl(e.target.value)}
+                placeholder="https://drive.google.com/file/d/..."
+                className="w-full bg-z-bg border border-z-border rounded-lg p-3 text-sm text-white placeholder:text-z-muted/40 focus:border-z-blue focus:outline-none"
+              />
             </div>
 
             <div className="space-y-1.5">
