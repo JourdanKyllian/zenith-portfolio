@@ -105,7 +105,7 @@ export async function getPublicActiveEvents(): Promise<EventWithAvailability[]> 
   try {
     const { data: events, error } = await serverDb
       .from('events')
-      .select('id, user_id, slug, title, description, poster_url, event_date, venue, price_cents, capacity, is_active, created_at')
+      .select('*')
       .eq('user_id', userId)
       .eq('is_active', true)
       .order('event_date', { ascending: true });
@@ -268,7 +268,7 @@ export async function createTicketingEvent(
       slug,
       title,
       description: input.description.trim() || null,
-      poster_url: input.posterUrl?.trim() || null,
+      ...(input.posterUrl?.trim() ? { poster_url: input.posterUrl.trim() } : {}),
       event_date: new Date(input.eventDate).toISOString(),
       venue,
       price_cents: priceCents,
