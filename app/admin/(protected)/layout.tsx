@@ -23,6 +23,7 @@ import {
   UserCircle,
   RefreshCw,
   Kanban,
+  History,
 } from 'lucide-react';
 import Link from 'next/link';
 import AdminProfileSelector, {
@@ -123,6 +124,7 @@ export default function AdminProtectedLayout({
         { href: '/admin/activite', icon: Briefcase, label: 'Prestation' },
         { href: '/admin/clients', icon: Users, label: 'Client' },
         { href: '/admin/taches', icon: Kanban, label: 'Tableau Kanban' },
+        { href: '/admin/logs', icon: History, label: 'Logs' },
       ],
     },
     {
