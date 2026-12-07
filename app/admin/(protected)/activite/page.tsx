@@ -865,8 +865,12 @@ export default function AdminActivitePage() {
             Aucune prestation enregistrée pour ce filtre.
           </p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
+          <div>
+            <div
+              className="overflow-x-auto"
+              style={{ minHeight: `${pageSize * 60 + 40}px` }}
+            >
+              <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-z-border text-[10px] font-sub uppercase tracking-widest text-z-muted">
                   <th className="py-3 pr-4">Client &amp; Prestation</th>
@@ -943,6 +947,7 @@ export default function AdminActivitePage() {
                 })}
               </tbody>
             </table>
+            </div>
 
             <div className="pt-4 mt-2 border-t border-z-border flex items-center justify-between gap-4 text-xs text-z-muted">
               <span className="tabular-nums">

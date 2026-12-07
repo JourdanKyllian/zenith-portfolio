@@ -413,8 +413,11 @@ export default function DashboardPage() {
         </div>
       </header>
 
-      <section className="bg-z-card border border-z-border rounded-xl overflow-hidden relative z-10 shadow-2xl">
-        <div className="overflow-x-auto">
+      <section className="bg-z-card border border-z-border rounded-xl overflow-hidden relative z-10 shadow-2xl flex flex-col justify-between">
+        <div
+          className="overflow-x-auto"
+          style={{ minHeight: `${pageSize * 68 + 44}px` }}
+        >
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="bg-white/5 border-b border-z-border font-sub text-[10px] uppercase tracking-widest text-z-muted">
