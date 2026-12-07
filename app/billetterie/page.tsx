@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation';
 import { getPublicActiveEvents } from '@/app/actions/ticketing';
 import BilletterieClient from '@/components/BilletterieClient';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 60;
 
 export const metadata: Metadata = {
   title: 'Billetterie | ZENITH PRODUCTION',

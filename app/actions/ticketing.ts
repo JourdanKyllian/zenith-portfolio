@@ -1,6 +1,7 @@
 'use server';
 
 import crypto from 'node:crypto';
+import { cache } from 'react';
 import { createClient } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
 import { verifyAdminAccessToken } from '@/lib/adminAuth';
@@ -93,63 +94,70 @@ export interface TicketOrder {
   created_at: string;
 }
 
+const loadPublicActiveEventsCached = cache(
+  async (): Promise<EventWithAvailability[]> => {
+    const userId = process.env.NEXT_PUBLIC_PORTFOLIO_USER_ID;
+    const serverDb = getServiceSupabase();
+    if (!serverDb || !userId) return [];
+
+    try {
+      const { data: events, error } = await serverDb
+        .from('events')
+        .select('*')
+        .eq('user_id', userId)
+        .eq('is_active', true)
+        .order('event_date', { ascending: true });
+
+      if (error || !events || events.length === 0) return [];
+
+      const eventList = events as TicketingEvent[];
+      const eventIds = eventList.map((e) => e.id);
+      const nowIso = new Date().toISOString();
+
+      const { data: orders } = await serverDb
+        .from('ticket_orders')
+        .select('event_id, quantity, status, expires_at')
+        .in('event_id', eventIds)
+        .in('status', ['paid', 'pending']);
+
+      const orderRows =
+        (orders as Array<{
+          event_id: number;
+          quantity: number;
+          status: string;
+          expires_at: string;
+        }> | null) || [];
+
+      return eventList.map((ev) => {
+        let paid = 0;
+        let pending = 0;
+        for (const ord of orderRows) {
+          if (ord.event_id !== ev.id) continue;
+          if (ord.status === 'paid') {
+            paid += ord.quantity;
+          } else if (ord.status === 'pending' && ord.expires_at > nowIso) {
+            pending += ord.quantity;
+          }
+        }
+        return {
+          ...ev,
+          paid_count: paid,
+          pending_count: pending,
+          available_seats: Math.max(0, ev.capacity - paid - pending),
+        };
+      });
+    } catch {
+      return [];
+    }
+  }
+);
+
 /**
  * Récupère les événements actifs pour le portfolio courant avec le décompte
  * temps réel des places payées, en cours de réservation (non expirées) et disponibles.
  */
 export async function getPublicActiveEvents(): Promise<EventWithAvailability[]> {
-  const userId = process.env.NEXT_PUBLIC_PORTFOLIO_USER_ID;
-  const serverDb = getServiceSupabase();
-  if (!serverDb || !userId) return [];
-
-  try {
-    const { data: events, error } = await serverDb
-      .from('events')
-      .select('*')
-      .eq('user_id', userId)
-      .eq('is_active', true)
-      .order('event_date', { ascending: true });
-
-    if (error || !events || events.length === 0) return [];
-
-    const eventList = events as TicketingEvent[];
-    const eventIds = eventList.map((e) => e.id);
-    const nowIso = new Date().toISOString();
-
-    const { data: orders } = await serverDb
-      .from('ticket_orders')
-      .select('event_id, quantity, status, expires_at')
-      .in('event_id', eventIds)
-      .in('status', ['paid', 'pending']);
-
-    const orderRows = (orders as Array<{
-      event_id: number;
-      quantity: number;
-      status: string;
-      expires_at: string;
-    }> | null) || [];
-
-    return eventList.map((ev) => {
-      let paid = 0;
-      let pending = 0;
-      for (const ord of orderRows) {
-        if (ord.event_id !== ev.id) continue;
-        if (ord.status === 'paid') {
-          paid += ord.quantity;
-        } else if (ord.status === 'pending' && ord.expires_at > nowIso) {
-          pending += ord.quantity;
-        }
-      }
-      return {
-        ...ev,
-        paid_count: paid,
-        pending_count: pending,
-        available_seats: Math.max(0, ev.capacity - paid - pending),
-      };
-    });
-  } catch {
-    return [];
-  }
+  return loadPublicActiveEventsCached();
 }
 
 /**

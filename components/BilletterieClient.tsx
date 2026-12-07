@@ -92,8 +92,13 @@ export default function BilletterieClient({
 
   const challengeRef = useRef<TicketingChallenge | null>(null);
 
+  const resolvedSlug = previewMode ? previewSlug : initialSelectedSlug;
+  const activeEvent = resolvedSlug
+    ? events.find((e) => e.slug === resolvedSlug) ?? null
+    : null;
+
   useEffect(() => {
-    if (previewMode) return;
+    if (previewMode || !activeEvent) return;
     let active = true;
     getTicketingChallenge().then((challenge) => {
       if (active) challengeRef.current = challenge;
@@ -101,12 +106,7 @@ export default function BilletterieClient({
     return () => {
       active = false;
     };
-  }, [previewMode]);
-
-  const resolvedSlug = previewMode ? previewSlug : initialSelectedSlug;
-  const activeEvent = resolvedSlug
-    ? events.find((e) => e.slug === resolvedSlug) ?? null
-    : null;
+  }, [previewMode, activeEvent]);
 
   const maxQty = activeEvent
     ? Math.min(MAX_TICKETS_PER_ORDER, activeEvent.available_seats)
@@ -185,7 +185,7 @@ export default function BilletterieClient({
 
       <div className="max-w-5xl mx-auto relative z-10 space-y-10">
         <div>
-          {activeEvent ? (
+          {activeEvent && (
             previewMode ? (
               <button
                 type="button"
@@ -205,13 +205,6 @@ export default function BilletterieClient({
                 <ArrowLeft size={14} /> Tous les événements
               </Link>
             )
-          ) : (
-            <Link
-              href="/"
-              className="inline-flex items-center gap-2 text-[11px] font-sub font-bold uppercase tracking-widest text-z-blue hover:text-white transition-colors mb-6"
-            >
-              <ArrowLeft size={14} /> Retour au portfolio
-            </Link>
           )}
           <span className="font-sub text-z-blue text-[10px] font-bold uppercase tracking-[0.4em] block mb-3">
             {activeEvent ? 'Réservation en ligne' : 'Événements Officiels'}
