@@ -33,7 +33,9 @@ const BANNED_SUBSTRINGS = [
   'himmler',
   'goering',
   'petain',
-  'nazi',
+  'neonazi',
+  'nazism',
+  'nazisme',
   'gestapo',
   'waffenss',
   'thirdreich',
@@ -187,6 +189,8 @@ const BANNED_SUBSTRINGS = [
 const BANNED_EXACT_TOKENS = new Set([
   'ss',
   'hh',
+  'nazi',
+  'nazis',
   'kkk',
   'fdp',
   'ntm',
@@ -254,22 +258,37 @@ export function isPseudoOffensive(rawPseudo: string): boolean {
   const withoutAt = rawPseudo.trim().replace(/^@+/, '');
   const leetNormalized = normalizeLeetspeak(withoutAt);
   const compact = leetNormalized.replace(/[._\-\s]+/g, '');
+  const collapsed = compact.replace(/(.)\1+/g, '$1');
 
-  if (BANNED_SUBSTRINGS.some((term) => compact.includes(term.replace(/-/g, '')))) {
+  if (
+    BANNED_SUBSTRINGS.some((term) => {
+      const cleanTerm = term.replace(/-/g, '');
+      return compact.includes(cleanTerm) || collapsed.includes(cleanTerm);
+    })
+  ) {
     return true;
   }
 
   const tokens = leetNormalized.split(/[._\-\s]+/).filter(Boolean);
-  if (tokens.some((token) => BANNED_EXACT_TOKENS.has(token))) {
+  if (
+    tokens.some((token) => {
+      const collapsedToken = token.replace(/(.)\1+/g, '$1');
+      return BANNED_EXACT_TOKENS.has(token) || BANNED_EXACT_TOKENS.has(collapsedToken);
+    })
+  ) {
     return true;
   }
 
-  // Vérifie aussi les tokens sans chiffres collés (ex: fdp93 -> fdp)
-  const alphaTokens = withoutAt
-    .toLowerCase()
+  // Vérifie aussi les tokens sans chiffres collés (ex: fdp93 -> fdp, naaazi99 -> nazi)
+  const alphaTokens = leetNormalized
     .split(/[._\-\s0-9]+/)
     .filter(Boolean);
-  if (alphaTokens.some((token) => BANNED_EXACT_TOKENS.has(token))) {
+  if (
+    alphaTokens.some((token) => {
+      const collapsedToken = token.replace(/(.)\1+/g, '$1');
+      return BANNED_EXACT_TOKENS.has(token) || BANNED_EXACT_TOKENS.has(collapsedToken);
+    })
+  ) {
     return true;
   }
 
