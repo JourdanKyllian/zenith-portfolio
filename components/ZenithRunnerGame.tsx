@@ -172,6 +172,18 @@ export default function ZenithRunnerGame({
   });
   const [pseudoError, setPseudoError] = useState<string | null>(null);
   const [isCheckingPseudo, setIsCheckingPseudo] = useState(false);
+
+  const trimmedHandle = pseudo.trim().replace(/^@+/, '');
+  const liveValidation =
+    trimmedHandle.length > 0 ? validateInstaPseudo(trimmedHandle) : null;
+  const liveError =
+    pseudoError ||
+    (liveValidation &&
+    !liveValidation.valid &&
+    (trimmedHandle.length >= 2 || /[^a-zA-Z0-9._]/.test(trimmedHandle))
+      ? liveValidation.error ?? 'Identifiant invalide.'
+      : null);
+  const isPseudoInvalid = Boolean(liveError) || trimmedHandle.length < 2;
   const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>(initialLeaderboard);
   const [distance, setDistance] = useState(0);
   const [personalBest, setPersonalBest] = useState(0);
@@ -564,10 +576,22 @@ export default function ZenithRunnerGame({
                   >
                     Pseudo Instagram
                   </label>
-                  <div className="flex items-center bg-z-bg border border-z-border rounded-lg px-3 py-2.5 focus-within:border-z-blue transition-colors gap-2">
+                  <div
+                    className={`flex items-center bg-z-bg border rounded-lg px-3 py-2.5 transition-colors gap-2 ${
+                      liveError
+                        ? 'border-red-500/80 focus-within:border-red-500'
+                        : liveValidation?.valid
+                        ? 'border-emerald-500/50 focus-within:border-z-blue'
+                        : 'border-z-border focus-within:border-z-blue'
+                    }`}
+                  >
                     <span
                       aria-hidden="true"
-                      className="inline-flex items-center justify-center w-6 h-6 rounded-md bg-z-blue/20 border border-z-blue/50 text-white text-xs font-bold shrink-0"
+                      className={`inline-flex items-center justify-center w-6 h-6 rounded-md border text-white text-xs font-bold shrink-0 transition-colors ${
+                        liveError
+                          ? 'bg-red-500/20 border-red-500/60 text-red-300'
+                          : 'bg-z-blue/20 border-z-blue/50'
+                      }`}
                     >
                       @
                     </span>
@@ -589,8 +613,8 @@ export default function ZenithRunnerGame({
                       className="w-full bg-transparent text-sm text-white placeholder:text-z-muted/40 focus:outline-none"
                     />
                   </div>
-                  {pseudoError ? (
-                    <p className="text-xs text-red-400 font-body">{pseudoError}</p>
+                  {liveError ? (
+                    <p className="text-xs text-red-400 font-body">{liveError}</p>
                   ) : (
                     <p className="text-[11px] text-z-muted/70 font-body ml-1">
                       Lettres, chiffres, points (.) et underscores (_) uniquement.
@@ -600,8 +624,8 @@ export default function ZenithRunnerGame({
 
                 <button
                   type="submit"
-                  disabled={isCheckingPseudo}
-                  className="btn-blue w-full py-3.5 rounded-xl flex items-center justify-center gap-2 text-xs font-bold uppercase tracking-[0.2em] cursor-pointer disabled:opacity-60"
+                  disabled={isCheckingPseudo || isPseudoInvalid}
+                  className="btn-blue w-full py-3.5 rounded-xl flex items-center justify-center gap-2 text-xs font-bold uppercase tracking-[0.2em] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <Play size={15} fill="currentColor" />{' '}
                   {isCheckingPseudo ? 'Vérification...' : 'Lancer la partie'}

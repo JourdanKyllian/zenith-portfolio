@@ -10,6 +10,8 @@ export interface PseudoValidationResult {
 const BANNED_SUBSTRINGS = [
   // Figures totalitaires / haine / extrémisme / terrorisme
   'hitler',
+  'hitlr',
+  'htlr',
   'adolf',
   'meinkampf',
   'fuhrer',
