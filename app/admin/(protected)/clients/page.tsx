@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useMemo, useCallback } from 'react';
+import { useEffect, useState, useMemo, useRef } from 'react';
 import {
   Users,
   Plus,
@@ -35,7 +35,10 @@ import {
 /**
  * Résout une URL Google Drive (ou un ID de fichier Drive) vers une miniature exploitable.
  */
-function resolveDriveImageUrl(urlOrId: string | null | undefined): string | null {
+function resolveDriveImageUrl(
+  urlOrId: string | null | undefined,
+  size: 'w500' | 'w800' = 'w500'
+): string | null {
   if (!urlOrId) return null;
   const trimmed = urlOrId.trim();
   if (!trimmed) return null;
@@ -43,15 +46,15 @@ function resolveDriveImageUrl(urlOrId: string | null | undefined): string | null
     return trimmed;
   }
   if (!trimmed.includes('/')) {
-    return `https://drive.google.com/thumbnail?id=${trimmed}&sz=w1200`;
+    return `https://drive.google.com/thumbnail?id=${trimmed}&sz=${size}`;
   }
   const fileDMatch = trimmed.match(/\/d\/([a-zA-Z0-9-_]+)/);
   if (fileDMatch) {
-    return `https://drive.google.com/thumbnail?id=${fileDMatch[1]}&sz=w1200`;
+    return `https://drive.google.com/thumbnail?id=${fileDMatch[1]}&sz=${size}`;
   }
   const idParamMatch = trimmed.match(/id=([a-zA-Z0-9-_]+)/);
   if (idParamMatch) {
-    return `https://drive.google.com/thumbnail?id=${idParamMatch[1]}&sz=w1200`;
+    return `https://drive.google.com/thumbnail?id=${idParamMatch[1]}&sz=${size}`;
   }
   return null;
 }
@@ -113,6 +116,7 @@ export default function AdminClientsPage() {
   const [isSaving, setIsSaving] = useState(false);
 
   const [deleteTarget, setDeleteTarget] = useState<ClientProfile | null>(null);
+  const accessTokenRef = useRef<string | null>(null);
 
   useEffect(() => {
     const computeSizes = () => {
@@ -130,18 +134,11 @@ export default function AdminClientsPage() {
     return () => window.removeEventListener('resize', computeSizes);
   }, []);
 
-  const refreshClients = useCallback(async () => {
-    const { data: { session } } = await supabase.auth.getSession();
-    const res = await getAdminClients(session?.access_token);
-    setClients(res.clients);
-    setMissingTable(res.missingTable);
-    setIsLoading(false);
-  }, []);
-
   useEffect(() => {
     let active = true;
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (!active) return;
+      accessTokenRef.current = session?.access_token ?? null;
       getAdminClients(session?.access_token).then((res) => {
         if (!active) return;
         setClients(res.clients);
@@ -149,8 +146,12 @@ export default function AdminClientsPage() {
         setIsLoading(false);
       });
     });
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      accessTokenRef.current = session?.access_token ?? null;
+    });
     return () => {
       active = false;
+      subscription.unsubscribe();
     };
   }, []);
 
@@ -206,7 +207,8 @@ export default function AdminClientsPage() {
     setIsSaving(true);
     setFeedback(null);
 
-    const { data: { session } } = await supabase.auth.getSession();
+    const token =
+      accessTokenRef.current ?? (await supabase.auth.getSession()).data.session?.access_token;
     const res = await upsertAdminClient(
       {
         id: editingId,
@@ -220,16 +222,22 @@ export default function AdminClientsPage() {
         photo_url: photoUrl,
         notes,
       },
-      session?.access_token
+      token
     );
 
-    if (res.success) {
+    if (res.success && res.client) {
+      const savedClient = res.client;
+      setClients((prev) => {
+        const next = editingId
+          ? prev.map((item) => (item.id === savedClient.id ? savedClient : item))
+          : [...prev, savedClient];
+        return next.sort((a, b) => a.name.localeCompare(b.name, 'fr'));
+      });
       setShowForm(false);
       setFeedback({
         text: editingId ? 'Carte d’identité client mise à jour.' : 'Client ajouté à la collection.',
         type: 'success',
       });
-      await refreshClients();
     } else {
       setFeedback({ text: res.error || 'Erreur lors de l’enregistrement.', type: 'error' });
     }
@@ -239,14 +247,17 @@ export default function AdminClientsPage() {
   async function handleConfirmDelete() {
     if (!deleteTarget) return;
     const target = deleteTarget;
+    const snapshot = clients;
     setDeleteTarget(null);
+    setClients((prev) => prev.filter((c) => c.id !== target.id));
 
-    const { data: { session } } = await supabase.auth.getSession();
-    const res = await deleteAdminClient(target.id, session?.access_token);
+    const token =
+      accessTokenRef.current ?? (await supabase.auth.getSession()).data.session?.access_token;
+    const res = await deleteAdminClient(target.id, token);
     if (res.success) {
-      setClients((prev) => prev.filter((c) => c.id !== target.id));
       setFeedback({ text: `Fiche de « ${target.name} » supprimée.`, type: 'success' });
     } else {
+      setClients(snapshot);
       setFeedback({ text: res.error || 'Suppression impossible.', type: 'error' });
     }
   }
@@ -261,7 +272,7 @@ export default function AdminClientsPage() {
     }
   }
 
-  const previewPhotoUrl = resolveDriveImageUrl(photoUrl);
+  const previewPhotoUrl = resolveDriveImageUrl(photoUrl, 'w800');
 
   return (
     <div className="max-w-7xl mx-auto p-2 sm:p-4 space-y-5">
@@ -398,14 +409,16 @@ export default function AdminClientsPage() {
                     <button
                       type="button"
                       onClick={() => openEditForm(c)}
-                      className="relative aspect-[3/4] w-full text-left rounded-2xl p-[2px] bg-gradient-to-br from-z-blue/75 via-cyan-400/40 to-amber-400/55 hover:from-z-blue hover:via-cyan-300 hover:to-amber-300 shadow-lg hover:shadow-z-blue/25 transition-all duration-300 hover:-translate-y-1 cursor-pointer focus:outline-none"
+                      className="relative aspect-[3/4] w-full text-left rounded-2xl p-[2px] bg-gradient-to-br from-z-blue/75 via-cyan-400/40 to-amber-400/55 hover:from-z-blue hover:via-cyan-300 hover:to-amber-300 shadow-lg transition-transform duration-150 hover:-translate-y-1 cursor-pointer focus:outline-none will-change-transform"
                     >
                       <div className="relative w-full h-full rounded-[14px] overflow-hidden bg-[#090D16]">
                         {imgSrc ? (
                           <img
                             src={imgSrc}
                             alt={c.name}
-                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                            loading="lazy"
+                            decoding="async"
+                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                           />
                         ) : (
                           <div className="w-full h-full flex flex-col items-center justify-center bg-[radial-gradient(circle_at_50%_35%,rgba(45,127,249,0.22),rgba(9,13,22,0.96))] px-3 text-center">
@@ -738,7 +751,7 @@ export default function AdminClientsPage() {
       {/* MODALE CARTE D'IDENTITÉ — ZENITH PRODUCTION */}
       {showForm && (
         <div
-          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 overflow-y-auto"
+          className="fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-3 sm:p-6 overflow-y-auto"
           role="dialog"
           aria-modal="true"
           aria-label="Carte d'identité client Zenith Production"

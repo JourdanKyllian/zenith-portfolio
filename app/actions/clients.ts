@@ -85,7 +85,7 @@ export async function getAdminClients(accessToken?: string | null): Promise<{
 export async function upsertAdminClient(
   input: UpsertClientInput,
   accessToken?: string | null
-): Promise<{ success: boolean; error?: string }> {
+): Promise<{ success: boolean; client?: ClientProfile; error?: string }> {
   const isAdmin = await verifyAdminAccessToken(accessToken);
   if (!isAdmin) return { success: false, error: 'Accès non autorisé.' };
 
@@ -113,18 +113,24 @@ export async function upsertAdminClient(
   };
 
   if (input.id) {
-    const { error } = await db
+    const { data, error } = await db
       .from('clients')
       .update(payload)
       .eq('id', input.id)
-      .eq('user_id', userId);
+      .eq('user_id', userId)
+      .select('*')
+      .single();
     if (error) return { success: false, error: error.message };
-    return { success: true };
+    return { success: true, client: data as ClientProfile };
   }
 
-  const { error } = await db.from('clients').insert([payload]);
+  const { data, error } = await db
+    .from('clients')
+    .insert([payload])
+    .select('*')
+    .single();
   if (error) return { success: false, error: error.message };
-  return { success: true };
+  return { success: true, client: data as ClientProfile };
 }
 
 export async function deleteAdminClient(
