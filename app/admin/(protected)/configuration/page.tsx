@@ -12,7 +12,7 @@ import {
   RotateCcw,
 } from "lucide-react";
 import PasswordInput from "@/components/ui/PasswordInput";
-import Alert from "@/components/ui/Alert";
+import Toast from "@/components/ui/Toast";
 import { purgeCache } from "@/app/actions/revalidate";
 import DynamicSocialLinks from "@/components/admin/DynamicSocialLinks";
 import SubmitButton, { SubmitStatus } from "@/components/ui/SubmitButton";
@@ -337,7 +337,11 @@ export default function ConfigurationPage() {
                 </div>
               )}
               {globalMessage && (
-                <Alert type={globalMessage.type}>{globalMessage.text}</Alert>
+                <Toast
+                  type={globalMessage.type}
+                  message={globalMessage.text}
+                  onClose={() => setGlobalMessage(null)}
+                />
               )}
               <SubmitButton
                 status={settingsStatus}
@@ -372,7 +376,11 @@ export default function ConfigurationPage() {
                 required
               />
               {passMessage && (
-                <Alert type={passMessage.type}>{passMessage.text}</Alert>
+                <Toast
+                  type={passMessage.type}
+                  message={passMessage.text}
+                  onClose={() => setPassMessage(null)}
+                />
               )}
               <SubmitButton
                 variant="ghost"
@@ -408,7 +416,11 @@ export default function ConfigurationPage() {
               setActiveLinks={setActiveNetworks}
             />
             {socialMessage && (
-              <Alert type={socialMessage.type}>{socialMessage.text}</Alert>
+              <Toast
+                type={socialMessage.type}
+                message={socialMessage.text}
+                onClose={() => setSocialMessage(null)}
+              />
             )}
             <div className="pt-4 border-t border-z-border">
               <SubmitButton
@@ -455,7 +467,11 @@ export default function ConfigurationPage() {
           />
 
           {aiRulesMessage && (
-            <Alert type={aiRulesMessage.type}>{aiRulesMessage.text}</Alert>
+            <Toast
+              type={aiRulesMessage.type}
+              message={aiRulesMessage.text}
+              onClose={() => setAiRulesMessage(null)}
+            />
           )}
 
           <SubmitButton

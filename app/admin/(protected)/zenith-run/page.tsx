@@ -15,7 +15,7 @@ import {
   ExternalLink,
 } from 'lucide-react';
 import Link from 'next/link';
-import Alert from '@/components/ui/Alert';
+import Toast from '@/components/ui/Toast';
 import ConfirmModal from '@/components/ui/ConfirmModal';
 import { purgeCache } from '@/app/actions/revalidate';
 
@@ -338,7 +338,13 @@ export default function AdminZenithRunPage() {
         </Link>
       </header>
 
-      {message && <Alert type={message.type}>{message.text}</Alert>}
+      {message && (
+        <Toast
+          type={message.type}
+          message={message.text}
+          onClose={() => setMessage(null)}
+        />
+      )}
 
       {missingEditionsTable && (
         <div className="p-5 rounded-xl bg-amber-500/10 border border-amber-500/30 space-y-2">

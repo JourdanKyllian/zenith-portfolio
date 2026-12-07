@@ -20,7 +20,7 @@ import {
   ChevronRight,
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
-import Alert from '@/components/ui/Alert';
+import Toast from '@/components/ui/Toast';
 import ConfirmModal from '@/components/ui/ConfirmModal';
 import {
   getAdminMissions,
@@ -368,7 +368,13 @@ export default function AdminActivitePage() {
         </div>
       </header>
 
-      {feedback && <Alert type={feedback.type}>{feedback.text}</Alert>}
+      {feedback && (
+        <Toast
+          type={feedback.type}
+          message={feedback.text}
+          onClose={() => setFeedback(null)}
+        />
+      )}
 
       {missingTable && (
         <div className="p-5 rounded-xl bg-amber-500/10 border border-amber-500/30 space-y-2">

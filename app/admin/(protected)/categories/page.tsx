@@ -5,7 +5,7 @@ import { supabase } from '@/lib/supabase';
 import { Plus } from 'lucide-react';
 import ConfirmModal from '@/components/ui/ConfirmModal';
 import DeleteBlockerModal from '@/components/ui/DeleteBlockerModal';
-import Alert from '@/components/ui/Alert';
+import Toast from '@/components/ui/Toast';
 import { purgeCache } from '@/app/actions/revalidate';
 import CategoryForm from '@/components/admin/CategoryForm';
 import CategoryTable from '@/components/admin/CategoryTable';
@@ -166,7 +166,11 @@ export default function CategoriesPage() {
 
       {globalMessage && (
         <div className="mb-8 animate-in fade-in slide-in-from-top-2 duration-300">
-          <Alert type={globalMessage.type}>{globalMessage.text}</Alert>
+          <Toast
+            type={globalMessage.type}
+            message={globalMessage.text}
+            onClose={() => setGlobalMessage(null)}
+          />
         </div>
       )}
 

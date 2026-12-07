@@ -23,7 +23,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
-import Alert from '@/components/ui/Alert';
+import Toast from '@/components/ui/Toast';
 import ConfirmModal from '@/components/ui/ConfirmModal';
 import {
   getAdminClients,
@@ -60,10 +60,15 @@ function resolveDriveImageUrl(
 }
 
 /**
- * Formate un identifiant client sur 4 chiffres (#0001) façon carte de collection.
+ * Formate un identifiant client (UUID ou numérique) en numéro court (#0FBCFA ou #0001)
+ * pour l'affichage sur les cartes de collection.
  */
-function formatSerial(id: number): string {
-  return `#${String(id).padStart(4, '0')}`;
+function formatSerial(id: string | number): string {
+  const raw = String(id).trim();
+  if (/^\d+$/.test(raw)) {
+    return `#${raw.padStart(4, '0')}`;
+  }
+  return `#${raw.replace(/-/g, '').slice(0, 6).toUpperCase()}`;
 }
 
 /**
@@ -358,7 +363,13 @@ export default function AdminClientsPage() {
         </div>
       </header>
 
-      {feedback && <Alert type={feedback.type}>{feedback.text}</Alert>}
+      {feedback && (
+        <Toast
+          type={feedback.type}
+          message={feedback.text}
+          onClose={() => setFeedback(null)}
+        />
+      )}
 
       {missingTable && (
         <div className="p-5 rounded-xl bg-amber-500/10 border border-amber-500/30 space-y-2">

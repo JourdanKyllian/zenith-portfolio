@@ -20,7 +20,7 @@ import {
   ChevronRight,
 } from 'lucide-react';
 import Link from 'next/link';
-import Alert from '@/components/ui/Alert';
+import Toast from '@/components/ui/Toast';
 import { supabase } from '@/lib/supabase';
 import {
   getAdminEventsWithStats,
@@ -401,7 +401,13 @@ export default function AdminBilletteriePage() {
               </button>
             </div>
 
-            {feedback && <Alert type={feedback.type}>{feedback.text}</Alert>}
+            {feedback && (
+              <Toast
+                type={feedback.type}
+                message={feedback.text}
+                onClose={() => setFeedback(null)}
+              />
+            )}
 
             <button
               type="submit"
@@ -435,7 +441,13 @@ export default function AdminBilletteriePage() {
                 Valider l&apos;entrée
               </button>
             </form>
-            {checkFeedback && <Alert type={checkFeedback.type}>{checkFeedback.text}</Alert>}
+            {checkFeedback && (
+              <Toast
+                type={checkFeedback.type}
+                message={checkFeedback.text}
+                onClose={() => setCheckFeedback(null)}
+              />
+            )}
           </section>
 
           <section className="bg-z-card border border-z-border rounded-xl p-6 shadow-2xl space-y-4">

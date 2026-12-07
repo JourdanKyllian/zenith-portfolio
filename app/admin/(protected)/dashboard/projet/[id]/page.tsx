@@ -6,7 +6,7 @@ import { supabase } from "@/lib/supabase";
 import { ArrowLeft, Eye, PenTool } from "lucide-react";
 import Link from "next/link";
 import { Categorie, Projet, SousProjet } from "@/types";
-import Alert from "@/components/ui/Alert";
+import Toast from "@/components/ui/Toast";
 import { purgeCache } from "@/app/actions/revalidate";
 import ProjectPreview from "@/components/admin/ProjectPreview";
 import ProjectDetailsSidebar from "@/components/admin/ProjectDetailsSidebar";
@@ -178,7 +178,13 @@ export default function EditProjetPage() {
 
         <div className="flex-1 overflow-y-auto custom-scrollbar relative">
           <div className={`p-4 sm:p-6 space-y-6 ${leftPanelMode === "edit" ? "block" : "hidden"}`}>
-            {message && <Alert type={message.type}>{message.text}</Alert>}
+            {message && (
+              <Toast
+                type={message.type}
+                message={message.text}
+                onClose={() => setMessage(null)}
+              />
+            )}
             
             <ProjectForm
               titre={titre} setTitre={setTitre} slug={slug} setSlug={setSlug}
