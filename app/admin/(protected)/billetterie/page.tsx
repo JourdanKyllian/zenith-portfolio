@@ -11,6 +11,7 @@ import {
   Loader2,
 } from 'lucide-react';
 import Alert from '@/components/ui/Alert';
+import { supabase } from '@/lib/supabase';
 import {
   getAdminEventsWithStats,
   createTicketingEvent,
@@ -49,7 +50,8 @@ export default function AdminBilletteriePage() {
   } | null>(null);
 
   const refreshData = useCallback(async () => {
-    const res = await getAdminEventsWithStats();
+    const { data: { session } } = await supabase.auth.getSession();
+    const res = await getAdminEventsWithStats(session?.access_token);
     setEvents(res.events);
     setOrders(res.orders);
     setIsLoading(false);
@@ -57,11 +59,14 @@ export default function AdminBilletteriePage() {
 
   useEffect(() => {
     let active = true;
-    getAdminEventsWithStats().then((res) => {
+    supabase.auth.getSession().then(({ data: { session } }) => {
       if (!active) return;
-      setEvents(res.events);
-      setOrders(res.orders);
-      setIsLoading(false);
+      getAdminEventsWithStats(session?.access_token).then((res) => {
+        if (!active) return;
+        setEvents(res.events);
+        setOrders(res.orders);
+        setIsLoading(false);
+      });
     });
     return () => {
       active = false;
@@ -73,14 +78,18 @@ export default function AdminBilletteriePage() {
     setIsCreating(true);
     setFeedback(null);
 
-    const res = await createTicketingEvent({
-      title,
-      description,
-      eventDate,
-      venue,
-      priceEuros: Number(priceEuros),
-      capacity: Number(capacity),
-    });
+    const { data: { session } } = await supabase.auth.getSession();
+    const res = await createTicketingEvent(
+      {
+        title,
+        description,
+        eventDate,
+        venue,
+        priceEuros: Number(priceEuros),
+        capacity: Number(capacity),
+      },
+      session?.access_token
+    );
 
     if (res.success) {
       setTitle('');
@@ -99,7 +108,8 @@ export default function AdminBilletteriePage() {
   }
 
   async function handleToggle(ev: EventWithAvailability) {
-    const res = await toggleEventActive(ev.id, !ev.is_active);
+    const { data: { session } } = await supabase.auth.getSession();
+    const res = await toggleEventActive(ev.id, !ev.is_active, session?.access_token);
     if (res.success) {
       await refreshData();
     } else if (res.error) {
@@ -108,7 +118,8 @@ export default function AdminBilletteriePage() {
   }
 
   async function handleDelete(eventId: number) {
-    const res = await deleteTicketingEvent(eventId);
+    const { data: { session } } = await supabase.auth.getSession();
+    const res = await deleteTicketingEvent(eventId, session?.access_token);
     if (res.success) {
       setFeedback({ text: 'Événement supprimé.', type: 'success' });
       await refreshData();
@@ -120,7 +131,8 @@ export default function AdminBilletteriePage() {
   async function handleCheckIn(e: React.FormEvent) {
     e.preventDefault();
     setCheckFeedback(null);
-    const res = await markTicketCheckedIn(checkCode);
+    const { data: { session } } = await supabase.auth.getSession();
+    const res = await markTicketCheckedIn(checkCode, session?.access_token);
     if (res.success) {
       setCheckFeedback({ text: `Billet ${checkCode.toUpperCase()} validé !`, type: 'success' });
       setCheckCode('');

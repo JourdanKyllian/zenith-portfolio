@@ -1,8 +1,21 @@
 'use server';
 
 import crypto from 'node:crypto';
+import { createClient } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
+import { verifyAdminAccessToken } from '@/lib/adminAuth';
 import { purgeCache } from '@/app/actions/revalidate';
+
+function getServiceSupabase() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+  if (url && serviceKey) {
+    return createClient(url, serviceKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+  }
+  return supabase;
+}
 
 const TICKETING_POW_DIFFICULTY = 3;
 
@@ -78,12 +91,13 @@ export interface TicketOrder {
  */
 export async function getPublicActiveEvents(): Promise<EventWithAvailability[]> {
   const userId = process.env.NEXT_PUBLIC_PORTFOLIO_USER_ID;
-  if (!supabase || !userId) return [];
+  const serverDb = getServiceSupabase();
+  if (!serverDb || !userId) return [];
 
   try {
-    const { data: events, error } = await supabase
+    const { data: events, error } = await serverDb
       .from('events')
-      .select('*')
+      .select('id, user_id, slug, title, description, event_date, venue, price_cents, capacity, is_active, created_at')
       .eq('user_id', userId)
       .eq('is_active', true)
       .order('event_date', { ascending: true });
@@ -94,7 +108,7 @@ export async function getPublicActiveEvents(): Promise<EventWithAvailability[]> 
     const eventIds = eventList.map((e) => e.id);
     const nowIso = new Date().toISOString();
 
-    const { data: orders } = await supabase
+    const { data: orders } = await serverDb
       .from('ticket_orders')
       .select('event_id, quantity, status, expires_at')
       .in('event_id', eventIds)
@@ -132,22 +146,27 @@ export async function getPublicActiveEvents(): Promise<EventWithAvailability[]> 
 
 /**
  * Récupère tous les événements (actifs et inactifs) pour l'administration.
+ * Protégé par jeton JWT administrateur vérifié côté serveur.
  */
-export async function getAdminEventsWithStats(): Promise<{
+export async function getAdminEventsWithStats(
+  accessToken?: string | null
+): Promise<{
   events: EventWithAvailability[];
   orders: TicketOrder[];
 }> {
+  const isAdmin = await verifyAdminAccessToken(accessToken);
   const userId = process.env.NEXT_PUBLIC_PORTFOLIO_USER_ID;
-  if (!supabase || !userId) return { events: [], orders: [] };
+  const serverDb = getServiceSupabase();
+  if (!isAdmin || !serverDb || !userId) return { events: [], orders: [] };
 
   try {
     const [{ data: events }, { data: orders }] = await Promise.all([
-      supabase
+      serverDb
         .from('events')
         .select('*')
         .eq('user_id', userId)
         .order('event_date', { ascending: true }),
-      supabase
+      serverDb
         .from('ticket_orders')
         .select('*')
         .eq('user_id', userId)
@@ -183,16 +202,25 @@ export async function getAdminEventsWithStats(): Promise<{
   }
 }
 
-export async function createTicketingEvent(input: {
-  title: string;
-  description: string;
-  eventDate: string;
-  venue: string;
-  priceEuros: number;
-  capacity: number;
-}): Promise<{ success: boolean; error?: string }> {
+export async function createTicketingEvent(
+  input: {
+    title: string;
+    description: string;
+    eventDate: string;
+    venue: string;
+    priceEuros: number;
+    capacity: number;
+  },
+  accessToken?: string | null
+): Promise<{ success: boolean; error?: string }> {
+  const isAdmin = await verifyAdminAccessToken(accessToken);
+  if (!isAdmin) {
+    return { success: false, error: 'Accès non autorisé (session administrateur requise).' };
+  }
+
   const userId = process.env.NEXT_PUBLIC_PORTFOLIO_USER_ID;
-  if (!supabase || !userId) {
+  const serverDb = getServiceSupabase();
+  if (!serverDb || !userId) {
     return { success: false, error: 'Configuration Supabase manquante.' };
   }
 
@@ -214,7 +242,7 @@ export async function createTicketingEvent(input: {
     '-' +
     Date.now().toString(36).slice(-4);
 
-  const { error } = await supabase.from('events').insert([
+  const { error } = await serverDb.from('events').insert([
     {
       user_id: userId,
       slug,
@@ -238,12 +266,17 @@ export async function createTicketingEvent(input: {
 
 export async function toggleEventActive(
   eventId: number,
-  nextActive: boolean
+  nextActive: boolean,
+  accessToken?: string | null
 ): Promise<{ success: boolean; error?: string }> {
-  const userId = process.env.NEXT_PUBLIC_PORTFOLIO_USER_ID;
-  if (!supabase || !userId) return { success: false, error: 'Non configuré.' };
+  const isAdmin = await verifyAdminAccessToken(accessToken);
+  if (!isAdmin) return { success: false, error: 'Accès non autorisé.' };
 
-  const { error } = await supabase
+  const userId = process.env.NEXT_PUBLIC_PORTFOLIO_USER_ID;
+  const serverDb = getServiceSupabase();
+  if (!serverDb || !userId) return { success: false, error: 'Non configuré.' };
+
+  const { error } = await serverDb
     .from('events')
     .update({ is_active: nextActive })
     .eq('id', eventId)
@@ -255,12 +288,17 @@ export async function toggleEventActive(
 }
 
 export async function deleteTicketingEvent(
-  eventId: number
+  eventId: number,
+  accessToken?: string | null
 ): Promise<{ success: boolean; error?: string }> {
-  const userId = process.env.NEXT_PUBLIC_PORTFOLIO_USER_ID;
-  if (!supabase || !userId) return { success: false, error: 'Non configuré.' };
+  const isAdmin = await verifyAdminAccessToken(accessToken);
+  if (!isAdmin) return { success: false, error: 'Accès non autorisé.' };
 
-  const { error } = await supabase
+  const userId = process.env.NEXT_PUBLIC_PORTFOLIO_USER_ID;
+  const serverDb = getServiceSupabase();
+  if (!serverDb || !userId) return { success: false, error: 'Non configuré.' };
+
+  const { error } = await serverDb
     .from('events')
     .delete()
     .eq('id', eventId)
@@ -272,15 +310,20 @@ export async function deleteTicketingEvent(
 }
 
 export async function markTicketCheckedIn(
-  ticketCode: string
+  ticketCode: string,
+  accessToken?: string | null
 ): Promise<{ success: boolean; error?: string }> {
+  const isAdmin = await verifyAdminAccessToken(accessToken);
+  if (!isAdmin) return { success: false, error: 'Accès non autorisé.' };
+
   const userId = process.env.NEXT_PUBLIC_PORTFOLIO_USER_ID;
-  if (!supabase || !userId) return { success: false, error: 'Non configuré.' };
+  const serverDb = getServiceSupabase();
+  if (!serverDb || !userId) return { success: false, error: 'Non configuré.' };
 
   const cleanCode = ticketCode.trim().toUpperCase();
   if (!cleanCode) return { success: false, error: 'Code billet vide.' };
 
-  const { data: order, error: findErr } = await supabase
+  const { data: order, error: findErr } = await serverDb
     .from('ticket_orders')
     .select('id, status, checked_in_at')
     .eq('user_id', userId)
@@ -302,7 +345,7 @@ export async function markTicketCheckedIn(
     };
   }
 
-  const { error } = await supabase
+  const { error } = await serverDb
     .from('ticket_orders')
     .update({ checked_in_at: new Date().toISOString() })
     .eq('id', typed.id);
