@@ -15,7 +15,9 @@ import {
   Smartphone,
   ToggleLeft,
   ToggleRight,
+  ExternalLink,
 } from 'lucide-react';
+import Link from 'next/link';
 import Alert from '@/components/ui/Alert';
 import BilletterieClient from '@/components/BilletterieClient';
 import { supabase } from '@/lib/supabase';
@@ -197,7 +199,16 @@ export default function AdminBilletteriePage() {
           </p>
         </div>
 
-        <div className="flex bg-z-card p-1 rounded-xl border border-z-border w-fit shrink-0">
+        <div className="flex flex-wrap items-center gap-3 shrink-0">
+          <Link
+            href="/admin/billetterie/apercu"
+            target="_blank"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-z-card border border-z-border hover:border-z-blue/50 text-xs font-bold uppercase tracking-wider text-z-text hover:text-white transition-colors"
+          >
+            <ExternalLink size={14} className="text-z-blue" /> Ouvrir la boutique admin
+          </Link>
+
+          <div className="flex bg-z-card p-1 rounded-xl border border-z-border w-fit">
           <button
             type="button"
             onClick={() => setViewMode('manage')}
@@ -220,6 +231,7 @@ export default function AdminBilletteriePage() {
           >
             <Eye size={14} /> Prévisualiser boutique
           </button>
+          </div>
         </div>
       </header>
 
