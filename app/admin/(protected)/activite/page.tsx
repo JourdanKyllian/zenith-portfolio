@@ -29,6 +29,7 @@ import { getActiveActorName } from '@/components/admin/AdminProfileSelector';
 import {
   getAdminActivityLogs,
   type AdminActivityLog,
+  type LogSortField,
 } from '@/app/actions/auditLog';
 import {
   getAdminMissions,
@@ -232,6 +233,32 @@ export default function AdminActivitePage() {
   const [logsMissingTable, setLogsMissingTable] = useState(false);
   const [logsLoading, setLogsLoading] = useState(false);
   const [logActorFilter, setLogActorFilter] = useState<string>('ALL');
+  const [logEntityFilter, setLogEntityFilter] = useState<string>('ALL');
+  const [logSortBy, setLogSortBy] = useState<LogSortField>('created_at');
+  const [logAscending, setLogAscending] = useState<boolean>(false);
+
+  const fetchLogs = useCallback(
+    async (
+      actor = logActorFilter,
+      entityType = logEntityFilter,
+      sortBy = logSortBy,
+      ascending = logAscending
+    ) => {
+      setLogsLoading(true);
+      const { data: { session } } = await supabase.auth.getSession();
+      const res = await getAdminActivityLogs(session?.access_token, {
+        actor,
+        entityType,
+        sortBy,
+        ascending,
+        limit: 50,
+      });
+      setLogs(res.logs);
+      setLogsMissingTable(res.missingTable);
+      setLogsLoading(false);
+    },
+    [logActorFilter, logEntityFilter, logSortBy, logAscending]
+  );
   const [calendarCursor, setCalendarCursor] = useState(() => {
     const now = new Date();
     return { year: now.getFullYear(), month: now.getMonth() };
@@ -1200,14 +1227,7 @@ export default function AdminActivitePage() {
                 type="button"
                 onClick={() => {
                   setViewMode('logs');
-                  setLogsLoading(true);
-                  void supabase.auth.getSession().then(({ data: { session } }) => {
-                    void getAdminActivityLogs(session?.access_token).then((res) => {
-                      setLogs(res.logs);
-                      setLogsMissingTable(res.missingTable);
-                      setLogsLoading(false);
-                    });
-                  });
+                  void fetchLogs();
                 }}
                 className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-[10px] font-sub font-bold uppercase tracking-wider cursor-pointer transition-colors ${
                   viewMode === 'logs' ? 'bg-z-blue text-white' : 'text-z-muted hover:text-white'
@@ -1300,25 +1320,65 @@ export default function AdminActivitePage() {
           </div>
         ) : viewMode === 'logs' ? (
           <div className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="text-xs text-z-muted">
-                Historique horodaté des actions effectuées par <strong className="text-white">Morgan</strong>, <strong className="text-white">Axel</strong> et <strong className="text-white">Gabin</strong>.
-              </p>
-              <div className="flex items-center gap-1.5">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-1.5">
                 {(['ALL', 'Morgan', 'Axel', 'Gabin'] as const).map((actor) => (
                   <button
                     key={actor}
                     type="button"
-                    onClick={() => setLogActorFilter(actor)}
+                    onClick={() => {
+                      setLogActorFilter(actor);
+                      void fetchLogs(actor, logEntityFilter, logSortBy, logAscending);
+                    }}
                     className={`px-3 py-1.5 rounded-lg text-[10px] font-sub font-bold uppercase tracking-wider border cursor-pointer transition-colors ${
                       logActorFilter === actor
                         ? 'bg-z-blue text-white border-z-blue'
                         : 'bg-z-bg text-z-muted border-z-border hover:text-white'
                     }`}
                   >
-                    {actor === 'ALL' ? 'Tous' : actor}
+                    {actor === 'ALL' ? 'Tous les profils' : actor}
                   </button>
                 ))}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <select
+                  value={logEntityFilter}
+                  onChange={(e) => {
+                    const nextEntity = e.target.value;
+                    setLogEntityFilter(nextEntity);
+                    void fetchLogs(logActorFilter, nextEntity, logSortBy, logAscending);
+                  }}
+                  aria-label="Filtrer par section"
+                  className="bg-z-bg border border-z-border rounded-lg px-2.5 py-1.5 text-[11px] font-bold text-white focus:border-z-blue focus:outline-none cursor-pointer"
+                >
+                  <option value="ALL">Toutes sections</option>
+                  <option value="Projet">Projet</option>
+                  <option value="Catégorie">Catégorie</option>
+                  <option value="Client">Client</option>
+                  <option value="Prestation">Prestation</option>
+                  <option value="Tâche">Tâche</option>
+                </select>
+
+                <select
+                  value={`${logSortBy}:${logAscending ? 'asc' : 'desc'}`}
+                  onChange={(e) => {
+                    const [field, dir] = e.target.value.split(':') as [LogSortField, 'asc' | 'desc'];
+                    const asc = dir === 'asc';
+                    setLogSortBy(field);
+                    setLogAscending(asc);
+                    void fetchLogs(logActorFilter, logEntityFilter, field, asc);
+                  }}
+                  aria-label="Trier les logs"
+                  className="bg-z-bg border border-z-border rounded-lg px-2.5 py-1.5 text-[11px] font-bold text-white focus:border-z-blue focus:outline-none cursor-pointer"
+                >
+                  <option value="created_at:desc">Date : Plus récent</option>
+                  <option value="created_at:asc">Date : Plus ancien</option>
+                  <option value="actor:asc">Profil : A → Z</option>
+                  <option value="actor:desc">Profil : Z → A</option>
+                  <option value="entity_type:asc">Section : A → Z</option>
+                  <option value="entity_type:desc">Section : Z → A</option>
+                </select>
               </div>
             </div>
 
@@ -1345,31 +1405,29 @@ export default function AdminActivitePage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-z-border/60 text-xs">
-                    {logs
-                      .filter((l) => logActorFilter === 'ALL' || l.actor === logActorFilter)
-                      .map((log) => (
-                        <tr key={log.id} className="hover:bg-white/[0.02]">
-                          <td className="py-3 pr-3 font-bold text-white truncate">{log.actor}</td>
-                          <td className="py-3 pr-3 text-z-blue font-semibold truncate">{log.action}</td>
-                          <td className="py-3 pr-3 text-z-muted truncate">{log.entity_type}</td>
-                          <td className="py-3 pr-3 text-z-text truncate" title={log.entity_label}>
-                            {log.entity_label}
-                          </td>
-                          <td className="py-3 text-right font-mono text-[11px] text-z-muted tabular-nums">
-                            {new Intl.DateTimeFormat('fr-FR', {
-                              day: '2-digit',
-                              month: '2-digit',
-                              year: 'numeric',
-                              hour: '2-digit',
-                              minute: '2-digit',
-                            }).format(new Date(log.created_at))}
-                          </td>
-                        </tr>
-                      ))}
-                    {logs.filter((l) => logActorFilter === 'ALL' || l.actor === logActorFilter).length === 0 && (
+                    {logs.map((log) => (
+                      <tr key={log.id} className="hover:bg-white/[0.02]">
+                        <td className="py-3 pr-3 font-bold text-white truncate">{log.actor}</td>
+                        <td className="py-3 pr-3 text-z-blue font-semibold truncate">{log.action}</td>
+                        <td className="py-3 pr-3 text-z-muted truncate">{log.entity_type}</td>
+                        <td className="py-3 pr-3 text-z-text truncate" title={log.entity_label}>
+                          {log.entity_label}
+                        </td>
+                        <td className="py-3 text-right font-mono text-[11px] text-z-muted tabular-nums">
+                          {new Intl.DateTimeFormat('fr-FR', {
+                            day: '2-digit',
+                            month: '2-digit',
+                            year: 'numeric',
+                            hour: '2-digit',
+                            minute: '2-digit',
+                          }).format(new Date(log.created_at))}
+                        </td>
+                      </tr>
+                    ))}
+                    {logs.length === 0 && (
                       <tr>
                         <td colSpan={5} className="py-10 text-center text-z-muted">
-                          Aucune action journalisée pour le moment.
+                          Aucune action journalisée pour ces critères.
                         </td>
                       </tr>
                     )}

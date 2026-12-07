@@ -67,12 +67,23 @@ export async function recordAdminActivity(
   }
 }
 
+export type LogSortField = 'created_at' | 'actor' | 'entity_type';
+
+export interface GetLogsOptions {
+  actor?: string;
+  entityType?: string;
+  sortBy?: LogSortField;
+  ascending?: boolean;
+  limit?: number;
+}
+
 /**
- * Récupère les dernières entrées du journal d'activité admin.
+ * Récupère le strict minimum des entrées du journal d'activité admin
+ * avec filtrage et tri directement exécutés côté PostgreSQL.
  */
 export async function getAdminActivityLogs(
   accessToken?: string | null,
-  limit = 100
+  options: GetLogsOptions = {}
 ): Promise<{ logs: AdminActivityLog[]; missingTable: boolean }> {
   const isAdmin = await verifyAdminAccessToken(accessToken);
   const userId = process.env.NEXT_PUBLIC_PORTFOLIO_USER_ID;
@@ -82,11 +93,24 @@ export async function getAdminActivityLogs(
     return { logs: [], missingTable: false };
   }
 
-  const { data, error } = await db
+  const sortBy: LogSortField = options.sortBy ?? 'created_at';
+  const ascending = options.ascending ?? false;
+  const limit = Math.min(Math.max(options.limit ?? 50, 1), 100);
+
+  let query = db
     .from('admin_activity_logs')
     .select('id, actor, action, entity_type, entity_label, created_at')
-    .eq('user_id', userId)
-    .order('created_at', { ascending: false })
+    .eq('user_id', userId);
+
+  if (options.actor && options.actor !== 'ALL') {
+    query = query.eq('actor', options.actor);
+  }
+  if (options.entityType && options.entityType !== 'ALL') {
+    query = query.eq('entity_type', options.entityType);
+  }
+
+  const { data, error } = await query
+    .order(sortBy, { ascending })
     .limit(limit);
 
   if (error) {
