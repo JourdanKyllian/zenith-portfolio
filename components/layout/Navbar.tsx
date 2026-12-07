@@ -6,7 +6,6 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import CvModal from '@/components/layout/CvModal';
 import StudioLightBackdrop from '@/components/StudioLightBackdrop';
-import { TICKETING_CONFIG } from '@/config/ticketing';
 
 interface NavbarProps {
   cvUrl: string | null;
@@ -102,14 +101,16 @@ export default function Navbar({ cvUrl, previewUrl, showTicketing = false }: Nav
               );
             })}
             {showTicketing && (
-              <a
-                href={TICKETING_CONFIG.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-sub text-[13px] font-bold uppercase tracking-[0.15em] py-2 text-z-blue hover:text-white transition-colors"
+              <Link
+                href="/billetterie"
+                className={`font-sub text-[13px] font-bold uppercase tracking-[0.15em] py-2 transition-colors ${
+                  pathname?.startsWith('/billetterie')
+                    ? 'text-z-blue'
+                    : 'text-z-text/60 hover:text-z-blue'
+                }`}
               >
                 Billetterie
-              </a>
+              </Link>
             )}
           </nav>
 
@@ -197,22 +198,41 @@ export default function Navbar({ cvUrl, previewUrl, showTicketing = false }: Nav
               })}
 
               {showTicketing && (
-                <a
-                  href={TICKETING_CONFIG.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                <Link
+                  href="/billetterie"
                   onClick={() => setIsOpen(false)}
-                  className="group flex items-center justify-between py-3.5 text-z-blue hover:text-white transition-all duration-300 active:scale-[0.98]"
+                  className={`group flex items-center justify-between py-3.5 transition-all duration-300 active:scale-[0.98] ${
+                    pathname?.startsWith('/billetterie')
+                      ? 'text-white pl-2'
+                      : 'text-z-text/75 hover:text-white'
+                  }`}
                 >
                   <div className="flex items-center gap-4">
-                    <span className="font-sub text-[10px] font-bold tracking-[0.2em] tabular-nums text-z-blue">
+                    <span
+                      className={`font-sub text-[10px] font-bold tracking-[0.2em] tabular-nums ${
+                        pathname?.startsWith('/billetterie')
+                          ? 'text-z-blue'
+                          : 'text-z-muted/50 group-hover:text-z-blue'
+                      }`}
+                    >
                       0{navLinks.length + 1}
                     </span>
-                    <span className="font-display text-2xl sm:text-3xl font-bold uppercase tracking-tight leading-none">
+                    <span
+                      className={`font-display text-2xl sm:text-3xl font-bold uppercase tracking-tight leading-none ${
+                        pathname?.startsWith('/billetterie') ? 'text-glow text-white' : ''
+                      }`}
+                    >
                       Billetterie
                     </span>
                   </div>
-                </a>
+
+                  {pathname?.startsWith('/billetterie') && (
+                    <span
+                      aria-hidden="true"
+                      className="w-2 h-2 rounded-full bg-z-blue shadow-[0_0_10px_rgba(0,123,255,0.9)] shrink-0"
+                    />
+                  )}
+                </Link>
               )}
             </div>
 

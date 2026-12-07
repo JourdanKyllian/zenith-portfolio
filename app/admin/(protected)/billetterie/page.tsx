@@ -52,6 +52,8 @@ export default function AdminBilletteriePage() {
   const [capacity, setCapacity] = useState('100');
   const [isActiveOnCreate, setIsActiveOnCreate] = useState(false);
   const [isCreating, setIsCreating] = useState(false);
+  const [togglingEventId, setTogglingEventId] = useState<number | null>(null);
+  const [deletingEventId, setDeletingEventId] = useState<number | null>(null);
   const [viewMode, setViewMode] = useState<'manage' | 'preview'>('manage');
   const [previewDevice, setPreviewDevice] = useState<'desktop' | 'mobile'>('desktop');
 
@@ -129,6 +131,8 @@ export default function AdminBilletteriePage() {
   }
 
   async function handleToggle(ev: EventWithAvailability) {
+    if (togglingEventId === ev.id) return;
+    setTogglingEventId(ev.id);
     const { data: { session } } = await supabase.auth.getSession();
     const res = await toggleEventActive(ev.id, !ev.is_active, session?.access_token);
     if (res.success) {
@@ -136,9 +140,12 @@ export default function AdminBilletteriePage() {
     } else if (res.error) {
       setFeedback({ text: res.error, type: 'error' });
     }
+    setTogglingEventId(null);
   }
 
   async function handleDelete(eventId: number) {
+    if (deletingEventId === eventId) return;
+    setDeletingEventId(eventId);
     const { data: { session } } = await supabase.auth.getSession();
     const res = await deleteTicketingEvent(eventId, session?.access_token);
     if (res.success) {
@@ -147,6 +154,7 @@ export default function AdminBilletteriePage() {
     } else if (res.error) {
       setFeedback({ text: res.error, type: 'error' });
     }
+    setDeletingEventId(null);
   }
 
   async function handleCheckIn(e: React.FormEvent) {
@@ -478,19 +486,39 @@ export default function AdminBilletteriePage() {
                     <div className="flex items-center gap-2 shrink-0">
                       <button
                         type="button"
+                        disabled={togglingEventId === ev.id || deletingEventId === ev.id}
                         onClick={() => handleToggle(ev)}
                         title={ev.is_active ? 'Désactiver' : 'Activer'}
-                        className="p-2.5 rounded-lg border border-z-border bg-z-card text-z-muted hover:text-white hover:border-z-blue/40 transition-colors cursor-pointer"
+                        className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border text-[10px] font-sub font-bold uppercase tracking-wider transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed ${
+                          ev.is_active
+                            ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20'
+                            : 'border-z-border bg-z-card text-z-muted hover:text-white hover:border-z-blue/40'
+                        }`}
                       >
-                        <Power size={15} className={ev.is_active ? 'text-emerald-400' : ''} />
+                        {togglingEventId === ev.id ? (
+                          <>
+                            <Loader2 size={13} className="animate-spin text-z-blue" />
+                            <span>{ev.is_active ? 'Désactivation...' : 'Activation...'}</span>
+                          </>
+                        ) : (
+                          <>
+                            <Power size={13} />
+                            <span>{ev.is_active ? 'Actif' : 'Activer'}</span>
+                          </>
+                        )}
                       </button>
                       <button
                         type="button"
+                        disabled={togglingEventId === ev.id || deletingEventId === ev.id}
                         onClick={() => handleDelete(ev.id)}
                         title="Supprimer l'événement"
-                        className="p-2.5 rounded-lg border border-z-border bg-z-card text-red-400 hover:bg-red-500/10 transition-colors cursor-pointer"
+                        className="p-2.5 rounded-lg border border-z-border bg-z-card text-red-400 hover:bg-red-500/10 transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
                       >
-                        <Trash2 size={15} />
+                        {deletingEventId === ev.id ? (
+                          <Loader2 size={15} className="animate-spin" />
+                        ) : (
+                          <Trash2 size={15} />
+                        )}
                       </button>
                     </div>
                   </div>

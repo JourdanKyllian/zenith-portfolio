@@ -4,7 +4,6 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Phone, Mail } from 'lucide-react';
 import SocialLinks from '@/components/SocialLinks';
-import { TICKETING_CONFIG } from '@/config/ticketing';
 
 interface FooterProps {
   socials: Record<string, string | null | undefined>;
@@ -67,14 +66,12 @@ export default function Footer({ socials, showTicketing = false }: FooterProps) 
         
         <div className="flex flex-wrap justify-center items-center gap-6">
           {showTicketing && (
-            <a
-              href={TICKETING_CONFIG.url}
-              target="_blank"
-              rel="noopener noreferrer"
+            <Link
+              href="/billetterie"
               className="text-z-blue hover:text-white transition-colors"
             >
               Billetterie
-            </a>
+            </Link>
           )}
           <Link href="/contact" className="hover:text-z-blue transition-colors">
             Nous contacter
