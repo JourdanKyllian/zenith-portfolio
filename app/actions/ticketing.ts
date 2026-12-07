@@ -6,11 +6,18 @@ import { supabase } from '@/lib/supabase';
 import { verifyAdminAccessToken } from '@/lib/adminAuth';
 import { purgeCache } from '@/app/actions/revalidate';
 
-function getServiceSupabase() {
+function getServiceSupabase(accessToken?: string | null) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   if (url && serviceKey) {
     return createClient(url, serviceKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+  }
+  if (url && anonKey && accessToken) {
+    return createClient(url, anonKey, {
+      global: { headers: { Authorization: `Bearer ${accessToken}` } },
       auth: { persistSession: false, autoRefreshToken: false },
     });
   }
@@ -156,7 +163,7 @@ export async function getAdminEventsWithStats(
 }> {
   const isAdmin = await verifyAdminAccessToken(accessToken);
   const userId = process.env.NEXT_PUBLIC_PORTFOLIO_USER_ID;
-  const serverDb = getServiceSupabase();
+  const serverDb = getServiceSupabase(accessToken);
   if (!isAdmin || !serverDb || !userId) return { events: [], orders: [] };
 
   try {
@@ -220,7 +227,7 @@ export async function createTicketingEvent(
   }
 
   const userId = process.env.NEXT_PUBLIC_PORTFOLIO_USER_ID;
-  const serverDb = getServiceSupabase();
+  const serverDb = getServiceSupabase(accessToken);
   if (!serverDb || !userId) {
     return { success: false, error: 'Configuration Supabase manquante.' };
   }
@@ -274,7 +281,7 @@ export async function toggleEventActive(
   if (!isAdmin) return { success: false, error: 'Accès non autorisé.' };
 
   const userId = process.env.NEXT_PUBLIC_PORTFOLIO_USER_ID;
-  const serverDb = getServiceSupabase();
+  const serverDb = getServiceSupabase(accessToken);
   if (!serverDb || !userId) return { success: false, error: 'Non configuré.' };
 
   const { error } = await serverDb
@@ -296,7 +303,7 @@ export async function deleteTicketingEvent(
   if (!isAdmin) return { success: false, error: 'Accès non autorisé.' };
 
   const userId = process.env.NEXT_PUBLIC_PORTFOLIO_USER_ID;
-  const serverDb = getServiceSupabase();
+  const serverDb = getServiceSupabase(accessToken);
   if (!serverDb || !userId) return { success: false, error: 'Non configuré.' };
 
   const { error } = await serverDb
@@ -318,7 +325,7 @@ export async function markTicketCheckedIn(
   if (!isAdmin) return { success: false, error: 'Accès non autorisé.' };
 
   const userId = process.env.NEXT_PUBLIC_PORTFOLIO_USER_ID;
-  const serverDb = getServiceSupabase();
+  const serverDb = getServiceSupabase(accessToken);
   if (!serverDb || !userId) return { success: false, error: 'Non configuré.' };
 
   const cleanCode = ticketCode.trim().toUpperCase();
