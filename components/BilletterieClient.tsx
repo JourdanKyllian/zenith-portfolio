@@ -12,6 +12,7 @@ import {
   AlertCircle,
   Loader2,
   ArrowLeft,
+  ArrowRight,
 } from 'lucide-react';
 import {
   getTicketingChallenge,
@@ -22,6 +23,7 @@ import {
 interface BilletterieClientProps {
   events: EventWithAvailability[];
   previewMode?: boolean;
+  initialSelectedSlug?: string | null;
 }
 
 const MAX_TICKETS_PER_ORDER = 5;
@@ -52,12 +54,13 @@ async function solveProofOfWork(
 export default function BilletterieClient({
   events,
   previewMode = false,
+  initialSelectedSlug = null,
 }: BilletterieClientProps) {
   const searchParams = useSearchParams();
   const statusParam = previewMode ? null : searchParams.get('status');
   const codeParam = previewMode ? null : searchParams.get('code');
 
-  const [selectedEventId, setSelectedEventId] = useState<number>(events[0]?.id ?? 0);
+  const [previewSlug, setPreviewSlug] = useState<string | null>(initialSelectedSlug);
   const [quantity, setQuantity] = useState(1);
   const [buyerName, setBuyerName] = useState('');
   const [buyerEmail, setBuyerEmail] = useState('');
@@ -78,16 +81,18 @@ export default function BilletterieClient({
     };
   }, [previewMode]);
 
-  const activeEvent =
-    events.find((e) => e.id === selectedEventId) ?? events[0];
+  const resolvedSlug = previewMode ? previewSlug : initialSelectedSlug;
+  const activeEvent = resolvedSlug
+    ? events.find((e) => e.slug === resolvedSlug) ?? null
+    : null;
 
-  if (!activeEvent) return null;
-
-  const maxQty = Math.min(MAX_TICKETS_PER_ORDER, activeEvent.available_seats);
+  const maxQty = activeEvent
+    ? Math.min(MAX_TICKETS_PER_ORDER, activeEvent.available_seats)
+    : 0;
   const safeQty = maxQty > 0 ? Math.min(quantity, maxQty) : 0;
-  const totalEuros = ((activeEvent.price_cents * safeQty) / 100)
-    .toFixed(2)
-    .replace('.', ',');
+  const totalEuros = activeEvent
+    ? ((activeEvent.price_cents * safeQty) / 100).toFixed(2).replace('.', ',')
+    : '0,00';
 
   async function handleCheckout(e: React.FormEvent) {
     e.preventDefault();
@@ -144,7 +149,7 @@ export default function BilletterieClient({
         return;
       }
 
-      window.location.href = data.url;
+      window.location.assign(data.url);
     } catch {
       setErrorMessage('Erreur réseau lors de la connexion à Stripe.');
       challengeRef.current = await getTicketingChallenge();
@@ -158,17 +163,45 @@ export default function BilletterieClient({
 
       <div className="max-w-5xl mx-auto relative z-10 space-y-10">
         <div>
-          <Link
-            href="/"
-            className="inline-flex items-center gap-2 text-[11px] font-sub font-bold uppercase tracking-widest text-z-blue hover:text-white transition-colors mb-6"
-          >
-            <ArrowLeft size={14} /> Retour au portfolio
-          </Link>
+          {activeEvent ? (
+            previewMode ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setPreviewSlug(null);
+                  setErrorMessage(null);
+                }}
+                className="inline-flex items-center gap-2 text-[11px] font-sub font-bold uppercase tracking-widest text-z-blue hover:text-white transition-colors mb-6 cursor-pointer"
+              >
+                <ArrowLeft size={14} /> Tous les événements
+              </button>
+            ) : (
+              <Link
+                href="/billetterie"
+                className="inline-flex items-center gap-2 text-[11px] font-sub font-bold uppercase tracking-widest text-z-blue hover:text-white transition-colors mb-6"
+              >
+                <ArrowLeft size={14} /> Tous les événements
+              </Link>
+            )
+          ) : (
+            <Link
+              href="/"
+              className="inline-flex items-center gap-2 text-[11px] font-sub font-bold uppercase tracking-widest text-z-blue hover:text-white transition-colors mb-6"
+            >
+              <ArrowLeft size={14} /> Retour au portfolio
+            </Link>
+          )}
           <span className="font-sub text-z-blue text-[10px] font-bold uppercase tracking-[0.4em] block mb-3">
-            Événement Officiel
+            {activeEvent ? 'Réservation en ligne' : 'Événements Officiels'}
           </span>
           <h1 className="font-display font-bold text-4xl sm:text-7xl uppercase tracking-tighter leading-none">
-            Billetterie <span className="text-glow">Zenith</span>
+            {activeEvent ? (
+              activeEvent.title
+            ) : (
+              <>
+                Billetterie <span className="text-glow">Zenith</span>
+              </>
+            )}
           </h1>
         </div>
 
@@ -201,28 +234,109 @@ export default function BilletterieClient({
           </div>
         )}
 
-        {events.length > 1 && (
-          <div className="flex flex-wrap gap-3">
-            {events.map((ev) => (
-              <button
-                key={ev.id}
-                type="button"
-                onClick={() => {
-                  setSelectedEventId(ev.id);
-                  setQuantity(1);
-                }}
-                className={`px-5 py-2.5 rounded-xl text-xs font-sub font-bold uppercase tracking-wider border transition-all cursor-pointer ${
-                  ev.id === activeEvent.id
-                    ? 'bg-z-blue text-white border-z-blue shadow-lg shadow-z-blue/25'
-                    : 'bg-z-card text-z-muted border-z-border hover:border-z-blue/40 hover:text-white'
-                }`}
-              >
-                {ev.title}
-              </button>
-            ))}
-          </div>
-        )}
+        {!activeEvent ? (
+          <section className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {events.map((ev) => {
+              const priceLabel = (ev.price_cents / 100).toFixed(2).replace('.', ',');
+              const isSoldOut = ev.available_seats <= 0;
 
+              const cardContent = (
+                <article className="h-full p-7 rounded-2xl bg-z-card border border-z-border hover:border-z-blue/50 transition-all duration-300 flex flex-col justify-between gap-6 shadow-2xl group">
+                  <div className="space-y-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1.5 font-sub text-[10px] font-bold uppercase tracking-[0.2em] text-z-blue bg-z-blue/10 border border-z-blue/20 px-3 py-1 rounded-full">
+                        <Ticket size={12} /> Événement
+                      </span>
+                      <div className="flex items-center gap-2">
+                        {previewMode && !ev.is_active && (
+                          <span className="font-sub text-[10px] font-bold uppercase tracking-widest px-2.5 py-1 rounded-full border text-amber-400 bg-amber-500/10 border-amber-500/30">
+                            Brouillon
+                          </span>
+                        )}
+                        <span
+                          className={`font-sub text-[10px] font-bold uppercase tracking-widest px-3 py-1 rounded-full border ${
+                            !isSoldOut
+                              ? 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20'
+                              : 'text-red-400 bg-red-500/10 border-red-500/20'
+                          }`}
+                        >
+                          {!isSoldOut
+                            ? `${ev.available_seats} place${ev.available_seats > 1 ? 's' : ''}`
+                            : 'Complet'}
+                        </span>
+                      </div>
+                    </div>
+
+                    <h2 className="font-display font-bold text-2xl sm:text-3xl uppercase tracking-wide text-white group-hover:text-z-blue transition-colors">
+                      {ev.title}
+                    </h2>
+
+                    {ev.description && (
+                      <p className="font-body text-xs sm:text-sm text-z-text/75 leading-relaxed line-clamp-3">
+                        {ev.description}
+                      </p>
+                    )}
+
+                    <div className="space-y-1.5 pt-2 text-xs text-z-muted font-body">
+                      <p className="flex items-center gap-2">
+                        <Calendar size={14} className="text-z-blue shrink-0" />
+                        <span>
+                          {new Date(ev.event_date).toLocaleString('fr-FR', {
+                            dateStyle: 'long',
+                            timeStyle: 'short',
+                          })}
+                        </span>
+                      </p>
+                      <p className="flex items-center gap-2">
+                        <MapPin size={14} className="text-z-blue shrink-0" />
+                        <span>{ev.venue}</span>
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="pt-4 border-t border-z-border/70 flex items-center justify-between gap-4">
+                    <div>
+                      <span className="block font-sub text-[9px] uppercase tracking-widest text-z-muted">
+                        Tarif
+                      </span>
+                      <span className="font-display font-bold text-2xl text-white">
+                        {priceLabel} €
+                      </span>
+                    </div>
+
+                    <span className="btn-blue px-5 py-2.5 rounded-xl text-[11px] font-bold uppercase tracking-widest inline-flex items-center gap-2 group-hover:scale-[1.02] transition-transform">
+                      {isSoldOut ? 'Voir les détails' : 'Réserver'}
+                      <ArrowRight size={14} />
+                    </span>
+                  </div>
+                </article>
+              );
+
+              if (previewMode) {
+                return (
+                  <button
+                    key={ev.id}
+                    type="button"
+                    onClick={() => {
+                      setPreviewSlug(ev.slug);
+                      setQuantity(1);
+                      setErrorMessage(null);
+                    }}
+                    className="text-left w-full cursor-pointer"
+                  >
+                    {cardContent}
+                  </button>
+                );
+              }
+
+              return (
+                <Link key={ev.id} href={`/billetterie/${ev.slug}`} className="block">
+                  {cardContent}
+                </Link>
+              );
+            })}
+          </section>
+        ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
           {/* Détails de l'événement */}
           <div className="lg:col-span-7 p-7 sm:p-9 rounded-2xl bg-z-card border border-z-border space-y-6 shadow-2xl">
@@ -431,6 +545,7 @@ export default function BilletterieClient({
             )}
           </div>
         </div>
+        )}
       </div>
     </main>
   );

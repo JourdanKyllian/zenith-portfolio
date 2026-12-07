@@ -152,6 +152,16 @@ export async function getPublicActiveEvents(): Promise<EventWithAvailability[]> 
 }
 
 /**
+ * Récupère un événement actif par son slug avec son décompte de places disponibles.
+ */
+export async function getPublicEventBySlug(
+  slug: string
+): Promise<EventWithAvailability | null> {
+  const events = await getPublicActiveEvents();
+  return events.find((e) => e.slug === slug) ?? null;
+}
+
+/**
  * Récupère tous les événements (actifs et inactifs) pour l'administration.
  * Protégé par jeton JWT administrateur vérifié côté serveur.
  */
