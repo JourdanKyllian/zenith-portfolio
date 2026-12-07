@@ -3,7 +3,7 @@
 import { useEffect, useState, useRef } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
-import { LogOut, FolderKanban, Tags, Settings, PanelLeftClose, PanelLeftOpen, Ticket, Trophy, Briefcase, ArrowUp } from 'lucide-react';
+import { LogOut, FolderKanban, Tags, Settings, PanelLeftClose, PanelLeftOpen, Ticket, Trophy, Briefcase, Users, ArrowUp } from 'lucide-react';
 import Link from 'next/link';
 
 /**
@@ -65,7 +65,8 @@ export default function AdminProtectedLayout({
       label: 'Comptabilité',
       items: [
         { href: '/admin/billetterie', icon: Ticket, label: 'Billetterie' },
-        { href: '/admin/activite', icon: Briefcase, label: 'Activité' },
+        { href: '/admin/activite', icon: Briefcase, label: 'Prestation' },
+        { href: '/admin/clients', icon: Users, label: 'Client' },
       ],
     },
     {

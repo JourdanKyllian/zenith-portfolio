@@ -340,7 +340,7 @@ export default function AdminActivitePage() {
           </span>
           <h1 className="font-display font-bold text-3xl uppercase tracking-tight text-white mt-1 flex items-center gap-3">
             <Briefcase className="text-z-blue" size={28} />
-            Suivi d&apos;Activité
+            Suivi des Prestations
           </h1>
           <p className="text-xs text-z-muted mt-1">
             Centralisez vos devis, budgets potentiels, acomptes, annulations et références Tiime.

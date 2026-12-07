@@ -1,0 +1,146 @@
+'use server';
+
+import { createClient } from '@supabase/supabase-js';
+import { supabase } from '@/lib/supabase';
+import { verifyAdminAccessToken } from '@/lib/adminAuth';
+
+export interface ClientProfile {
+  id: number;
+  user_id: string;
+  name: string;
+  company: string | null;
+  email: string | null;
+  phone: string | null;
+  siret: string | null;
+  address: string | null;
+  tiime_client_ref: string | null;
+  notes: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface UpsertClientInput {
+  id?: number;
+  name: string;
+  company: string;
+  email: string;
+  phone: string;
+  siret: string;
+  address: string;
+  tiime_client_ref: string;
+  notes: string;
+}
+
+function getAdminDb(accessToken?: string | null) {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+
+  if (url && serviceKey) {
+    return createClient(url, serviceKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+  }
+  if (url && anonKey && accessToken) {
+    return createClient(url, anonKey, {
+      global: { headers: { Authorization: `Bearer ${accessToken}` } },
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+  }
+  return supabase;
+}
+
+export async function getAdminClients(accessToken?: string | null): Promise<{
+  clients: ClientProfile[];
+  missingTable: boolean;
+}> {
+  const isAdmin = await verifyAdminAccessToken(accessToken);
+  const userId = process.env.NEXT_PUBLIC_PORTFOLIO_USER_ID;
+  const db = getAdminDb(accessToken);
+
+  if (!isAdmin || !db || !userId) {
+    return { clients: [], missingTable: false };
+  }
+
+  const { data, error } = await db
+    .from('clients')
+    .select('*')
+    .eq('user_id', userId)
+    .order('name', { ascending: true });
+
+  if (error) {
+    const isMissing =
+      error.code === '42P01' || error.message.toLowerCase().includes('clients');
+    return { clients: [], missingTable: isMissing };
+  }
+
+  return {
+    clients: (data as ClientProfile[] | null) || [],
+    missingTable: false,
+  };
+}
+
+export async function upsertAdminClient(
+  input: UpsertClientInput,
+  accessToken?: string | null
+): Promise<{ success: boolean; error?: string }> {
+  const isAdmin = await verifyAdminAccessToken(accessToken);
+  if (!isAdmin) return { success: false, error: 'Accès non autorisé.' };
+
+  const userId = process.env.NEXT_PUBLIC_PORTFOLIO_USER_ID;
+  const db = getAdminDb(accessToken);
+  if (!db || !userId) return { success: false, error: 'Configuration manquante.' };
+
+  const name = input.name.trim();
+  if (!name) {
+    return { success: false, error: 'Le nom du client est obligatoire.' };
+  }
+
+  const payload = {
+    user_id: userId,
+    name,
+    company: input.company.trim() || null,
+    email: input.email.trim() || null,
+    phone: input.phone.trim() || null,
+    siret: input.siret.trim() || null,
+    address: input.address.trim() || null,
+    tiime_client_ref: input.tiime_client_ref.trim() || null,
+    notes: input.notes.trim() || null,
+    updated_at: new Date().toISOString(),
+  };
+
+  if (input.id) {
+    const { error } = await db
+      .from('clients')
+      .update(payload)
+      .eq('id', input.id)
+      .eq('user_id', userId);
+    if (error) return { success: false, error: error.message };
+    return { success: true };
+  }
+
+  const { error } = await db.from('clients').insert([payload]);
+  if (error) return { success: false, error: error.message };
+  return { success: true };
+}
+
+export async function deleteAdminClient(
+  clientId: number,
+  accessToken?: string | null
+): Promise<{ success: boolean; error?: string }> {
+  const isAdmin = await verifyAdminAccessToken(accessToken);
+  if (!isAdmin) return { success: false, error: 'Accès non autorisé.' };
+
+  const userId = process.env.NEXT_PUBLIC_PORTFOLIO_USER_ID;
+  const db = getAdminDb(accessToken);
+  if (!db || !userId) return { success: false, error: 'Configuration manquante.' };
+
+  const { error } = await db
+    .from('clients')
+    .delete()
+    .eq('id', clientId)
+    .eq('user_id', userId);
+
+  if (error) return { success: false, error: error.message };
+  return { success: true };
+}
