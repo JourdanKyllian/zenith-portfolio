@@ -210,6 +210,24 @@
   .no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
   .no-scrollbar::-webkit-scrollbar { display: none; }
 
+  @keyframes zenith-ember {
+    0% { transform: translateY(18px) scale(0.7); opacity: 0; }
+    35% { opacity: 0.9; }
+    100% { transform: translateY(-48px) scale(1.15); opacity: 0; }
+  }
+  @keyframes zenith-waterjet {
+    0% { transform: translate(-12px, 16px) scale(0.75); opacity: 0; }
+    40% { opacity: 0.85; }
+    100% { transform: translate(20px, -42px) scale(1.2); opacity: 0; }
+  }
+  @keyframes zenith-vine {
+    0%, 100% { transform: translateY(0) rotate(-6deg); opacity: 0.45; }
+    50% { transform: translateY(-14px) rotate(8deg); opacity: 0.95; }
+  }
+  .animate-ember { animation: zenith-ember 2.4s ease-out infinite; }
+  .animate-waterjet { animation: zenith-waterjet 2.2s ease-out infinite; }
+  .animate-vine { animation: zenith-vine 2.8s ease-in-out infinite; }
+
   /* Masque en dégradé pour adoucir les bords de la pellicule (Effet Bowling) */
   .mask-edges {
     mask-image: linear-gradient(to right, transparent, black 15%, black 85%, transparent);

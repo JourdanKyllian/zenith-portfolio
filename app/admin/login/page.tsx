@@ -18,6 +18,8 @@ export default function LoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [rememberDevice, setRememberDevice] = useState(true);
+  const [isCheckingSession, setIsCheckingSession] = useState(true);
   
   const [isLoading, setIsLoading] = useState(false);
   const [isResetting, setIsResetting] = useState(false);
@@ -26,6 +28,29 @@ export default function LoginPage() {
   
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    const savedRemember = window.localStorage.getItem('zenith_remember_device');
+
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      if (!active) return;
+      if (savedRemember === 'false') {
+        setRememberDevice(false);
+        setIsCheckingSession(false);
+        return;
+      }
+      if (session && session.user.id === process.env.NEXT_PUBLIC_PORTFOLIO_USER_ID) {
+        router.replace('/admin/dashboard');
+        return;
+      }
+      setIsCheckingSession(false);
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [router]);
 
   useEffect(() => {
     if (cooldownSeconds <= 0) return;
@@ -66,6 +91,7 @@ export default function LoginPage() {
       }
 
       if (data.session) {
+        window.localStorage.setItem('zenith_remember_device', rememberDevice ? 'true' : 'false');
         router.push('/admin/dashboard');
       }
     } catch (err) {
@@ -164,26 +190,40 @@ export default function LoginPage() {
               </div>
             </div>
 
+            <label className="flex items-center gap-2.5 cursor-pointer select-none group">
+              <input
+                type="checkbox"
+                checked={rememberDevice}
+                onChange={(e) => setRememberDevice(e.target.checked)}
+                className="w-4 h-4 rounded border-z-border bg-z-bg accent-z-blue cursor-pointer"
+              />
+              <span className="text-xs text-z-muted group-hover:text-z-text transition-colors">
+                Rester connecté sur cet appareil
+              </span>
+            </label>
+
             {errorMessage && <Alert type="error">{errorMessage}</Alert>}
             {successMessage && <Alert type="success">{successMessage}</Alert>}
 
             <button
               type="submit"
-              disabled={isLoading || cooldownSeconds > 0}
+              disabled={isLoading || isCheckingSession || cooldownSeconds > 0}
               className={`w-full btn-blue py-3.5 rounded-lg flex items-center justify-center gap-3 text-xs font-bold tracking-widest transition-all ${
-                isLoading
+                isLoading || isCheckingSession
                   ? 'opacity-70 cursor-wait'
                   : cooldownSeconds > 0
                   ? 'opacity-50 cursor-not-allowed'
                   : 'hover:scale-[1.02] hover:shadow-[0_0_20px_rgba(0,123,255,0.3)]'
               }`}
             >
-              {isLoading
+              {isCheckingSession
+                ? 'Vérification...'
+                : isLoading
                 ? 'Authentification...'
                 : cooldownSeconds > 0
                 ? `Patientez ${cooldownSeconds}s...`
                 : 'Déverrouiller le module'}
-              {!isLoading && cooldownSeconds === 0 && <ArrowRight size={16} />}
+              {!isLoading && !isCheckingSession && cooldownSeconds === 0 && <ArrowRight size={16} />}
             </button>
           </form>
         </div>

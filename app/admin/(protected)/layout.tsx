@@ -3,8 +3,16 @@
 import { useEffect, useState, useRef } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
-import { LogOut, FolderKanban, Tags, Settings, PanelLeftClose, PanelLeftOpen, Ticket, Trophy, Briefcase, Users, ArrowUp } from 'lucide-react';
+import { LogOut, FolderKanban, Tags, Settings, PanelLeftClose, PanelLeftOpen, Ticket, Trophy, Briefcase, Users, ArrowUp, Flame, Droplets, Sprout } from 'lucide-react';
 import Link from 'next/link';
+import AdminProfileSelector, {
+  type AdminProfile,
+  ACTIVE_PROFILE_STORAGE_KEY,
+  REMEMBER_PROFILE_STORAGE_KEY,
+  loadTeamProfiles,
+  loadActiveProfile,
+  resolveProfilePhotoUrl,
+} from '@/components/admin/AdminProfileSelector';
 
 /**
  * Layout de sécurisation global englobant toutes les routes d'administration.
@@ -23,6 +31,10 @@ export default function AdminProtectedLayout({
   const [isAuthorized, setIsAuthorized] = useState(false);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [showScrollTop, setShowScrollTop] = useState(false);
+  const [profiles, setProfiles] = useState<AdminProfile[]>([]);
+  const [activeProfile, setActiveProfile] = useState<AdminProfile | null>(null);
+  const [showProfileSwitcher, setShowProfileSwitcher] = useState(false);
+  const [profileReady, setProfileReady] = useState(false);
   const mainRef = useRef<HTMLElement>(null);
   const activeNavRef = useRef<HTMLAnchorElement>(null);
 
@@ -50,13 +62,29 @@ export default function AdminProtectedLayout({
         return;
       }
 
+      const loaded = loadTeamProfiles();
+      setProfiles(loaded);
+      setActiveProfile(loadActiveProfile(loaded));
+      setProfileReady(true);
       setIsAuthorized(true);
     };
 
     verifierHabilitation();
   }, [router]);
 
+  const handleSelectProfile = (profile: AdminProfile, rememberOnDevice: boolean) => {
+    window.localStorage.setItem(REMEMBER_PROFILE_STORAGE_KEY, rememberOnDevice ? 'true' : 'false');
+    if (rememberOnDevice) {
+      window.localStorage.setItem(ACTIVE_PROFILE_STORAGE_KEY, profile.id);
+    } else {
+      window.localStorage.removeItem(ACTIVE_PROFILE_STORAGE_KEY);
+    }
+    setActiveProfile(profile);
+    setShowProfileSwitcher(false);
+  };
+
   const handleLogout = async () => {
+    window.localStorage.setItem('zenith_remember_device', 'false');
     await supabase.auth.signOut();
     router.push('/admin/login');
   };
@@ -157,6 +185,39 @@ export default function AdminProtectedLayout({
         </nav>
 
         <div className="mt-auto space-y-2 w-full">
+          {activeProfile && (
+            <button
+              type="button"
+              onClick={() => setShowProfileSwitcher(true)}
+              title={`Profil actif : ${activeProfile.firstName} (${activeProfile.starterLabel}) — Cliquer pour changer`}
+              className={`w-full flex items-center ${isSidebarCollapsed ? 'justify-center p-2' : 'gap-2.5 px-3 py-2'} rounded-xl bg-z-bg/80 border border-z-border hover:border-z-blue/40 transition-colors cursor-pointer`}
+            >
+              <div className="w-7 h-7 rounded-full overflow-hidden border border-white/20 bg-z-card shrink-0 flex items-center justify-center">
+                {resolveProfilePhotoUrl(activeProfile.photoUrl) ? (
+                  <img
+                    src={resolveProfilePhotoUrl(activeProfile.photoUrl)!}
+                    alt={activeProfile.firstName}
+                    className="w-full h-full object-cover"
+                  />
+                ) : activeProfile.id === 'fire' ? (
+                  <Flame size={14} className="text-orange-400" />
+                ) : activeProfile.id === 'water' ? (
+                  <Droplets size={14} className="text-cyan-400" />
+                ) : (
+                  <Sprout size={14} className="text-emerald-400" />
+                )}
+              </div>
+              {!isSidebarCollapsed && (
+                <div className="min-w-0 text-left flex-1">
+                  <p className="text-xs font-bold text-white truncate">{activeProfile.firstName}</p>
+                  <p className="text-[9px] uppercase tracking-wider text-z-muted truncate">
+                    {activeProfile.starterLabel} · Changer
+                  </p>
+                </div>
+              )}
+            </button>
+          )}
+
           <button 
             onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
             title={isSidebarCollapsed ? "Déplier le menu" : "Réduire le menu"}
@@ -176,9 +237,28 @@ export default function AdminProtectedLayout({
         </div>
       </aside>
 
-      <header className="md:hidden flex items-center justify-between px-6 py-4 bg-z-card/90 backdrop-blur-md border-b border-z-border sticky top-0 z-40">
+      <header className="md:hidden flex items-center justify-between px-4 py-3.5 bg-z-card/90 backdrop-blur-md border-b border-z-border sticky top-0 z-40">
         <Link href="/" className="font-martyric text-2xl text-white">ZENITH</Link>
-        <span className="font-sub text-[9px] uppercase tracking-widest text-z-blue bg-z-blue/10 px-2 py-1 rounded">Admin</span>
+        <div className="flex items-center gap-2">
+          {activeProfile && (
+            <button
+              type="button"
+              onClick={() => setShowProfileSwitcher(true)}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-z-bg border border-z-border text-[11px] font-bold text-white cursor-pointer"
+              title="Changer de profil"
+            >
+              {activeProfile.id === 'fire' ? (
+                <Flame size={12} className="text-orange-400" />
+              ) : activeProfile.id === 'water' ? (
+                <Droplets size={12} className="text-cyan-400" />
+              ) : (
+                <Sprout size={12} className="text-emerald-400" />
+              )}
+              <span className="max-w-[90px] truncate">{activeProfile.firstName}</span>
+            </button>
+          )}
+          <span className="font-sub text-[9px] uppercase tracking-widest text-z-blue bg-z-blue/10 px-2 py-1 rounded">Admin</span>
+        </div>
       </header>
 
       <main
@@ -250,6 +330,20 @@ export default function AdminProtectedLayout({
           </button>
         </div>
       </nav>
+
+      {profileReady && (!activeProfile || showProfileSwitcher) && (
+        <AdminProfileSelector
+          profiles={profiles}
+          onSelect={handleSelectProfile}
+          onUpdateProfiles={(updated) => {
+            setProfiles(updated);
+            if (activeProfile) {
+              const refreshed = updated.find((p) => p.id === activeProfile.id) ?? null;
+              setActiveProfile(refreshed);
+            }
+          }}
+        />
+      )}
     </div>
   );
 }
