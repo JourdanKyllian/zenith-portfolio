@@ -116,12 +116,13 @@ export default function AdminProtectedLayout({
       ],
     },
     {
-      label: 'Comptabilité',
+      label: 'Activité',
       icon: Briefcase,
       items: [
         { href: '/admin/billetterie', icon: Ticket, label: 'Billetterie' },
         { href: '/admin/activite', icon: Briefcase, label: 'Prestation' },
         { href: '/admin/clients', icon: Users, label: 'Client' },
+        { href: '/admin/taches', icon: Kanban, label: 'Tableau Kanban' },
       ],
     },
     {
@@ -129,13 +130,6 @@ export default function AdminProtectedLayout({
       icon: Trophy,
       items: [
         { href: '/admin/zenith-run', icon: Trophy, label: 'Zenith Run' },
-      ],
-    },
-    {
-      label: 'Tâches',
-      icon: Kanban,
-      items: [
-        { href: '/admin/taches', icon: Kanban, label: 'Tableau Kanban' },
       ],
     },
   ];
