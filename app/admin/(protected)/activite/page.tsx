@@ -865,8 +865,8 @@ export default function AdminActivitePage() {
             Aucune prestation enregistrée pour ce filtre.
           </p>
         ) : (
-          <div className="flex flex-col justify-between md:min-h-[26rem]">
-            <div className="overflow-x-auto flex-1">
+          <div>
+            <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-z-border text-[10px] font-sub uppercase tracking-widest text-z-muted">
@@ -942,6 +942,16 @@ export default function AdminActivitePage() {
                     </tr>
                   );
                 })}
+                {Array.from({
+                  length: Math.max(0, pageSize - paginatedMissions.length),
+                }).map((_, idx) => (
+                  <tr key={`spacer-${idx}`} aria-hidden="true" className="select-none pointer-events-none">
+                    <td colSpan={6} className="py-3.5 pr-4">
+                      <p className="font-bold invisible">&nbsp;</p>
+                      <p className="text-xs invisible">&nbsp;</p>
+                    </td>
+                  </tr>
+                ))}
               </tbody>
             </table>
             </div>

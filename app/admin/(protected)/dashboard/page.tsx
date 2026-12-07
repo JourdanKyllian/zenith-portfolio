@@ -413,8 +413,8 @@ export default function DashboardPage() {
         </div>
       </header>
 
-      <section className="bg-z-card border border-z-border rounded-xl overflow-hidden relative z-10 shadow-2xl flex flex-col justify-between md:h-[calc(100dvh-11rem)]">
-        <div className="overflow-auto flex-1 custom-scrollbar">
+      <section className="bg-z-card border border-z-border rounded-xl overflow-hidden relative z-10 shadow-2xl">
+        <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="bg-white/5 border-b border-z-border font-sub text-[10px] uppercase tracking-widest text-z-muted">
@@ -485,6 +485,18 @@ export default function DashboardPage() {
                   );
                 })
               )}
+              {!isLoading &&
+                filteredProjets.length > 0 &&
+                Array.from({
+                  length: Math.max(0, pageSize - paginatedProjets.length),
+                }).map((_, idx) => (
+                  <tr key={`spacer-${idx}`} aria-hidden="true" className="select-none pointer-events-none">
+                    <td colSpan={4} className="p-4">
+                      <div className="font-display font-bold text-sm invisible">&nbsp;</div>
+                      <div className="font-body text-xs mt-0.5 invisible">&nbsp;</div>
+                    </td>
+                  </tr>
+                ))}
             </tbody>
           </table>
         </div>
