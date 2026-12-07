@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useCallback, Suspense } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import {
   Ticket,
   Plus,
@@ -19,7 +19,6 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import Alert from '@/components/ui/Alert';
-import BilletterieClient from '@/components/BilletterieClient';
 import { supabase } from '@/lib/supabase';
 import {
   getAdminEventsWithStats,
@@ -164,29 +163,6 @@ export default function AdminBilletteriePage() {
     }
   }
 
-  const draftPreviewEvent: EventWithAvailability | null = title.trim()
-    ? {
-        id: -1,
-        user_id: process.env.NEXT_PUBLIC_PORTFOLIO_USER_ID || '',
-        slug: 'apercu-brouillon',
-        title: title.trim(),
-        description: description.trim() || null,
-        event_date: eventDate ? new Date(eventDate).toISOString() : new Date().toISOString(),
-        venue: venue.trim() || 'Lieu à définir',
-        price_cents: Math.max(100, Math.round((Number(priceEuros) || 12) * 100)),
-        capacity: Math.max(1, Math.floor(Number(capacity) || 100)),
-        is_active: isActiveOnCreate,
-        created_at: new Date().toISOString(),
-        paid_count: 0,
-        pending_count: 0,
-        available_seats: Math.max(1, Math.floor(Number(capacity) || 100)),
-      }
-    : null;
-
-  const previewEvents: EventWithAvailability[] = draftPreviewEvent
-    ? [draftPreviewEvent, ...events]
-    : events;
-
   return (
     <div className="relative z-10 space-y-8">
       <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -239,8 +215,8 @@ export default function AdminBilletteriePage() {
         <section className="space-y-4">
           <div className="flex items-center justify-between gap-3 bg-z-card border border-z-border rounded-xl p-3">
             <span className="text-xs font-body text-z-muted">
-              {previewEvents.length > 0
-                ? `${previewEvents.length} événement(s) affiché(s) en aperçu (brouillons inclus)`
+              {events.length > 0
+                ? `${events.length} événement(s) affiché(s) en aperçu (brouillons inclus)`
                 : 'Aucun événement à prévisualiser — créez un brouillon dans Gestion.'}
             </span>
             <div className="flex bg-z-bg p-1 rounded-lg border border-z-border">
@@ -266,21 +242,20 @@ export default function AdminBilletteriePage() {
           </div>
 
           <div className="flex justify-center bg-[#06070b] border border-z-border rounded-2xl p-2 sm:p-4 overflow-hidden">
-            {previewEvents.length > 0 ? (
-              <div
-                className={`transition-all duration-300 overflow-y-auto custom-scrollbar ${
+            {events.length > 0 ? (
+              <iframe
+                key={events.length}
+                src="/admin/billetterie/apercu?embed=1"
+                title="Aperçu de la boutique billetterie"
+                className={`transition-all duration-300 bg-z-bg ${
                   previewDevice === 'mobile'
-                    ? 'w-93.75 max-h-[75vh] rounded-[2rem] border-8 border-z-card shadow-2xl'
-                    : 'w-full max-h-[75vh] rounded-xl'
+                    ? 'w-[375px] h-[75vh] rounded-[2rem] border-8 border-z-card shadow-2xl'
+                    : 'w-full h-[75vh] rounded-xl border border-z-border/40'
                 }`}
-              >
-                <Suspense fallback={null}>
-                  <BilletterieClient events={previewEvents} previewMode />
-                </Suspense>
-              </div>
+              />
             ) : (
               <div className="py-16 text-center text-xs text-z-muted">
-                Saisissez un événement dans l’onglet Gestion pour voir l’aperçu en direct.
+                Créez un événement (même en brouillon) dans l’onglet Gestion pour voir l’aperçu en direct.
               </div>
             )}
           </div>

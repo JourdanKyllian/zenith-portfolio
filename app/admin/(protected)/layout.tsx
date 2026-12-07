@@ -68,6 +68,10 @@ export default function AdminProtectedLayout({
     );
   }
 
+  if (pathname === '/admin/billetterie/apercu') {
+    return <>{children}</>;
+  }
+
   return (
     <div className="min-h-screen bg-z-bg text-z-text flex flex-col md:flex-row overflow-hidden">
       
