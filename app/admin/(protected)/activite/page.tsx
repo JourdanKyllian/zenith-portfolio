@@ -78,6 +78,22 @@ export default function AdminActivitePage() {
   const [isLoading, setIsLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState<'all' | MissionStatus>('all');
   const [searchQuery, setSearchQuery] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(6);
+
+  useEffect(() => {
+    const computeSize = () => {
+      if (window.innerWidth < 768) {
+        setPageSize(6);
+      } else {
+        const rows = Math.floor((window.innerHeight - 470) / 58);
+        setPageSize(Math.max(4, Math.min(9, rows)));
+      }
+    };
+    computeSize();
+    window.addEventListener('resize', computeSize);
+    return () => window.removeEventListener('resize', computeSize);
+  }, []);
   const [viewMode, setViewMode] = useState<'list' | 'calendar'>('list');
   const [calendarCursor, setCalendarCursor] = useState(() => {
     const now = new Date();
@@ -175,6 +191,13 @@ export default function AdminActivitePage() {
       );
     });
   }, [missions, statusFilter, searchQuery]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredMissions.length / pageSize));
+  const safePage = Math.min(currentPage, totalPages);
+  const paginatedMissions = useMemo(() => {
+    const start = (safePage - 1) * pageSize;
+    return filteredMissions.slice(start, start + pageSize);
+  }, [filteredMissions, safePage, pageSize]);
 
   function openNewForm() {
     setEditingId(undefined);
@@ -855,7 +878,7 @@ export default function AdminActivitePage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/5 text-xs">
-                {filteredMissions.map((m) => {
+                {paginatedMissions.map((m) => {
                   const meta = STATUS_META[m.status];
                   return (
                     <tr key={m.id} className="hover:bg-white/[0.02] transition-colors">
@@ -920,6 +943,32 @@ export default function AdminActivitePage() {
                 })}
               </tbody>
             </table>
+
+            <div className="pt-4 mt-2 border-t border-z-border flex items-center justify-between gap-4 text-xs text-z-muted">
+              <span className="tabular-nums">
+                {filteredMissions.length} prestation{filteredMissions.length > 1 ? 's' : ''} · Page {safePage}/{totalPages}
+              </span>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  disabled={safePage <= 1}
+                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                  aria-label="Page précédente"
+                  className="w-8 h-8 rounded-lg border border-z-border bg-z-bg flex items-center justify-center hover:text-white hover:border-z-blue/40 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                >
+                  <ChevronLeft size={14} />
+                </button>
+                <button
+                  type="button"
+                  disabled={safePage >= totalPages}
+                  onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                  aria-label="Page suivante"
+                  className="w-8 h-8 rounded-lg border border-z-border bg-z-bg flex items-center justify-center hover:text-white hover:border-z-blue/40 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                >
+                  <ChevronRight size={14} />
+                </button>
+              </div>
+            </div>
           </div>
         )}
       </section>

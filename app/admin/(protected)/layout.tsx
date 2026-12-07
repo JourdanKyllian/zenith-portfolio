@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
-import { LogOut, FolderKanban, Tags, Settings, PanelLeftClose, PanelLeftOpen, Ticket, Trophy, Briefcase } from 'lucide-react';
+import { LogOut, FolderKanban, Tags, Settings, PanelLeftClose, PanelLeftOpen, Ticket, Trophy, Briefcase, ArrowUp } from 'lucide-react';
 import Link from 'next/link';
 
 /**
@@ -22,6 +22,8 @@ export default function AdminProtectedLayout({
   const pathname = usePathname();
   const [isAuthorized, setIsAuthorized] = useState(false);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+  const [showScrollTop, setShowScrollTop] = useState(false);
+  const mainRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     const verifierHabilitation = async () => {
@@ -169,7 +171,11 @@ export default function AdminProtectedLayout({
         <span className="font-sub text-[9px] uppercase tracking-widest text-z-blue bg-z-blue/10 px-2 py-1 rounded">Admin</span>
       </header>
 
-      <main className="flex-1 p-4 md:p-6 lg:p-8 pb-28 md:pb-8 relative h-screen overflow-y-auto custom-scrollbar bg-[#140d07]">
+      <main
+        ref={mainRef}
+        onScroll={(e) => setShowScrollTop(e.currentTarget.scrollTop > 220)}
+        className="flex-1 p-4 md:p-6 lg:p-8 pb-28 md:pb-8 relative h-screen overflow-y-auto custom-scrollbar bg-[#140d07]"
+      >
         {/* Fond chaleureux façon lanternes (signature mail) sans modifier les boutons */}
         <div
           aria-hidden="true"
@@ -180,6 +186,18 @@ export default function AdminProtectedLayout({
           }}
         />
         <div className="relative z-10">{children}</div>
+
+        {showScrollTop && (
+          <button
+            type="button"
+            onClick={() => mainRef.current?.scrollTo({ top: 0, behavior: 'smooth' })}
+            aria-label="Remonter en haut"
+            title="Remonter en haut"
+            className="fixed bottom-24 md:bottom-6 right-5 z-40 w-10 h-10 rounded-full bg-z-card/90 backdrop-blur-md border border-z-blue/40 text-z-blue hover:bg-z-blue hover:text-white shadow-xl flex items-center justify-center transition-all cursor-pointer"
+          >
+            <ArrowUp size={16} />
+          </button>
+        )}
       </main>
 
       <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-z-card/90 backdrop-blur-xl border-t border-z-border z-50">
