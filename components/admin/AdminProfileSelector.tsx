@@ -16,21 +16,21 @@ export interface AdminProfile {
 export const DEFAULT_ADMIN_PROFILES: AdminProfile[] = [
   {
     id: 'fire',
-    firstName: 'Gabin',
+    firstName: 'Morgan',
     photoUrl: '',
     starterLabel: 'Salamèche',
     elementLabel: 'Feu',
   },
   {
     id: 'water',
-    firstName: 'Profil 2',
+    firstName: 'Axel',
     photoUrl: '',
     starterLabel: 'Carapuce',
     elementLabel: 'Eau',
   },
   {
     id: 'grass',
-    firstName: 'Profil 3',
+    firstName: 'Gabin',
     photoUrl: '',
     starterLabel: 'Bulbizarre',
     elementLabel: 'Plante',

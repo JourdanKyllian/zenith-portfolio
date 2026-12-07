@@ -22,6 +22,7 @@ import {
   ChevronUp,
   UserCircle,
   RefreshCw,
+  Kanban,
 } from 'lucide-react';
 import Link from 'next/link';
 import AdminProfileSelector, {
@@ -126,6 +127,13 @@ export default function AdminProtectedLayout({
       icon: Trophy,
       items: [
         { href: '/admin/zenith-run', icon: Trophy, label: 'Zenith Run' },
+      ],
+    },
+    {
+      label: 'Tâches',
+      icon: Kanban,
+      items: [
+        { href: '/admin/taches', icon: Kanban, label: 'Tableau Kanban' },
       ],
     },
   ];
