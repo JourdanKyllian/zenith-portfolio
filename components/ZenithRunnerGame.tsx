@@ -15,6 +15,7 @@ import {
 import {
   startGameRun,
   submitGameScore,
+  validateGamePseudoServer,
   type LeaderboardEntry,
   type SubmitScoreResult,
 } from '@/app/actions/gameLeaderboard';
@@ -170,6 +171,7 @@ export default function ZenithRunnerGame({
     }
   });
   const [pseudoError, setPseudoError] = useState<string | null>(null);
+  const [isCheckingPseudo, setIsCheckingPseudo] = useState(false);
   const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>(initialLeaderboard);
   const [distance, setDistance] = useState(0);
   const [personalBest, setPersonalBest] = useState(0);
@@ -425,21 +427,34 @@ export default function ZenithRunnerGame({
     return () => cancelAnimationFrame(rafId);
   }, [handleGameOver]);
 
-  function handleStartSubmit(e: React.FormEvent) {
+  async function handleStartSubmit(e: React.FormEvent) {
     e.preventDefault();
-    const validation = validateInstaPseudo(pseudo);
-    if (!validation.valid) {
-      setPseudoError(validation.error || 'Identifiant Instagram invalide.');
+    if (isCheckingPseudo) return;
+
+    const localValidation = validateInstaPseudo(pseudo);
+    if (!localValidation.valid) {
+      setPseudoError(localValidation.error || 'Identifiant Instagram invalide.');
       return;
     }
+
+    setIsCheckingPseudo(true);
     setPseudoError(null);
-    setPseudo(validation.pseudo);
+
+    const serverValidation = await validateGamePseudoServer(localValidation.pseudo);
+    setIsCheckingPseudo(false);
+
+    if (!serverValidation.valid) {
+      setPseudoError(serverValidation.error || 'Ce pseudonyme n’est pas autorisé.');
+      return;
+    }
+
+    setPseudo(serverValidation.pseudo);
     try {
-      sessionStorage.setItem(PSEUDO_STORAGE_KEY, validation.pseudo);
+      sessionStorage.setItem(PSEUDO_STORAGE_KEY, serverValidation.pseudo);
     } catch {
       // Ignore
     }
-    resetAndStart(validation.pseudo);
+    resetAndStart(serverValidation.pseudo);
   }
 
   return (
@@ -585,9 +600,11 @@ export default function ZenithRunnerGame({
 
                 <button
                   type="submit"
-                  className="btn-blue w-full py-3.5 rounded-xl flex items-center justify-center gap-2 text-xs font-bold uppercase tracking-[0.2em] cursor-pointer"
+                  disabled={isCheckingPseudo}
+                  className="btn-blue w-full py-3.5 rounded-xl flex items-center justify-center gap-2 text-xs font-bold uppercase tracking-[0.2em] cursor-pointer disabled:opacity-60"
                 >
-                  <Play size={15} fill="currentColor" /> Lancer la partie
+                  <Play size={15} fill="currentColor" />{' '}
+                  {isCheckingPseudo ? 'Vérification...' : 'Lancer la partie'}
                 </button>
               </div>
 

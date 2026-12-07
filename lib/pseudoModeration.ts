@@ -149,6 +149,19 @@ const BANNED_SUBSTRINGS = [
   'penis',
   'clitoris',
   'orgasm',
+  'bigdaddy',
+  'sugardaddy',
+  'sugarmommy',
+  'onlyfans',
+  'chaturbate',
+  'horny',
+  'kinky',
+  'nudes',
+  'escort',
+  'stripper',
+  'sextoy',
+  'stepbro',
+  'stepsis',
   'kike',
   'spic',
   'chink',
@@ -289,6 +302,32 @@ export function validateInstaPseudo(rawInput: string): PseudoValidationResult {
       valid: false,
       pseudo: `@${cleanedHandle}`,
       error: 'Un identifiant Instagram ne peut pas commencer, finir par un point ou contenir « .. ».',
+    };
+  }
+
+  if (!/[a-z]/.test(cleanedHandle)) {
+    return {
+      valid: false,
+      pseudo: `@${cleanedHandle}`,
+      error: 'Un identifiant Instagram doit contenir au moins une lettre (a-z).',
+    };
+  }
+
+  const RESERVED_HANDLES = new Set([
+    'admin',
+    'administrator',
+    'moderator',
+    'moderateur',
+    'support',
+    'instagram',
+    'zenithproduction',
+    'zenith_production',
+  ]);
+  if (RESERVED_HANDLES.has(cleanedHandle)) {
+    return {
+      valid: false,
+      pseudo: `@${cleanedHandle}`,
+      error: 'Cet identifiant réservé n’est pas autorisé.',
     };
   }
 

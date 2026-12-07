@@ -2,7 +2,11 @@
 
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { supabase } from '@/lib/supabase';
-import { isPseudoOffensive, validateInstaPseudo } from '@/lib/pseudoModeration';
+import {
+  isPseudoOffensive,
+  validateInstaPseudo,
+  type PseudoValidationResult,
+} from '@/lib/pseudoModeration';
 
 export interface LeaderboardEntry {
   pseudo: string;
@@ -120,6 +124,83 @@ function signRunPayload(payloadB64: string): string {
   return createHmac('sha256', getRunTokenSecret())
     .update(payloadB64)
     .digest('base64url');
+}
+
+/**
+ * Vérification sémantique légère via Gemini pour bloquer les jeux de mots,
+ * références suggestives/extrémistes ou contournements absents du dictionnaire local.
+ * En cas d'indisponibilité ou de quota atteint, laisse passer pour ne pas bloquer le jeu.
+ */
+async function isPseudoBlockedByAi(pseudo: string): Promise<boolean> {
+  const apiKey = process.env.GEMINI_API_KEY?.trim();
+  if (!apiKey) return false;
+
+  try {
+    const response = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          systemInstruction: {
+            parts: [
+              {
+                text: [
+                  'Tu es modérateur pour le classement public tout public d’un studio audiovisuel français (Zenith Production).',
+                  'Évalue uniquement si le pseudonyme Instagram fourni est inapproprié : insulte, vulgarité, connotation sexuelle/suggestive (ex: big_daddy, sugar_daddy, milf), haine, racisme, figure/référence totalitaire/extrémiste (ex: mein_kampf), drogue ou violence.',
+                  'Tolère les pseudos normaux, prénoms, noms de famille, pseudos créatifs/gaming/photo/vidéo innocents.',
+                  'Réponds uniquement par un seul mot : BLOCK ou OK.',
+                ].join('\n'),
+              },
+            ],
+          },
+          contents: [
+            {
+              role: 'user',
+              parts: [{ text: `Pseudonyme à vérifier : ${pseudo}` }],
+            },
+          ],
+          generationConfig: {
+            temperature: 0,
+            maxOutputTokens: 8,
+          },
+        }),
+        cache: 'no-store',
+      }
+    );
+
+    if (!response.ok) return false;
+    const data = (await response.json()) as {
+      candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+    };
+    const verdict = data.candidates?.[0]?.content?.parts?.[0]?.text?.trim().toUpperCase() ?? '';
+    return verdict.startsWith('BLOCK');
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Valide un pseudonyme côté serveur (format Instagram + dictionnaire local + modération IA Gemini).
+ */
+export async function validateGamePseudoServer(
+  rawInput: string
+): Promise<PseudoValidationResult> {
+  const localCheck = validateInstaPseudo(rawInput);
+  if (!localCheck.valid) {
+    return localCheck;
+  }
+
+  const aiBlocked = await isPseudoBlockedByAi(localCheck.pseudo);
+  if (aiBlocked) {
+    return {
+      valid: false,
+      pseudo: localCheck.pseudo,
+      error: 'Ce pseudonyme n’est pas autorisé dans le classement.',
+    };
+  }
+
+  return localCheck;
 }
 
 /**
@@ -315,6 +396,22 @@ export async function submitGameScore(
       .eq('season', season)
       .eq('pseudo', pseudo)
       .maybeSingle();
+
+    if (!existing && (await isPseudoBlockedByAi(pseudo))) {
+      const { top3, top10 } = await getTop3Leaderboard();
+      return {
+        top3,
+        top10,
+        personalBest: distance,
+        rank: null,
+        isNewPersonalBest: false,
+        isTop3: false,
+        season,
+        isContestArchived: false,
+        endsAt: cutoffIso,
+        editionLabel,
+      };
+    }
 
     let personalBest = distance;
     let isNewPersonalBest = false;
