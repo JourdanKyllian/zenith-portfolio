@@ -14,6 +14,7 @@ export interface ClientProfile {
   siret: string | null;
   address: string | null;
   tiime_client_ref: string | null;
+  photo_url: string | null;
   notes: string | null;
   created_at: string;
   updated_at: string;
@@ -28,6 +29,7 @@ export interface UpsertClientInput {
   siret: string;
   address: string;
   tiime_client_ref: string;
+  photo_url: string;
   notes: string;
 }
 
@@ -105,6 +107,7 @@ export async function upsertAdminClient(
     siret: input.siret.trim() || null,
     address: input.address.trim() || null,
     tiime_client_ref: input.tiime_client_ref.trim() || null,
+    photo_url: input.photo_url.trim() || null,
     notes: input.notes.trim() || null,
     updated_at: new Date().toISOString(),
   };
