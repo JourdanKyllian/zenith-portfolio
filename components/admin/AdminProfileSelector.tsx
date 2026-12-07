@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Flame, Droplets, Sprout, Edit3, Check, X, Sparkles } from 'lucide-react';
+import { Flame, Droplets, Sprout, Edit3, Check, X, Sparkles, ShieldCheck } from 'lucide-react';
 
 export type StarterTheme = 'fire' | 'water' | 'grass';
 
@@ -97,6 +97,7 @@ export function loadActiveProfile(profiles: AdminProfile[]): AdminProfile | null
 
 interface AdminProfileSelectorProps {
   profiles: AdminProfile[];
+  connectedEmail?: string | null;
   onSelect: (profile: AdminProfile, rememberOnDevice: boolean) => void;
   onUpdateProfiles: (updated: AdminProfile[]) => void;
 }
@@ -150,6 +151,7 @@ function StarterIcon({ theme, size = 16 }: { theme: StarterTheme; size?: number 
  */
 export default function AdminProfileSelector({
   profiles,
+  connectedEmail,
   onSelect,
   onUpdateProfiles,
 }: AdminProfileSelectorProps) {
@@ -185,8 +187,14 @@ export default function AdminProfileSelector({
     <div className="fixed inset-0 z-50 bg-[#070A12]/95 backdrop-blur-xl flex flex-col items-center justify-center p-4 sm:p-8 overflow-y-auto">
       <div className="w-full max-w-4xl space-y-7 my-auto">
         <div className="text-center space-y-2">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-z-blue/15 border border-z-blue/30 text-[10px] font-sub uppercase tracking-[0.25em] text-z-blue">
-            <Sparkles size={12} /> Sélection du profil · Équipe Zenith
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-z-blue/15 border border-z-blue/30 text-[10px] font-sub uppercase tracking-[0.25em] text-z-blue">
+              <Sparkles size={12} /> Sélection du profil · Équipe Zenith
+            </div>
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-[10px] font-sub uppercase tracking-[0.18em] text-emerald-300">
+              <ShieldCheck size={12} />
+              Session déjà connectée{connectedEmail ? ` · ${connectedEmail}` : ''}
+            </div>
           </div>
           <h1 className="font-display font-bold text-2xl sm:text-4xl uppercase tracking-tight text-white">
             Qui est aux commandes ?

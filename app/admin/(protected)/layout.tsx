@@ -55,6 +55,7 @@ export default function AdminProtectedLayout({
   const [activeProfile, setActiveProfile] = useState<AdminProfile | null>(null);
   const [showProfileSwitcher, setShowProfileSwitcher] = useState(false);
   const [profileReady, setProfileReady] = useState(false);
+  const [connectedEmail, setConnectedEmail] = useState<string | null>(null);
   const [openMobileMenu, setOpenMobileMenu] = useState<string | null>(null);
   const [openDesktopAccount, setOpenDesktopAccount] = useState(false);
   const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
@@ -79,6 +80,7 @@ export default function AdminProtectedLayout({
       const loaded = loadTeamProfiles();
       setProfiles(loaded);
       setActiveProfile(loadActiveProfile(loaded));
+      setConnectedEmail(session.user.email ?? null);
       setProfileReady(true);
       setIsAuthorized(true);
     };
@@ -498,6 +500,7 @@ export default function AdminProtectedLayout({
       {profileReady && (!activeProfile || showProfileSwitcher) && (
         <AdminProfileSelector
           profiles={profiles}
+          connectedEmail={connectedEmail}
           onSelect={handleSelectProfile}
           onUpdateProfiles={(updated) => {
             setProfiles(updated);

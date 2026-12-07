@@ -217,7 +217,7 @@ export default function LoginPage() {
               }`}
             >
               {isCheckingSession
-                ? 'Vérification...'
+                ? 'Session active détectée...'
                 : isLoading
                 ? 'Authentification...'
                 : cooldownSeconds > 0
