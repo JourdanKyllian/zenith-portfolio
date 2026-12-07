@@ -50,14 +50,31 @@ export default function AdminProtectedLayout({
     router.push('/admin/login');
   };
 
-  const navLinks = [
-    { href: '/admin/dashboard', icon: FolderKanban, label: 'Projets' },
-    { href: '/admin/categories', icon: Tags, label: 'Catégories' },
-    { href: '/admin/billetterie', icon: Ticket, label: 'Billetterie' },
-    { href: '/admin/activite', icon: Briefcase, label: 'Activité' },
-    { href: '/admin/zenith-run', icon: Trophy, label: 'Zenith Run' },
-    { href: '/admin/configuration', icon: Settings, label: 'Configuration' },
+  const navGroups = [
+    {
+      label: 'Portfolio',
+      items: [
+        { href: '/admin/dashboard', icon: FolderKanban, label: 'Projets' },
+        { href: '/admin/categories', icon: Tags, label: 'Catégories' },
+        { href: '/admin/configuration', icon: Settings, label: 'Configuration' },
+      ],
+    },
+    {
+      label: 'Comptabilité',
+      items: [
+        { href: '/admin/billetterie', icon: Ticket, label: 'Billetterie' },
+        { href: '/admin/activite', icon: Briefcase, label: 'Activité' },
+      ],
+    },
+    {
+      label: 'Jeu',
+      items: [
+        { href: '/admin/zenith-run', icon: Trophy, label: 'Zenith Run' },
+      ],
+    },
   ];
+
+  const navLinks = navGroups.flatMap((group) => group.items);
 
   if (!isAuthorized) {
     return (
@@ -90,27 +107,41 @@ export default function AdminProtectedLayout({
           )}
         </div>
 
-        <nav className="flex-1 space-y-2 w-full">
-          {navLinks.map((link) => {
-            const isActive = pathname === link.href || pathname?.startsWith(`${link.href}/`);
-            const Icon = link.icon;
+        <nav className="flex-1 space-y-5 w-full overflow-y-auto custom-scrollbar pr-0.5">
+          {navGroups.map((group, groupIdx) => (
+            <div key={group.label} className="space-y-1.5">
+              {!isSidebarCollapsed ? (
+                <p className="px-4 font-sub text-[9px] font-bold uppercase tracking-[0.25em] text-z-muted/60">
+                  {group.label}
+                </p>
+              ) : (
+                groupIdx > 0 && <div className="h-px w-6 mx-auto bg-z-border my-2" />
+              )}
 
-            return (
-              <Link 
-                key={link.href} 
-                href={link.href}
-                title={isSidebarCollapsed ? link.label : undefined}
-                className={`w-full flex items-center ${isSidebarCollapsed ? 'justify-center p-3' : 'gap-3 px-4 py-3'} rounded-lg text-xs font-bold uppercase tracking-widest transition-colors ${
-                  isActive 
-                    ? 'bg-z-blue/10 text-z-blue border border-z-blue/20 cursor-default' 
-                    : 'text-z-muted hover:text-white hover:bg-white/5 border border-transparent'
-                }`}
-              >
-                <Icon size={isSidebarCollapsed ? 20 : 16} />
-                {!isSidebarCollapsed && <span>{link.label}</span>}
-              </Link>
-            );
-          })}
+              <div className="space-y-1">
+                {group.items.map((link) => {
+                  const isActive = pathname === link.href || pathname?.startsWith(`${link.href}/`);
+                  const Icon = link.icon;
+
+                  return (
+                    <Link
+                      key={link.href}
+                      href={link.href}
+                      title={isSidebarCollapsed ? link.label : undefined}
+                      className={`w-full flex items-center ${isSidebarCollapsed ? 'justify-center p-3' : 'gap-3 px-4 py-2.5'} rounded-lg text-xs font-bold uppercase tracking-widest transition-colors ${
+                        isActive
+                          ? 'bg-z-blue/10 text-z-blue border border-z-blue/20 cursor-default'
+                          : 'text-z-muted hover:text-white hover:bg-white/5 border border-transparent'
+                      }`}
+                    >
+                      <Icon size={isSidebarCollapsed ? 20 : 16} />
+                      {!isSidebarCollapsed && <span>{link.label}</span>}
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
         </nav>
 
         <div className="mt-auto space-y-2 w-full">
