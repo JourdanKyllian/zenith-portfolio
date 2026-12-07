@@ -1,0 +1,165 @@
+'use server';
+
+import { createClient } from '@supabase/supabase-js';
+import { supabase } from '@/lib/supabase';
+import { verifyAdminAccessToken } from '@/lib/adminAuth';
+
+export type MissionStatus = 'prospect' | 'en_cours' | 'facturee' | 'annulee';
+
+export interface ClientMission {
+  id: number;
+  user_id: string;
+  client_name: string;
+  title: string;
+  category: string;
+  status: MissionStatus;
+  budget_cents: number;
+  deposit_cents: number;
+  tiime_ref: string | null;
+  planned_date: string | null;
+  cancel_reason: string | null;
+  notes: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface UpsertMissionInput {
+  id?: number;
+  client_name: string;
+  title: string;
+  category: string;
+  status: MissionStatus;
+  budget_euros: number;
+  deposit_euros: number;
+  tiime_ref: string;
+  planned_date: string;
+  cancel_reason: string;
+  notes: string;
+}
+
+function getAdminDb(accessToken?: string | null) {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+
+  if (url && serviceKey) {
+    return createClient(url, serviceKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+  }
+  if (url && anonKey && accessToken) {
+    return createClient(url, anonKey, {
+      global: { headers: { Authorization: `Bearer ${accessToken}` } },
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+  }
+  return supabase;
+}
+
+export async function getAdminMissions(accessToken?: string | null): Promise<{
+  missions: ClientMission[];
+  missingTable: boolean;
+}> {
+  const isAdmin = await verifyAdminAccessToken(accessToken);
+  const userId = process.env.NEXT_PUBLIC_PORTFOLIO_USER_ID;
+  const db = getAdminDb(accessToken);
+
+  if (!isAdmin || !db || !userId) {
+    return { missions: [], missingTable: false };
+  }
+
+  const { data, error } = await db
+    .from('client_missions')
+    .select('*')
+    .eq('user_id', userId)
+    .order('created_at', { ascending: false });
+
+  if (error) {
+    const isMissing =
+      error.code === '42P01' || error.message.toLowerCase().includes('client_missions');
+    return { missions: [], missingTable: isMissing };
+  }
+
+  return {
+    missions: (data as ClientMission[] | null) || [],
+    missingTable: false,
+  };
+}
+
+export async function upsertAdminMission(
+  input: UpsertMissionInput,
+  accessToken?: string | null
+): Promise<{ success: boolean; error?: string }> {
+  const isAdmin = await verifyAdminAccessToken(accessToken);
+  if (!isAdmin) {
+    return { success: false, error: 'Accès non autorisé.' };
+  }
+
+  const userId = process.env.NEXT_PUBLIC_PORTFOLIO_USER_ID;
+  const db = getAdminDb(accessToken);
+  if (!db || !userId) {
+    return { success: false, error: 'Configuration Supabase manquante.' };
+  }
+
+  const clientName = input.client_name.trim();
+  const title = input.title.trim();
+  if (!clientName || !title) {
+    return { success: false, error: 'Le nom du client et le titre sont obligatoires.' };
+  }
+
+  const budgetCents = Math.max(0, Math.round((Number(input.budget_euros) || 0) * 100));
+  const depositCents = Math.max(
+    0,
+    Math.min(budgetCents, Math.round((Number(input.deposit_euros) || 0) * 100))
+  );
+
+  const payload = {
+    user_id: userId,
+    client_name: clientName,
+    title,
+    category: input.category.trim() || 'Autre',
+    status: input.status,
+    budget_cents: budgetCents,
+    deposit_cents: input.status === 'facturee' ? budgetCents : depositCents,
+    tiime_ref: input.tiime_ref.trim() || null,
+    planned_date: input.planned_date.trim() || null,
+    cancel_reason: input.status === 'annulee' ? input.cancel_reason.trim() || null : null,
+    notes: input.notes.trim() || null,
+    updated_at: new Date().toISOString(),
+  };
+
+  if (input.id) {
+    const { error } = await db
+      .from('client_missions')
+      .update(payload)
+      .eq('id', input.id)
+      .eq('user_id', userId);
+    if (error) return { success: false, error: error.message };
+    return { success: true };
+  }
+
+  const { error } = await db.from('client_missions').insert([payload]);
+  if (error) return { success: false, error: error.message };
+  return { success: true };
+}
+
+export async function deleteAdminMission(
+  missionId: number,
+  accessToken?: string | null
+): Promise<{ success: boolean; error?: string }> {
+  const isAdmin = await verifyAdminAccessToken(accessToken);
+  if (!isAdmin) return { success: false, error: 'Accès non autorisé.' };
+
+  const userId = process.env.NEXT_PUBLIC_PORTFOLIO_USER_ID;
+  const db = getAdminDb(accessToken);
+  if (!db || !userId) return { success: false, error: 'Configuration manquante.' };
+
+  const { error } = await db
+    .from('client_missions')
+    .delete()
+    .eq('id', missionId)
+    .eq('user_id', userId);
+
+  if (error) return { success: false, error: error.message };
+  return { success: true };
+}

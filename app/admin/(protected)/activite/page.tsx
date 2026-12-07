@@ -1,0 +1,744 @@
+'use client';
+
+import { useEffect, useState, useMemo, useCallback } from 'react';
+import {
+  Briefcase,
+  Plus,
+  Search,
+  Download,
+  Edit3,
+  Trash2,
+  Loader2,
+  X,
+  TrendingUp,
+  Clock,
+  CheckCircle2,
+  Ban,
+} from 'lucide-react';
+import { supabase } from '@/lib/supabase';
+import Alert from '@/components/ui/Alert';
+import ConfirmModal from '@/components/ui/ConfirmModal';
+import {
+  getAdminMissions,
+  upsertAdminMission,
+  deleteAdminMission,
+  type ClientMission,
+  type MissionStatus,
+} from '@/app/actions/activite';
+
+const CATEGORIES = [
+  'Montage Vidéo',
+  'Cadrage / Captation',
+  'Design Graphique',
+  'Stratégie Social Media',
+  'Photographie',
+  'Autre',
+];
+
+const STATUS_META: Record<
+  MissionStatus,
+  { label: string; badgeClass: string }
+> = {
+  prospect: {
+    label: 'Devis / Potentiel',
+    badgeClass: 'bg-z-blue/15 text-z-blue border-z-blue/30',
+  },
+  en_cours: {
+    label: 'Validée / En cours',
+    badgeClass: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
+  },
+  facturee: {
+    label: 'Facturée / Payée',
+    badgeClass: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30',
+  },
+  annulee: {
+    label: 'Annulée',
+    badgeClass: 'bg-red-500/15 text-red-400 border-red-500/30',
+  },
+};
+
+function formatEuros(cents: number): string {
+  return `${(cents / 100).toLocaleString('fr-FR', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })} €`;
+}
+
+/**
+ * Tableau de bord de suivi d'activité (prestations, devis/budget potentiel,
+ * acomptes, annulations et références Tiime avec export CSV).
+ */
+export default function AdminActivitePage() {
+  const [missions, setMissions] = useState<ClientMission[]>([]);
+  const [missingTable, setMissingTable] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+  const [statusFilter, setStatusFilter] = useState<'all' | MissionStatus>('all');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [feedback, setFeedback] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
+
+  const [showForm, setShowForm] = useState(false);
+  const [editingId, setEditingId] = useState<number | undefined>(undefined);
+  const [clientName, setClientName] = useState('');
+  const [title, setTitle] = useState('');
+  const [category, setCategory] = useState(CATEGORIES[0]);
+  const [status, setStatus] = useState<MissionStatus>('prospect');
+  const [budgetEuros, setBudgetEuros] = useState('');
+  const [depositEuros, setDepositEuros] = useState('0');
+  const [tiimeRef, setTiimeRef] = useState('');
+  const [plannedDate, setPlannedDate] = useState('');
+  const [cancelReason, setCancelReason] = useState('');
+  const [notes, setNotes] = useState('');
+  const [isSaving, setIsSaving] = useState(false);
+
+  const [deleteTarget, setDeleteTarget] = useState<ClientMission | null>(null);
+
+  const refreshMissions = useCallback(async () => {
+    const { data: { session } } = await supabase.auth.getSession();
+    const res = await getAdminMissions(session?.access_token);
+    setMissions(res.missions);
+    setMissingTable(res.missingTable);
+    setIsLoading(false);
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      if (!active) return;
+      getAdminMissions(session?.access_token).then((res) => {
+        if (!active) return;
+        setMissions(res.missions);
+        setMissingTable(res.missingTable);
+        setIsLoading(false);
+      });
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const stats = useMemo(() => {
+    let potentialCents = 0;
+    let activeTotalCents = 0;
+    let remainingToCollectCents = 0;
+    let collectedCents = 0;
+    let canceledCents = 0;
+    let canceledCount = 0;
+
+    for (const m of missions) {
+      if (m.status === 'prospect') {
+        potentialCents += m.budget_cents;
+      } else if (m.status === 'en_cours') {
+        activeTotalCents += m.budget_cents;
+        collectedCents += m.deposit_cents;
+        remainingToCollectCents += Math.max(0, m.budget_cents - m.deposit_cents);
+      } else if (m.status === 'facturee') {
+        collectedCents += m.budget_cents;
+      } else if (m.status === 'annulee') {
+        canceledCents += m.budget_cents;
+        canceledCount += 1;
+      }
+    }
+
+    const cancelRate =
+      missions.length > 0 ? Math.round((canceledCount / missions.length) * 100) : 0;
+
+    return {
+      potentialCents,
+      activeTotalCents,
+      remainingToCollectCents,
+      collectedCents,
+      canceledCents,
+      canceledCount,
+      cancelRate,
+    };
+  }, [missions]);
+
+  const filteredMissions = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return missions.filter((m) => {
+      if (statusFilter !== 'all' && m.status !== statusFilter) return false;
+      if (!q) return true;
+      return (
+        m.client_name.toLowerCase().includes(q) ||
+        m.title.toLowerCase().includes(q) ||
+        m.category.toLowerCase().includes(q) ||
+        (m.tiime_ref ?? '').toLowerCase().includes(q)
+      );
+    });
+  }, [missions, statusFilter, searchQuery]);
+
+  function openNewForm() {
+    setEditingId(undefined);
+    setClientName('');
+    setTitle('');
+    setCategory(CATEGORIES[0]);
+    setStatus('prospect');
+    setBudgetEuros('');
+    setDepositEuros('0');
+    setTiimeRef('');
+    setPlannedDate('');
+    setCancelReason('');
+    setNotes('');
+    setShowForm(true);
+  }
+
+  function openEditForm(m: ClientMission) {
+    setEditingId(m.id);
+    setClientName(m.client_name);
+    setTitle(m.title);
+    setCategory(m.category);
+    setStatus(m.status);
+    setBudgetEuros((m.budget_cents / 100).toString());
+    setDepositEuros((m.deposit_cents / 100).toString());
+    setTiimeRef(m.tiime_ref ?? '');
+    setPlannedDate(m.planned_date ?? '');
+    setCancelReason(m.cancel_reason ?? '');
+    setNotes(m.notes ?? '');
+    setShowForm(true);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (isSaving) return;
+    setIsSaving(true);
+    setFeedback(null);
+
+    const { data: { session } } = await supabase.auth.getSession();
+    const res = await upsertAdminMission(
+      {
+        id: editingId,
+        client_name: clientName,
+        title,
+        category,
+        status,
+        budget_euros: Number(budgetEuros) || 0,
+        deposit_euros: Number(depositEuros) || 0,
+        tiime_ref: tiimeRef,
+        planned_date: plannedDate,
+        cancel_reason: cancelReason,
+        notes,
+      },
+      session?.access_token
+    );
+
+    if (res.success) {
+      setShowForm(false);
+      setFeedback({
+        text: editingId ? 'Prestation mise à jour.' : 'Prestation ajoutée au suivi.',
+        type: 'success',
+      });
+      await refreshMissions();
+    } else {
+      setFeedback({ text: res.error || 'Erreur lors de l’enregistrement.', type: 'error' });
+    }
+    setIsSaving(false);
+  }
+
+  async function handleConfirmDelete() {
+    if (!deleteTarget) return;
+    const target = deleteTarget;
+    setDeleteTarget(null);
+
+    const { data: { session } } = await supabase.auth.getSession();
+    const res = await deleteAdminMission(target.id, session?.access_token);
+    if (res.success) {
+      setMissions((prev) => prev.filter((m) => m.id !== target.id));
+      setFeedback({ text: `Prestation « ${target.title} » supprimée.`, type: 'success' });
+    } else {
+      setFeedback({ text: res.error || 'Suppression impossible.', type: 'error' });
+    }
+  }
+
+  function handleExportCsv() {
+    const header = [
+      'Client',
+      'Prestation',
+      'Categorie',
+      'Statut',
+      'Budget_EUR',
+      'Acompte_EUR',
+      'Reste_EUR',
+      'Ref_Tiime',
+      'Date_Prevue',
+      'Motif_Annulation',
+      'Notes',
+    ];
+
+    const escapeCsv = (val: string) => `"${val.replace(/"/g, '""')}"`;
+
+    const rows = filteredMissions.map((m) => {
+      const remaining =
+        m.status === 'annulee' || m.status === 'facturee'
+          ? 0
+          : Math.max(0, m.budget_cents - m.deposit_cents);
+      return [
+        m.client_name,
+        m.title,
+        m.category,
+        STATUS_META[m.status].label,
+        (m.budget_cents / 100).toFixed(2).replace('.', ','),
+        (m.deposit_cents / 100).toFixed(2).replace('.', ','),
+        (remaining / 100).toFixed(2).replace('.', ','),
+        m.tiime_ref ?? '',
+        m.planned_date ?? '',
+        m.cancel_reason ?? '',
+        m.notes ?? '',
+      ]
+        .map(escapeCsv)
+        .join(';');
+    });
+
+    const csvContent = '\uFEFF' + [header.join(';'), ...rows].join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `zenith-activite-${new Date().toISOString().slice(0, 10)}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
+  return (
+    <div className="max-w-7xl mx-auto p-2 sm:p-6 space-y-8">
+      <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-z-border pb-6">
+        <div>
+          <span className="font-sub text-[10px] font-bold uppercase tracking-[0.3em] text-z-blue">
+            Pilotage &amp; Tiime
+          </span>
+          <h1 className="font-display font-bold text-3xl uppercase tracking-tight text-white mt-1 flex items-center gap-3">
+            <Briefcase className="text-z-blue" size={28} />
+            Suivi d&apos;Activité
+          </h1>
+          <p className="text-xs text-z-muted mt-1">
+            Centralisez vos devis, budgets potentiels, acomptes, annulations et références Tiime.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            onClick={handleExportCsv}
+            disabled={filteredMissions.length === 0}
+            className="px-4 py-2.5 rounded-lg bg-z-card border border-z-border hover:border-z-blue/40 text-xs font-bold uppercase tracking-widest text-z-text hover:text-white inline-flex items-center gap-2 cursor-pointer transition-colors disabled:opacity-40"
+          >
+            <Download size={14} /> Export CSV
+          </button>
+
+          <button
+            type="button"
+            disabled={missingTable}
+            onClick={openNewForm}
+            className="btn-blue px-5 py-2.5 rounded-lg text-xs font-bold uppercase tracking-widest inline-flex items-center gap-2 cursor-pointer disabled:opacity-50"
+          >
+            <Plus size={15} /> Nouvelle prestation
+          </button>
+        </div>
+      </header>
+
+      {feedback && <Alert type={feedback.type}>{feedback.text}</Alert>}
+
+      {missingTable && (
+        <div className="p-5 rounded-xl bg-amber-500/10 border border-amber-500/30 space-y-2">
+          <p className="font-sub text-xs font-bold uppercase tracking-wider text-amber-400">
+            Table client_missions manquante dans Supabase
+          </p>
+          <p className="text-xs text-z-text/80">
+            Exécutez le script SQL de création de <code className="text-white">client_missions</code> dans Supabase SQL Editor pour activer le suivi d’activité.
+          </p>
+        </div>
+      )}
+
+      {/* KPIs financiers */}
+      <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <div className="p-5 rounded-xl bg-z-card border border-z-border space-y-2">
+          <div className="flex items-center justify-between text-z-blue">
+            <span className="font-sub text-[10px] font-bold uppercase tracking-[0.2em]">
+              Budget potentiel
+            </span>
+            <Clock size={16} />
+          </div>
+          <p className="font-display font-bold text-2xl sm:text-3xl text-white tabular-nums">
+            {formatEuros(stats.potentialCents)}
+          </p>
+          <p className="text-[11px] text-z-muted">Devis en attente / prospects</p>
+        </div>
+
+        <div className="p-5 rounded-xl bg-z-card border border-z-border space-y-2">
+          <div className="flex items-center justify-between text-amber-300">
+            <span className="font-sub text-[10px] font-bold uppercase tracking-[0.2em]">
+              En cours (reste dû)
+            </span>
+            <TrendingUp size={16} />
+          </div>
+          <p className="font-display font-bold text-2xl sm:text-3xl text-white tabular-nums">
+            {formatEuros(stats.activeTotalCents)}
+          </p>
+          <p className="text-[11px] text-z-muted tabular-nums">
+            Reste à encaisser : <strong className="text-amber-300">{formatEuros(stats.remainingToCollectCents)}</strong>
+          </p>
+        </div>
+
+        <div className="p-5 rounded-xl bg-z-card border border-z-border space-y-2">
+          <div className="flex items-center justify-between text-emerald-400">
+            <span className="font-sub text-[10px] font-bold uppercase tracking-[0.2em]">
+              Encaissé / Facturé
+            </span>
+            <CheckCircle2 size={16} />
+          </div>
+          <p className="font-display font-bold text-2xl sm:text-3xl text-white tabular-nums">
+            {formatEuros(stats.collectedCents)}
+          </p>
+          <p className="text-[11px] text-z-muted">Factures payées + acomptes</p>
+        </div>
+
+        <div className="p-5 rounded-xl bg-z-card border border-z-border space-y-2">
+          <div className="flex items-center justify-between text-red-400">
+            <span className="font-sub text-[10px] font-bold uppercase tracking-[0.2em]">
+              Annulations
+            </span>
+            <Ban size={16} />
+          </div>
+          <p className="font-display font-bold text-2xl sm:text-3xl text-white tabular-nums">
+            {formatEuros(stats.canceledCents)}
+          </p>
+          <p className="text-[11px] text-z-muted tabular-nums">
+            {stats.canceledCount} annulée{stats.canceledCount > 1 ? 's' : ''} ({stats.cancelRate}%)
+          </p>
+        </div>
+      </section>
+
+      {/* Formulaire ajout / édition */}
+      {showForm && (
+        <form
+          onSubmit={handleSubmit}
+          className="bg-z-card border border-z-blue/35 rounded-xl p-6 space-y-5 shadow-2xl"
+        >
+          <div className="flex items-center justify-between border-b border-z-border pb-3">
+            <h2 className="font-sub text-xs font-bold uppercase tracking-[0.2em] text-z-blue">
+              {editingId ? 'Modifier la prestation' : 'Nouvelle prestation'}
+            </h2>
+            <button
+              type="button"
+              onClick={() => setShowForm(false)}
+              className="p-1.5 text-z-muted hover:text-white cursor-pointer"
+              aria-label="Fermer le formulaire"
+            >
+              <X size={16} />
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="space-y-1.5">
+              <label className="text-[10px] uppercase font-bold tracking-widest text-z-muted ml-1">
+                Client / Marque *
+              </label>
+              <input
+                type="text"
+                required
+                value={clientName}
+                onChange={(e) => setClientName(e.target.value)}
+                placeholder="Ex : Club Triathlon Châlons"
+                className="w-full bg-z-bg border border-z-border rounded-lg p-3 text-sm text-white focus:border-z-blue focus:outline-none"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-[10px] uppercase font-bold tracking-widest text-z-muted ml-1">
+                Intitulé de la prestation *
+              </label>
+              <input
+                type="text"
+                required
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="Ex : Aftermovie + 5 Reels"
+                className="w-full bg-z-bg border border-z-border rounded-lg p-3 text-sm text-white focus:border-z-blue focus:outline-none"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-[10px] uppercase font-bold tracking-widest text-z-muted ml-1">
+                Catégorie
+              </label>
+              <select
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
+                className="w-full bg-z-bg border border-z-border rounded-lg p-3 text-sm text-white focus:border-z-blue focus:outline-none"
+              >
+                {CATEGORIES.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-[10px] uppercase font-bold tracking-widest text-z-muted ml-1">
+                Statut
+              </label>
+              <select
+                value={status}
+                onChange={(e) => setStatus(e.target.value as MissionStatus)}
+                className="w-full bg-z-bg border border-z-border rounded-lg p-3 text-sm text-white focus:border-z-blue focus:outline-none"
+              >
+                <option value="prospect">Devis / Potentiel</option>
+                <option value="en_cours">Validée / En cours</option>
+                <option value="facturee">Facturée / Payée</option>
+                <option value="annulee">Annulée</option>
+              </select>
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-[10px] uppercase font-bold tracking-widest text-z-muted ml-1">
+                Budget (€)
+              </label>
+              <input
+                type="number"
+                step="0.01"
+                min="0"
+                required
+                value={budgetEuros}
+                onChange={(e) => setBudgetEuros(e.target.value)}
+                placeholder="850"
+                className="w-full bg-z-bg border border-z-border rounded-lg p-3 text-sm text-white focus:border-z-blue focus:outline-none"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-[10px] uppercase font-bold tracking-widest text-z-muted ml-1">
+                Acompte encaissé (€)
+              </label>
+              <input
+                type="number"
+                step="0.01"
+                min="0"
+                value={depositEuros}
+                onChange={(e) => setDepositEuros(e.target.value)}
+                placeholder="0"
+                className="w-full bg-z-bg border border-z-border rounded-lg p-3 text-sm text-white focus:border-z-blue focus:outline-none"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-[10px] uppercase font-bold tracking-widest text-z-muted ml-1">
+                Référence Tiime (Devis / Facture)
+              </label>
+              <input
+                type="text"
+                value={tiimeRef}
+                onChange={(e) => setTiimeRef(e.target.value)}
+                placeholder="Ex : D-2026-014 / F-2026-009"
+                className="w-full bg-z-bg border border-z-border rounded-lg p-3 text-sm text-white focus:border-z-blue focus:outline-none"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-[10px] uppercase font-bold tracking-widest text-z-muted ml-1">
+                Date prévue / Échéance
+              </label>
+              <input
+                type="date"
+                value={plannedDate}
+                onChange={(e) => setPlannedDate(e.target.value)}
+                className="w-full bg-z-bg border border-z-border rounded-lg p-3 text-sm text-white focus:border-z-blue focus:outline-none"
+              />
+            </div>
+
+            {status === 'annulee' && (
+              <div className="space-y-1.5">
+                <label className="text-[10px] uppercase font-bold tracking-widest text-red-400 ml-1">
+                  Motif d&apos;annulation
+                </label>
+                <input
+                  type="text"
+                  value={cancelReason}
+                  onChange={(e) => setCancelReason(e.target.value)}
+                  placeholder="Ex : Budget client reporté / météo"
+                  className="w-full bg-z-bg border border-red-500/40 rounded-lg p-3 text-sm text-white focus:border-red-400 focus:outline-none"
+                />
+              </div>
+            )}
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="text-[10px] uppercase font-bold tracking-widest text-z-muted ml-1">
+              Notes internes
+            </label>
+            <textarea
+              rows={2}
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              placeholder="Livrables, matériel prévu, contact..."
+              className="w-full bg-z-bg border border-z-border rounded-lg p-3 text-sm text-white focus:border-z-blue focus:outline-none resize-none"
+            />
+          </div>
+
+          <div className="flex items-center gap-3">
+            <button
+              type="submit"
+              disabled={isSaving}
+              className="btn-blue px-6 py-2.5 rounded-lg text-xs font-bold uppercase tracking-widest inline-flex items-center gap-2 cursor-pointer disabled:opacity-60"
+            >
+              {isSaving && <Loader2 size={14} className="animate-spin" />}
+              {editingId ? 'Mettre à jour' : 'Enregistrer'}
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowForm(false)}
+              className="px-4 py-2.5 rounded-lg bg-white/5 text-xs font-bold uppercase tracking-widest text-z-muted hover:text-white cursor-pointer"
+            >
+              Annuler
+            </button>
+          </div>
+        </form>
+      )}
+
+      {/* Liste & filtres */}
+      <section className="bg-z-card border border-z-border rounded-xl p-6 space-y-5 shadow-xl">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="flex flex-wrap gap-2">
+            {(
+              [
+                ['all', 'Toutes'],
+                ['prospect', 'Devis / Potentiel'],
+                ['en_cours', 'En cours'],
+                ['facturee', 'Facturées'],
+                ['annulee', 'Annulées'],
+              ] as const
+            ).map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setStatusFilter(key)}
+                className={`px-3.5 py-2 rounded-lg text-[10px] font-sub font-bold uppercase tracking-wider border cursor-pointer transition-colors ${
+                  statusFilter === key
+                    ? 'bg-z-blue text-white border-z-blue'
+                    : 'bg-z-bg border-z-border text-z-muted hover:text-white'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
+          <div className="relative w-full lg:w-72">
+            <Search
+              size={14}
+              className="absolute left-3.5 top-1/2 -translate-y-1/2 text-z-muted pointer-events-none"
+            />
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Client, prestation, réf. Tiime..."
+              className="w-full bg-z-bg border border-z-border rounded-lg py-2 pl-9 pr-3 text-xs text-white placeholder:text-z-muted/50 focus:border-z-blue focus:outline-none"
+            />
+          </div>
+        </div>
+
+        {isLoading ? (
+          <p className="text-xs text-z-muted py-10 text-center animate-pulse">
+            Chargement des prestations...
+          </p>
+        ) : filteredMissions.length === 0 ? (
+          <p className="text-xs text-z-muted py-10 text-center">
+            Aucune prestation enregistrée pour ce filtre.
+          </p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="border-b border-z-border text-[10px] font-sub uppercase tracking-widest text-z-muted">
+                  <th className="py-3 pr-4">Client &amp; Prestation</th>
+                  <th className="py-3 pr-4">Statut</th>
+                  <th className="py-3 pr-4">Budget</th>
+                  <th className="py-3 pr-4">Réf. Tiime</th>
+                  <th className="py-3 pr-4">Date</th>
+                  <th className="py-3 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-white/5 text-xs">
+                {filteredMissions.map((m) => {
+                  const meta = STATUS_META[m.status];
+                  return (
+                    <tr key={m.id} className="hover:bg-white/[0.02] transition-colors">
+                      <td className="py-3.5 pr-4">
+                        <p className="font-bold text-white">{m.client_name}</p>
+                        <p className="text-z-muted">
+                          {m.title} · <span className="text-z-text/60">{m.category}</span>
+                        </p>
+                        {m.status === 'annulee' && m.cancel_reason && (
+                          <p className="text-[11px] text-red-400/90 mt-0.5">
+                            Motif : {m.cancel_reason}
+                          </p>
+                        )}
+                      </td>
+                      <td className="py-3.5 pr-4">
+                        <span
+                          className={`inline-block px-2.5 py-1 rounded-md border text-[10px] font-sub font-bold uppercase tracking-wider whitespace-nowrap ${meta.badgeClass}`}
+                        >
+                          {meta.label}
+                        </span>
+                      </td>
+                      <td className="py-3.5 pr-4 tabular-nums">
+                        <p className="font-sub font-bold text-white">
+                          {formatEuros(m.budget_cents)}
+                        </p>
+                        {m.status === 'en_cours' && m.deposit_cents > 0 && (
+                          <p className="text-[10px] text-emerald-400">
+                            Acompte : {formatEuros(m.deposit_cents)}
+                          </p>
+                        )}
+                      </td>
+                      <td className="py-3.5 pr-4 font-mono text-[11px] text-z-muted">
+                        {m.tiime_ref || '—'}
+                      </td>
+                      <td className="py-3.5 pr-4 text-z-muted tabular-nums whitespace-nowrap">
+                        {m.planned_date
+                          ? new Date(m.planned_date).toLocaleDateString('fr-FR')
+                          : '—'}
+                      </td>
+                      <td className="py-3.5 text-right whitespace-nowrap">
+                        <div className="inline-flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => openEditForm(m)}
+                            title="Modifier"
+                            className="p-2 rounded-lg border border-z-border bg-z-bg text-z-muted hover:text-white hover:border-z-blue/40 cursor-pointer transition-colors"
+                          >
+                            <Edit3 size={14} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setDeleteTarget(m)}
+                            title="Supprimer"
+                            className="p-2 rounded-lg border border-z-border bg-z-bg text-red-400 hover:bg-red-500/10 cursor-pointer transition-colors"
+                          >
+                            <Trash2 size={14} />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      <ConfirmModal
+        isOpen={Boolean(deleteTarget)}
+        title={
+          deleteTarget
+            ? `Supprimer la prestation « ${deleteTarget.title} » ?`
+            : 'Supprimer cette prestation ?'
+        }
+        onConfirm={handleConfirmDelete}
+        onCancel={() => setDeleteTarget(null)}
+      />
+    </div>
+  );
+}
