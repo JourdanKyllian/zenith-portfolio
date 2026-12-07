@@ -163,6 +163,9 @@ async function isPseudoBlockedByAi(pseudo: string): Promise<boolean> {
           generationConfig: {
             temperature: 0,
             maxOutputTokens: 8,
+            thinkingConfig: {
+              thinkingBudget: 0,
+            },
           },
         }),
         cache: 'no-store',
