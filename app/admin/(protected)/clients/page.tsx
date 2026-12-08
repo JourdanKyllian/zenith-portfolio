@@ -482,17 +482,14 @@ export default function AdminClientsPage() {
                           </span>
                         </div>
 
-                        {/* Pied de carte : Société/Club + N° série */}
-                        <div className="absolute bottom-2.5 inset-x-2.5 flex items-end justify-between gap-1.5">
+                        {/* Pied de carte : Société/Club en pleine largeur */}
+                        <div className="absolute bottom-2.5 inset-x-2.5">
                           <p
-                            className="text-[10px] text-white/85 truncate font-medium"
+                            className="text-xs sm:text-sm text-white/90 truncate font-semibold drop-shadow"
                             title={c.company || 'Particulier'}
                           >
                             {c.company || 'Particulier'}
                           </p>
-                          <span className="text-[10px] font-mono text-white/70 shrink-0 tabular-nums">
-                            {formatSerial(c.id)}
-                          </span>
                         </div>
                       </div>
                     </button>
