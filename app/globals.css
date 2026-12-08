@@ -3,7 +3,7 @@
 @font-face {
   font-family: 'Martyric';
   src: url('/fonts/Martyric.ttf') format('truetype');
-  font-display: swap;
+  font-display: block;
 }
 
 @layer utilities {

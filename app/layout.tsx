@@ -83,6 +83,14 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   return (
     <html lang="fr" data-scroll-behavior="smooth">
       <head>
+        <link
+          rel="preload"
+          href="/fonts/Martyric.ttf"
+          as="font"
+          type="font/ttf"
+          crossOrigin="anonymous"
+          fetchPriority="high"
+        />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       </head>
       <body className={`${rajdhani.variable} ${roboto.variable} ${montserrat.variable} antialiased flex flex-col min-h-screen`}>
