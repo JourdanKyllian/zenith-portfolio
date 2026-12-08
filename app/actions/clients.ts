@@ -57,8 +57,19 @@ function getAdminDb(accessToken?: string | null) {
 const CLIENT_PUBLIC_COLUMNS =
   'id, name, company, email, phone, siret, address, tiime_client_ref, photo_url, notes, created_at, updated_at';
 
-export async function getAdminClients(accessToken?: string | null): Promise<{
+export interface GetClientsOptions {
+  search?: string;
+  offset?: number;
+  limit?: number;
+}
+
+export async function getAdminClients(
+  accessToken?: string | null,
+  options: GetClientsOptions = {}
+): Promise<{
   clients: ClientProfile[];
+  totalCount: number;
+  hasMore: boolean;
   missingTable: boolean;
 }> {
   const isAdmin = await verifyAdminAccessToken(accessToken);
@@ -66,23 +77,41 @@ export async function getAdminClients(accessToken?: string | null): Promise<{
   const db = getAdminDb(accessToken);
 
   if (!isAdmin || !db || !userId) {
-    return { clients: [], missingTable: false };
+    return { clients: [], totalCount: 0, hasMore: false, missingTable: false };
   }
 
-  const { data, error } = await db
+  const offset = Math.max(0, options.offset ?? 0);
+  const limit = Math.min(Math.max(options.limit ?? 12, 1), 50);
+  const rawSearch = (options.search ?? '').trim().replace(/[,%()]/g, ' ');
+
+  let query = db
     .from('clients')
-    .select(CLIENT_PUBLIC_COLUMNS)
-    .eq('user_id', userId)
-    .order('name', { ascending: true });
+    .select(CLIENT_PUBLIC_COLUMNS, { count: 'exact' })
+    .eq('user_id', userId);
+
+  if (rawSearch) {
+    query = query.or(
+      `name.ilike.%${rawSearch}%,company.ilike.%${rawSearch}%,email.ilike.%${rawSearch}%,siret.ilike.%${rawSearch}%,tiime_client_ref.ilike.%${rawSearch}%`
+    );
+  }
+
+  const { data, count, error } = await query
+    .order('name', { ascending: true })
+    .range(offset, offset + limit - 1);
 
   if (error) {
     const isMissing =
       error.code === '42P01' || error.message.toLowerCase().includes('clients');
-    return { clients: [], missingTable: isMissing };
+    return { clients: [], totalCount: 0, hasMore: false, missingTable: isMissing };
   }
 
+  const rows = (data as ClientProfile[] | null) || [];
+  const totalCount = count ?? rows.length;
+
   return {
-    clients: (data as ClientProfile[] | null) || [],
+    clients: rows,
+    totalCount,
+    hasMore: offset + rows.length < totalCount,
     missingTable: false,
   };
 }

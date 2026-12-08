@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useMemo, useRef } from 'react';
+import { useEffect, useState, useRef, useCallback } from 'react';
 import {
   Users,
   Plus,
@@ -13,8 +13,6 @@ import {
   Mail,
   Copy,
   Check,
-  ChevronLeft,
-  ChevronRight,
   LayoutGrid,
   List,
   Image as ImageIcon,
@@ -98,13 +96,13 @@ function buildMrzLine(name: string, company: string): string {
  */
 export default function AdminClientsPage() {
   const [clients, setClients] = useState<ClientProfile[]>([]);
+  const [totalCount, setTotalCount] = useState(0);
+  const [hasMore, setHasMore] = useState(false);
   const [missingTable, setMissingTable] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [viewMode, setViewMode] = useState<'collection' | 'list'>('collection');
-  const [currentPage, setCurrentPage] = useState(1);
-  const [listPageSize, setListPageSize] = useState(6);
-  const [collectionPageSize, setCollectionPageSize] = useState(12);
   const [feedback, setFeedback] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
@@ -123,31 +121,37 @@ export default function AdminClientsPage() {
 
   const [deleteTarget, setDeleteTarget] = useState<ClientProfile | null>(null);
   const accessTokenRef = useRef<string | null>(null);
+  const sentinelRef = useRef<HTMLDivElement>(null);
+  const isInitialMountRef = useRef(true);
 
-  useEffect(() => {
-    const computeSizes = () => {
-      if (window.innerWidth < 768) {
-        setListPageSize(6);
-        setCollectionPageSize(6);
-      } else {
-        const rows = Math.floor((window.innerHeight - 360) / 68);
-        setListPageSize(Math.max(5, Math.min(9, rows)));
-        setCollectionPageSize(window.innerWidth >= 1280 ? 12 : 8);
-      }
-    };
-    computeSizes();
-    window.addEventListener('resize', computeSizes);
-    return () => window.removeEventListener('resize', computeSizes);
-  }, []);
+  const loadClientsPage = useCallback(
+    async (search: string, offset: number, limit: number, append: boolean) => {
+      const token =
+        accessTokenRef.current ??
+        (await supabase.auth.getSession()).data.session?.access_token;
+      const res = await getAdminClients(token, { search, offset, limit });
+      setClients((prev) => {
+        if (!append) return res.clients;
+        const seen = new Set(prev.map((c) => c.id));
+        return [...prev, ...res.clients.filter((c) => !seen.has(c.id))];
+      });
+      setTotalCount(res.totalCount);
+      setHasMore(res.hasMore);
+      setMissingTable(res.missingTable);
+    },
+    []
+  );
 
   useEffect(() => {
     let active = true;
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (!active) return;
       accessTokenRef.current = session?.access_token ?? null;
-      getAdminClients(session?.access_token).then((res) => {
+      getAdminClients(session?.access_token, { offset: 0, limit: 12 }).then((res) => {
         if (!active) return;
         setClients(res.clients);
+        setTotalCount(res.totalCount);
+        setHasMore(res.hasMore);
         setMissingTable(res.missingTable);
         setIsLoading(false);
       });
@@ -161,23 +165,37 @@ export default function AdminClientsPage() {
     };
   }, []);
 
-  const filteredClients = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    if (!q) return clients;
-    return clients.filter((c) =>
-      [c.name, c.company, c.email, c.phone, c.siret, c.tiime_client_ref, c.address]
-        .filter(Boolean)
-        .some((val) => (val ?? '').toLowerCase().includes(q))
-    );
-  }, [clients, searchQuery]);
+  useEffect(() => {
+    if (isInitialMountRef.current) {
+      isInitialMountRef.current = false;
+      return;
+    }
+    const timer = setTimeout(() => {
+      void loadClientsPage(searchQuery, 0, 12, false);
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [searchQuery, loadClientsPage]);
 
-  const activePageSize = viewMode === 'collection' ? collectionPageSize : listPageSize;
-  const totalPages = Math.max(1, Math.ceil(filteredClients.length / activePageSize));
-  const safePage = Math.min(currentPage, totalPages);
-  const paginatedClients = useMemo(() => {
-    const start = (safePage - 1) * activePageSize;
-    return filteredClients.slice(start, start + activePageSize);
-  }, [filteredClients, safePage, activePageSize]);
+  useEffect(() => {
+    if (!hasMore || isLoading || isLoadingMore) return;
+    const node = sentinelRef.current;
+    if (!node) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setIsLoadingMore(true);
+          void loadClientsPage(searchQuery, clients.length, 6, true).finally(() => {
+            setIsLoadingMore(false);
+          });
+        }
+      },
+      { rootMargin: '220px' }
+    );
+
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [hasMore, isLoading, isLoadingMore, searchQuery, clients.length, loadClientsPage]);
 
   function openNewForm() {
     setEditingId(undefined);
@@ -240,6 +258,9 @@ export default function AdminClientsPage() {
           : [...prev, savedClient];
         return next.sort((a, b) => a.name.localeCompare(b.name, 'fr'));
       });
+      if (!editingId) {
+        setTotalCount((c) => c + 1);
+      }
       setShowForm(false);
       setFeedback({
         text: editingId ? 'Carte d’identité client mise à jour.' : 'Client ajouté à la collection.',
@@ -257,6 +278,7 @@ export default function AdminClientsPage() {
     const snapshot = clients;
     setDeleteTarget(null);
     setClients((prev) => prev.filter((c) => c.id !== target.id));
+    setTotalCount((c) => Math.max(0, c - 1));
 
     const token =
       accessTokenRef.current ?? (await supabase.auth.getSession()).data.session?.access_token;
@@ -270,6 +292,7 @@ export default function AdminClientsPage() {
       setFeedback({ text: `Fiche de « ${target.name} » supprimée.`, type: 'success' });
     } else {
       setClients(snapshot);
+      setTotalCount(snapshot.length);
       setFeedback({ text: res.error || 'Suppression impossible.', type: 'error' });
     }
   }
@@ -311,10 +334,7 @@ export default function AdminClientsPage() {
             <input
               type="search"
               value={searchQuery}
-              onChange={(e) => {
-                setSearchQuery(e.target.value);
-                setCurrentPage(1);
-              }}
+              onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Nom, société, SIRET..."
               className="w-full bg-z-card border border-z-border rounded-lg py-2 pl-8 pr-3 text-xs text-white placeholder:text-z-muted/50 focus:border-z-blue focus:outline-none"
             />
@@ -327,10 +347,7 @@ export default function AdminClientsPage() {
           >
             <button
               type="button"
-              onClick={() => {
-                setViewMode('collection');
-                setCurrentPage(1);
-              }}
+              onClick={() => setViewMode('collection')}
               title="Vue Collection (cartes)"
               className={`px-2.5 py-1.5 rounded-md text-[11px] font-bold uppercase tracking-wider inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
                 viewMode === 'collection'
@@ -343,10 +360,7 @@ export default function AdminClientsPage() {
             </button>
             <button
               type="button"
-              onClick={() => {
-                setViewMode('list');
-                setCurrentPage(1);
-              }}
+              onClick={() => setViewMode('list')}
               title="Vue Liste"
               className={`px-2.5 py-1.5 rounded-md text-[11px] font-bold uppercase tracking-wider inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
                 viewMode === 'list'
@@ -394,13 +408,8 @@ export default function AdminClientsPage() {
         <section className="space-y-4">
           <div className="flex items-center justify-between text-xs text-z-muted px-1">
             <span className="font-mono tabular-nums">
-              {filteredClients.length} carte{filteredClients.length > 1 ? 's' : ''}
+              {clients.length} / {totalCount} carte{totalCount > 1 ? 's' : ''}
             </span>
-            {!isLoading && filteredClients.length > 0 && (
-              <span className="tabular-nums">
-                Page {safePage}/{totalPages}
-              </span>
-            )}
           </div>
 
           {isLoading ? (
@@ -412,14 +421,14 @@ export default function AdminClientsPage() {
                 </div>
               ))}
             </div>
-          ) : filteredClients.length === 0 ? (
+          ) : clients.length === 0 ? (
             <div className="bg-z-card border border-z-border rounded-xl p-12 text-center text-z-muted">
               <Users size={40} className="mx-auto text-z-muted/30 mb-3" />
               <p className="text-xs">Aucun client enregistré pour le moment.</p>
             </div>
           ) : (
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
-              {paginatedClients.map((c) => {
+              {clients.map((c) => {
                 const imgSrc = resolveDriveImageUrl(c.photo_url);
                 return (
                   <div key={c.id} className="group flex flex-col gap-2">
@@ -540,34 +549,6 @@ export default function AdminClientsPage() {
               })}
             </div>
           )}
-
-          {!isLoading && filteredClients.length > 0 && (
-            <div className="px-4 py-3 rounded-xl bg-z-card border border-z-border flex items-center justify-between gap-4 text-xs text-z-muted">
-              <span className="tabular-nums">
-                {filteredClients.length} carte{filteredClients.length > 1 ? 's' : ''} · Page {safePage}/{totalPages}
-              </span>
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  disabled={safePage <= 1}
-                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                  aria-label="Page précédente"
-                  className="w-8 h-8 rounded-lg border border-z-border bg-z-bg flex items-center justify-center hover:text-white hover:border-z-blue/40 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-                >
-                  <ChevronLeft size={14} />
-                </button>
-                <button
-                  type="button"
-                  disabled={safePage >= totalPages}
-                  onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                  aria-label="Page suivante"
-                  className="w-8 h-8 rounded-lg border border-z-border bg-z-bg flex items-center justify-center hover:text-white hover:border-z-blue/40 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-                >
-                  <ChevronRight size={14} />
-                </button>
-              </div>
-            </div>
-          )}
         </section>
       ) : (
         /* VUE LISTE (TABLEAU FIXE) */
@@ -585,7 +566,7 @@ export default function AdminClientsPage() {
               </thead>
               <tbody className="divide-y divide-z-border text-xs">
                 {isLoading ? (
-                  Array.from({ length: listPageSize }).map((_, idx) => (
+                  Array.from({ length: 6 }).map((_, idx) => (
                     <tr key={idx} className="animate-pulse">
                       <td className="p-4">
                         <div className="h-4 w-36 bg-z-blue/15 rounded mb-1.5" />
@@ -609,7 +590,7 @@ export default function AdminClientsPage() {
                       </td>
                     </tr>
                   ))
-                ) : filteredClients.length === 0 ? (
+                ) : clients.length === 0 ? (
                   <tr>
                     <td colSpan={5} className="p-12 text-center text-z-muted">
                       <Users size={40} className="mx-auto text-z-muted/30 mb-3" />
@@ -618,7 +599,7 @@ export default function AdminClientsPage() {
                   </tr>
                 ) : (
                   <>
-                    {paginatedClients.map((c) => {
+                    {clients.map((c) => {
                       const imgSrc = resolveDriveImageUrl(c.photo_url);
                       return (
                         <tr key={c.id} className="hover:bg-white/[0.02] transition-colors">
@@ -720,50 +701,23 @@ export default function AdminClientsPage() {
                         </tr>
                       );
                     })}
-                    {Array.from({
-                      length: Math.max(0, listPageSize - paginatedClients.length),
-                    }).map((_, idx) => (
-                      <tr key={`spacer-${idx}`} aria-hidden="true" className="select-none pointer-events-none">
-                        <td colSpan={5} className="p-4">
-                          <p className="font-bold invisible">&nbsp;</p>
-                          <p className="mt-0.5 invisible">&nbsp;</p>
-                        </td>
-                      </tr>
-                    ))}
                   </>
                 )}
               </tbody>
             </table>
           </div>
-
-          {!isLoading && filteredClients.length > 0 && (
-            <div className="px-4 py-3 border-t border-z-border bg-white/[0.02] flex items-center justify-between gap-4 text-xs text-z-muted">
-              <span className="tabular-nums">
-                {filteredClients.length} client{filteredClients.length > 1 ? 's' : ''} · Page {safePage}/{totalPages}
-              </span>
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  disabled={safePage <= 1}
-                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                  aria-label="Page précédente"
-                  className="w-8 h-8 rounded-lg border border-z-border bg-z-bg flex items-center justify-center hover:text-white hover:border-z-blue/40 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-                >
-                  <ChevronLeft size={14} />
-                </button>
-                <button
-                  type="button"
-                  disabled={safePage >= totalPages}
-                  onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                  aria-label="Page suivante"
-                  className="w-8 h-8 rounded-lg border border-z-border bg-z-bg flex items-center justify-center hover:text-white hover:border-z-blue/40 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-                >
-                  <ChevronRight size={14} />
-                </button>
-              </div>
-            </div>
-          )}
         </section>
+      )}
+
+      {hasMore && (
+        <div ref={sentinelRef} className="py-4 flex items-center justify-center text-xs text-z-muted">
+          {isLoadingMore && (
+            <span className="inline-flex items-center gap-2">
+              <Loader2 size={14} className="animate-spin text-z-blue" />
+              Préchargement des fiches suivantes...
+            </span>
+          )}
+        </div>
       )}
 
       {/* MODALE CARTE D'IDENTITÉ — ZENITH PRODUCTION */}

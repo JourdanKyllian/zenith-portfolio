@@ -33,11 +33,13 @@ import {
 } from '@/app/actions/auditLog';
 import {
   getAdminMissions,
+  getAdminMissionStats,
   upsertAdminMission,
   importAdminMissions,
   deleteAdminMission,
   type ClientMission,
   type MissionStatus,
+  type MissionKpiSummary,
   type UpsertMissionInput,
 } from '@/app/actions/activite';
 
@@ -208,26 +210,25 @@ function parseMissionsImportFile(text: string, fileName: string): UpsertMissionI
 
 export default function AdminActivitePage() {
   const [missions, setMissions] = useState<ClientMission[]>([]);
+  const [totalCount, setTotalCount] = useState(0);
+  const [hasMore, setHasMore] = useState(false);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const [stats, setStats] = useState<MissionKpiSummary>({
+    potentialCents: 0,
+    activeTotalCents: 0,
+    remainingToCollectCents: 0,
+    collectedCents: 0,
+    canceledCents: 0,
+    canceledCount: 0,
+    cancelRate: 0,
+  });
   const [missingTable, setMissingTable] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState<'all' | MissionStatus>('all');
   const [searchQuery, setSearchQuery] = useState('');
-  const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize, setPageSize] = useState(6);
-
-  useEffect(() => {
-    const computeSize = () => {
-      if (window.innerWidth < 768) {
-        setPageSize(6);
-      } else {
-        const rows = Math.floor((window.innerHeight - 470) / 58);
-        setPageSize(Math.max(4, Math.min(9, rows)));
-      }
-    };
-    computeSize();
-    window.addEventListener('resize', computeSize);
-    return () => window.removeEventListener('resize', computeSize);
-  }, []);
+  const tableContainerRef = useRef<HTMLDivElement>(null);
+  const missionSentinelRef = useRef<HTMLDivElement>(null);
+  const isInitialMountRef = useRef(true);
   const [viewMode, setViewMode] = useState<'list' | 'calendar' | 'logs'>('list');
   const [logs, setLogs] = useState<AdminActivityLog[]>([]);
   const [logsMissingTable, setLogsMissingTable] = useState(false);
@@ -284,22 +285,66 @@ export default function AdminActivitePage() {
   const [isImporting, setIsImporting] = useState(false);
   const importInputRef = useRef<HTMLInputElement>(null);
 
+  const loadMissionsChunk = useCallback(
+    async (
+      search: string,
+      statusVal: 'all' | MissionStatus,
+      offset: number,
+      limit: number,
+      append: boolean
+    ) => {
+      const { data: { session } } = await supabase.auth.getSession();
+      const res = await getAdminMissions(session?.access_token, {
+        search,
+        status: statusVal,
+        offset,
+        limit,
+      });
+      setMissions((prev) => {
+        if (!append) return res.missions;
+        const seen = new Set(prev.map((m) => m.id));
+        return [...prev, ...res.missions.filter((m) => !seen.has(m.id))];
+      });
+      setTotalCount(res.totalCount);
+      setHasMore(res.hasMore);
+      setMissingTable(res.missingTable);
+    },
+    []
+  );
+
   const refreshMissions = useCallback(async () => {
     const { data: { session } } = await supabase.auth.getSession();
-    const res = await getAdminMissions(session?.access_token);
+    const [res, nextStats] = await Promise.all([
+      getAdminMissions(session?.access_token, {
+        search: searchQuery,
+        status: statusFilter,
+        offset: 0,
+        limit: 12,
+      }),
+      getAdminMissionStats(session?.access_token),
+    ]);
     setMissions(res.missions);
+    setTotalCount(res.totalCount);
+    setHasMore(res.hasMore);
     setMissingTable(res.missingTable);
+    setStats(nextStats);
     setIsLoading(false);
-  }, []);
+  }, [searchQuery, statusFilter]);
 
   useEffect(() => {
     let active = true;
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (!active) return;
-      getAdminMissions(session?.access_token).then((res) => {
+      Promise.all([
+        getAdminMissions(session?.access_token, { offset: 0, limit: 12 }),
+        getAdminMissionStats(session?.access_token),
+      ]).then(([res, nextStats]) => {
         if (!active) return;
         setMissions(res.missions);
+        setTotalCount(res.totalCount);
+        setHasMore(res.hasMore);
         setMissingTable(res.missingTable);
+        setStats(nextStats);
         setIsLoading(false);
       });
     });
@@ -308,42 +353,52 @@ export default function AdminActivitePage() {
     };
   }, []);
 
-  const stats = useMemo(() => {
-    let potentialCents = 0;
-    let activeTotalCents = 0;
-    let remainingToCollectCents = 0;
-    let collectedCents = 0;
-    let canceledCents = 0;
-    let canceledCount = 0;
-
-    for (const m of missions) {
-      if (m.status === 'prospect') {
-        potentialCents += m.budget_cents;
-      } else if (m.status === 'en_cours') {
-        activeTotalCents += m.budget_cents;
-        collectedCents += m.deposit_cents;
-        remainingToCollectCents += Math.max(0, m.budget_cents - m.deposit_cents);
-      } else if (m.status === 'facturee') {
-        collectedCents += m.budget_cents;
-      } else if (m.status === 'annulee') {
-        canceledCents += m.budget_cents;
-        canceledCount += 1;
-      }
+  useEffect(() => {
+    if (isInitialMountRef.current) {
+      isInitialMountRef.current = false;
+      return;
     }
+    const timer = setTimeout(() => {
+      void loadMissionsChunk(searchQuery, statusFilter, 0, 12, false);
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [searchQuery, statusFilter, loadMissionsChunk]);
 
-    const cancelRate =
-      missions.length > 0 ? Math.round((canceledCount / missions.length) * 100) : 0;
+  useEffect(() => {
+    if (viewMode !== 'list' || !hasMore || isLoading || isLoadingMore) return;
+    const node = missionSentinelRef.current;
+    if (!node) return;
 
-    return {
-      potentialCents,
-      activeTotalCents,
-      remainingToCollectCents,
-      collectedCents,
-      canceledCents,
-      canceledCount,
-      cancelRate,
-    };
-  }, [missions]);
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setIsLoadingMore(true);
+          void loadMissionsChunk(
+            searchQuery,
+            statusFilter,
+            missions.length,
+            6,
+            true
+          ).finally(() => {
+            setIsLoadingMore(false);
+          });
+        }
+      },
+      { root: tableContainerRef.current, rootMargin: '160px' }
+    );
+
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [
+    viewMode,
+    hasMore,
+    isLoading,
+    isLoadingMore,
+    searchQuery,
+    statusFilter,
+    missions.length,
+    loadMissionsChunk,
+  ]);
 
   const filteredMissions = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -358,13 +413,6 @@ export default function AdminActivitePage() {
       );
     });
   }, [missions, statusFilter, searchQuery]);
-
-  const totalPages = Math.max(1, Math.ceil(filteredMissions.length / pageSize));
-  const safePage = Math.min(currentPage, totalPages);
-  const paginatedMissions = useMemo(() => {
-    const start = (safePage - 1) * pageSize;
-    return filteredMissions.slice(start, start + pageSize);
-  }, [filteredMissions, safePage, pageSize]);
 
   function openNewForm() {
     setEditingId(undefined);
@@ -1289,7 +1337,7 @@ export default function AdminActivitePage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/5">
-                {Array.from({ length: pageSize }).map((_, idx) => (
+                {Array.from({ length: 6 }).map((_, idx) => (
                   <tr key={idx} className="animate-pulse">
                     <td className="py-3.5 pr-4">
                       <div className="h-4 w-40 bg-z-blue/15 rounded mb-1.5" />
@@ -1608,9 +1656,12 @@ export default function AdminActivitePage() {
           </p>
         ) : (
           <div>
-            <div className="overflow-x-auto">
+            <div
+              ref={tableContainerRef}
+              className="overflow-x-auto max-h-[520px] overflow-y-auto custom-scrollbar"
+            >
               <table className="w-full text-left border-collapse table-fixed min-w-[760px]">
-              <thead>
+              <thead className="sticky top-0 bg-z-card z-10">
                 <tr className="border-b border-z-border text-[10px] font-sub uppercase tracking-widest text-z-muted">
                   <th className="py-3 pr-4 w-[36%]">Client &amp; Prestation</th>
                   <th className="py-3 pr-4 w-[18%]">Statut</th>
@@ -1621,7 +1672,7 @@ export default function AdminActivitePage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/5 text-xs">
-                {paginatedMissions.map((m) => {
+                {filteredMissions.map((m) => {
                   const meta = STATUS_META[m.status];
                   return (
                     <tr key={m.id} className="hover:bg-white/[0.02] transition-colors">
@@ -1684,44 +1735,24 @@ export default function AdminActivitePage() {
                     </tr>
                   );
                 })}
-                {Array.from({
-                  length: Math.max(0, pageSize - paginatedMissions.length),
-                }).map((_, idx) => (
-                  <tr key={`spacer-${idx}`} aria-hidden="true" className="select-none pointer-events-none">
-                    <td colSpan={6} className="py-3.5 pr-4">
-                      <p className="font-bold invisible">&nbsp;</p>
-                      <p className="text-xs invisible">&nbsp;</p>
-                    </td>
-                  </tr>
-                ))}
               </tbody>
             </table>
+              {hasMore && (
+                <div ref={missionSentinelRef} className="py-3 flex items-center justify-center text-xs text-z-muted">
+                  {isLoadingMore && (
+                    <span className="inline-flex items-center gap-2">
+                      <Loader2 size={13} className="animate-spin text-z-blue" />
+                      Préchargement des lignes suivantes...
+                    </span>
+                  )}
+                </div>
+              )}
             </div>
 
-            <div className="pt-4 mt-2 border-t border-z-border flex items-center justify-between gap-4 text-xs text-z-muted">
+            <div className="pt-3 mt-2 border-t border-z-border flex items-center justify-between gap-4 text-xs text-z-muted">
               <span className="tabular-nums">
-                {filteredMissions.length} prestation{filteredMissions.length > 1 ? 's' : ''} · Page {safePage}/{totalPages}
+                {filteredMissions.length} / {totalCount} prestation{totalCount > 1 ? 's' : ''}
               </span>
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  disabled={safePage <= 1}
-                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                  aria-label="Page précédente"
-                  className="w-8 h-8 rounded-lg border border-z-border bg-z-bg flex items-center justify-center hover:text-white hover:border-z-blue/40 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-                >
-                  <ChevronLeft size={14} />
-                </button>
-                <button
-                  type="button"
-                  disabled={safePage >= totalPages}
-                  onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                  aria-label="Page suivante"
-                  className="w-8 h-8 rounded-lg border border-z-border bg-z-bg flex items-center justify-center hover:text-white hover:border-z-blue/40 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-                >
-                  <ChevronRight size={14} />
-                </button>
-              </div>
             </div>
           </div>
         )}

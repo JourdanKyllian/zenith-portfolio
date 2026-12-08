@@ -61,8 +61,92 @@ function getAdminDb(accessToken?: string | null) {
 const MISSION_COLUMNS =
   'id, client_name, title, category, status, budget_cents, deposit_cents, tiime_ref, planned_date, cancel_reason, notes, created_at, updated_at';
 
-export async function getAdminMissions(accessToken?: string | null): Promise<{
+export interface MissionKpiSummary {
+  potentialCents: number;
+  activeTotalCents: number;
+  remainingToCollectCents: number;
+  collectedCents: number;
+  canceledCents: number;
+  canceledCount: number;
+  cancelRate: number;
+}
+
+export interface GetMissionsOptions {
+  search?: string;
+  status?: 'all' | MissionStatus;
+  offset?: number;
+  limit?: number;
+}
+
+/**
+ * Calcule les KPIs globaux avec uniquement 3 colonnes numériques (ultra-léger).
+ */
+export async function getAdminMissionStats(
+  accessToken?: string | null
+): Promise<MissionKpiSummary> {
+  const empty: MissionKpiSummary = {
+    potentialCents: 0,
+    activeTotalCents: 0,
+    remainingToCollectCents: 0,
+    collectedCents: 0,
+    canceledCents: 0,
+    canceledCount: 0,
+    cancelRate: 0,
+  };
+
+  const isAdmin = await verifyAdminAccessToken(accessToken);
+  const userId = process.env.NEXT_PUBLIC_PORTFOLIO_USER_ID;
+  const db = getAdminDb(accessToken);
+  if (!isAdmin || !db || !userId) return empty;
+
+  const { data, error } = await db
+    .from('client_missions')
+    .select('status, budget_cents, deposit_cents')
+    .eq('user_id', userId);
+
+  if (error || !data) return empty;
+
+  const rows = data as { status: MissionStatus; budget_cents: number; deposit_cents: number }[];
+  let potentialCents = 0;
+  let activeTotalCents = 0;
+  let remainingToCollectCents = 0;
+  let collectedCents = 0;
+  let canceledCents = 0;
+  let canceledCount = 0;
+
+  for (const m of rows) {
+    if (m.status === 'prospect') {
+      potentialCents += m.budget_cents;
+    } else if (m.status === 'en_cours') {
+      activeTotalCents += m.budget_cents;
+      collectedCents += m.deposit_cents;
+      remainingToCollectCents += Math.max(0, m.budget_cents - m.deposit_cents);
+    } else if (m.status === 'facturee') {
+      collectedCents += m.budget_cents;
+    } else if (m.status === 'annulee') {
+      canceledCents += m.budget_cents;
+      canceledCount += 1;
+    }
+  }
+
+  return {
+    potentialCents,
+    activeTotalCents,
+    remainingToCollectCents,
+    collectedCents,
+    canceledCents,
+    canceledCount,
+    cancelRate: rows.length > 0 ? Math.round((canceledCount / rows.length) * 100) : 0,
+  };
+}
+
+export async function getAdminMissions(
+  accessToken?: string | null,
+  options: GetMissionsOptions = {}
+): Promise<{
   missions: ClientMission[];
+  totalCount: number;
+  hasMore: boolean;
   missingTable: boolean;
 }> {
   const isAdmin = await verifyAdminAccessToken(accessToken);
@@ -70,23 +154,44 @@ export async function getAdminMissions(accessToken?: string | null): Promise<{
   const db = getAdminDb(accessToken);
 
   if (!isAdmin || !db || !userId) {
-    return { missions: [], missingTable: false };
+    return { missions: [], totalCount: 0, hasMore: false, missingTable: false };
   }
 
-  const { data, error } = await db
+  const offset = Math.max(0, options.offset ?? 0);
+  const limit = Math.min(Math.max(options.limit ?? 12, 1), 100);
+  const rawSearch = (options.search ?? '').trim().replace(/[,%()]/g, ' ');
+
+  let query = db
     .from('client_missions')
-    .select(MISSION_COLUMNS)
-    .eq('user_id', userId)
-    .order('created_at', { ascending: false });
+    .select(MISSION_COLUMNS, { count: 'exact' })
+    .eq('user_id', userId);
+
+  if (options.status && options.status !== 'all') {
+    query = query.eq('status', options.status);
+  }
+  if (rawSearch) {
+    query = query.or(
+      `client_name.ilike.%${rawSearch}%,title.ilike.%${rawSearch}%,category.ilike.%${rawSearch}%,tiime_ref.ilike.%${rawSearch}%`
+    );
+  }
+
+  const { data, count, error } = await query
+    .order('created_at', { ascending: false })
+    .range(offset, offset + limit - 1);
 
   if (error) {
     const isMissing =
       error.code === '42P01' || error.message.toLowerCase().includes('client_missions');
-    return { missions: [], missingTable: isMissing };
+    return { missions: [], totalCount: 0, hasMore: false, missingTable: isMissing };
   }
 
+  const rows = (data as ClientMission[] | null) || [];
+  const totalCount = count ?? rows.length;
+
   return {
-    missions: (data as ClientMission[] | null) || [],
+    missions: rows,
+    totalCount,
+    hasMore: offset + rows.length < totalCount,
     missingTable: false,
   };
 }

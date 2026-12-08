@@ -106,6 +106,7 @@ export async function POST(request: Request) {
 
         const typedEv = ev as { title: string; event_date: string; venue: string } | null;
         const formattedPrice = (typed.total_cents / 100).toFixed(2).replace('.', ',');
+        const qrImageUrl = `https://quickchart.io/qr?text=${encodeURIComponent(typed.ticket_code)}&size=280&margin=2&ecLevel=H&centerImageUrl=${encodeURIComponent('https://zenithproduction.fr/icon.png')}&centerImageSizeRatio=0.22`;
 
         const ticketingResend = getTicketingResendClient();
         if (ticketingResend) {
@@ -116,15 +117,17 @@ export async function POST(request: Request) {
           await ticketingResend.emails.send({
             from: fromAddress,
             to: typed.buyer_email,
-            subject: `Votre billet [${typed.ticket_code}] — ${typedEv?.title || 'Événement Zenith Production'}`,
+            subject: `Votre e-billet [${typed.ticket_code}] — ${typedEv?.title || 'Événement Zenith Production'}`,
             html: `
               <div style="font-family: sans-serif; line-height: 1.6; color: #151522; max-width: 600px; margin: 0 auto; padding: 24px; border: 1px solid #eee; border-radius: 12px;">
-                <h2 style="color: #007BFF; margin-top: 0;">Confirmation de réservation</h2>
+                <h2 style="color: #007BFF; margin-top: 0;">Votre e-billet Zenith Production</h2>
                 <p>Bonjour <strong>${typed.buyer_name}</strong>,</p>
                 <p>Votre paiement de <strong>${formattedPrice} €</strong> pour <strong>${typed.quantity} place(s)</strong> est confirmé.</p>
-                <div style="background: #f4f7fb; border: 1px solid #dce8ff; border-radius: 10px; padding: 18px; text-align: center; margin: 20px 0;">
-                  <p style="margin: 0; font-size: 11px; text-transform: uppercase; letter-spacing: 2px; color: #555;">Code Billet à présenter à l'entrée</p>
-                  <p style="margin: 8px 0 0 0; font-size: 26px; font-weight: bold; letter-spacing: 4px; color: #007BFF;">${typed.ticket_code}</p>
+                <div style="background: #0B101B; color: #ffffff; border: 1px solid #1e293b; border-radius: 14px; padding: 22px; text-align: center; margin: 20px 0;">
+                  <p style="margin: 0 0 12px 0; font-size: 11px; text-transform: uppercase; letter-spacing: 2px; color: #94a3b8;">Présentez ce QR Code à l'entrée</p>
+                  <img src="${qrImageUrl}" alt="QR Code billet ${typed.ticket_code}" width="220" height="220" style="display: block; margin: 0 auto; border-radius: 10px; background: #ffffff; padding: 8px;" />
+                  <p style="margin: 14px 0 0 0; font-size: 22px; font-weight: bold; letter-spacing: 4px; color: #38bdf8;">${typed.ticket_code}</p>
+                  <p style="margin: 6px 0 0 0; font-size: 11px; color: #94a3b8;">Valable 1 seule fois · ${typed.quantity} place(s)</p>
                 </div>
                 ${
                   typedEv
