@@ -1,8 +1,9 @@
 'use client';
 
 import { useEffect, useState, useCallback } from 'react';
-import { History, RefreshCw } from 'lucide-react';
+import { History, RefreshCw, Lock } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
+import { ACTIVE_PROFILE_STORAGE_KEY } from '@/components/admin/AdminProfileSelector';
 import {
   getAdminActivityLogs,
   type AdminActivityLog,
@@ -11,12 +12,13 @@ import {
 
 /**
  * Page dédiée au Journal d'activité (Logs) sous la catégorie Activité.
- * Permet de filtrer par profil (Morgan, Axel, Gabin), par section et de trier.
+ * Réservée uniquement au sous-compte de Gabin (`profile_id === 'grass'`).
  */
 export default function AdminLogsPage() {
   const [logs, setLogs] = useState<AdminActivityLog[]>([]);
   const [missingTable, setMissingTable] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+  const [isAuthorizedProfile, setIsAuthorizedProfile] = useState<boolean | null>(null);
   const [actorFilter, setActorFilter] = useState<string>('ALL');
   const [entityFilter, setEntityFilter] = useState<string>('ALL');
   const [sortBy, setSortBy] = useState<LogSortField>('created_at');
@@ -29,6 +31,12 @@ export default function AdminLogsPage() {
       nextSortBy = sortBy,
       nextAsc = ascending
     ) => {
+      const profileId = window.localStorage.getItem(ACTIVE_PROFILE_STORAGE_KEY);
+      if (profileId !== 'grass') {
+        setIsAuthorizedProfile(false);
+        setIsLoading(false);
+        return;
+      }
       setIsLoading(true);
       const { data: { session } } = await supabase.auth.getSession();
       const res = await getAdminActivityLogs(session?.access_token, {
@@ -37,6 +45,7 @@ export default function AdminLogsPage() {
         sortBy: nextSortBy,
         ascending: nextAsc,
         limit: 50,
+        profileId,
       });
       setLogs(res.logs);
       setMissingTable(res.missingTable);
@@ -47,14 +56,22 @@ export default function AdminLogsPage() {
 
   useEffect(() => {
     let active = true;
+    const profileId = window.localStorage.getItem(ACTIVE_PROFILE_STORAGE_KEY);
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (!active) return;
+      if (profileId !== 'grass') {
+        setIsAuthorizedProfile(false);
+        setIsLoading(false);
+        return;
+      }
+      setIsAuthorizedProfile(true);
       getAdminActivityLogs(session?.access_token, {
         actor: 'ALL',
         entityType: 'ALL',
         sortBy: 'created_at',
         ascending: false,
         limit: 50,
+        profileId,
       }).then((res) => {
         if (!active) return;
         setLogs(res.logs);
@@ -66,6 +83,22 @@ export default function AdminLogsPage() {
       active = false;
     };
   }, []);
+
+  if (isAuthorizedProfile === false) {
+    return (
+      <div className="max-w-xl mx-auto mt-16 p-8 rounded-2xl bg-z-card border border-z-border text-center space-y-3 shadow-2xl">
+        <div className="w-12 h-12 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 flex items-center justify-center mx-auto">
+          <Lock size={22} />
+        </div>
+        <h1 className="font-display font-bold text-xl uppercase tracking-wide text-white">
+          Accès réservé à Gabin
+        </h1>
+        <p className="text-xs text-z-muted">
+          Le journal des logs est uniquement accessible depuis le profil de Gabin (Bulbizarre).
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div className="max-w-7xl mx-auto p-2 sm:p-4 space-y-5">

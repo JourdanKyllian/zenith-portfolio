@@ -75,11 +75,13 @@ export interface GetLogsOptions {
   sortBy?: LogSortField;
   ascending?: boolean;
   limit?: number;
+  profileId?: string | null;
 }
 
 /**
  * Récupère le strict minimum des entrées du journal d'activité admin
  * avec filtrage et tri directement exécutés côté PostgreSQL.
+ * Accès réservé au sous-compte de Gabin (`profileId === 'grass'`).
  */
 export async function getAdminActivityLogs(
   accessToken?: string | null,
@@ -89,7 +91,7 @@ export async function getAdminActivityLogs(
   const userId = process.env.NEXT_PUBLIC_PORTFOLIO_USER_ID;
   const db = getAdminDb(accessToken);
 
-  if (!isAdmin || !db || !userId) {
+  if (!isAdmin || !db || !userId || options.profileId !== 'grass') {
     return { logs: [], missingTable: false };
   }
 

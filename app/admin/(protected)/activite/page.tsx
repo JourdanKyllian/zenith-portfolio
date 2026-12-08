@@ -25,7 +25,10 @@ import {
 import { supabase } from '@/lib/supabase';
 import Toast from '@/components/ui/Toast';
 import ConfirmModal from '@/components/ui/ConfirmModal';
-import { getActiveActorName } from '@/components/admin/AdminProfileSelector';
+import {
+  ACTIVE_PROFILE_STORAGE_KEY,
+  getActiveActorName,
+} from '@/components/admin/AdminProfileSelector';
 import {
   getAdminActivityLogs,
   type AdminActivityLog,
@@ -237,6 +240,9 @@ export default function AdminActivitePage() {
   const [logEntityFilter, setLogEntityFilter] = useState<string>('ALL');
   const [logSortBy, setLogSortBy] = useState<LogSortField>('created_at');
   const [logAscending, setLogAscending] = useState<boolean>(false);
+  const isGabinProfile =
+    typeof window !== 'undefined' &&
+    window.localStorage.getItem(ACTIVE_PROFILE_STORAGE_KEY) === 'grass';
 
   const fetchLogs = useCallback(
     async (
@@ -247,12 +253,14 @@ export default function AdminActivitePage() {
     ) => {
       setLogsLoading(true);
       const { data: { session } } = await supabase.auth.getSession();
+      const profileId = window.localStorage.getItem(ACTIVE_PROFILE_STORAGE_KEY);
       const res = await getAdminActivityLogs(session?.access_token, {
         actor,
         entityType,
         sortBy,
         ascending,
         limit: 50,
+        profileId,
       });
       setLogs(res.logs);
       setLogsMissingTable(res.missingTable);
@@ -1271,18 +1279,20 @@ export default function AdminActivitePage() {
               >
                 <CalendarIcon size={13} /> Calendrier
               </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setViewMode('logs');
-                  void fetchLogs();
-                }}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-[10px] font-sub font-bold uppercase tracking-wider cursor-pointer transition-colors ${
-                  viewMode === 'logs' ? 'bg-z-blue text-white' : 'text-z-muted hover:text-white'
-                }`}
-              >
-                <History size={13} /> Journal
-              </button>
+              {isGabinProfile && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setViewMode('logs');
+                    void fetchLogs();
+                  }}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-[10px] font-sub font-bold uppercase tracking-wider cursor-pointer transition-colors ${
+                    viewMode === 'logs' ? 'bg-z-blue text-white' : 'text-z-muted hover:text-white'
+                  }`}
+                >
+                  <History size={13} /> Journal
+                </button>
+              )}
             </div>
             {(
               [
