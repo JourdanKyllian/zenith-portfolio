@@ -228,6 +228,41 @@
   .animate-waterjet { animation: zenith-waterjet 2.2s ease-out infinite; }
   .animate-vine { animation: zenith-vine 2.8s ease-in-out infinite; }
 
+  @keyframes zenith-flame {
+    0%, 100% { transform: scaleY(1) skewX(0deg); }
+    25% { transform: scaleY(1.14) skewX(4deg); }
+    50% { transform: scaleY(0.9) skewX(-4deg); }
+    75% { transform: scaleY(1.08) skewX(2deg); }
+  }
+  @keyframes zenith-flow { to { stroke-dashoffset: -100; } }
+  @keyframes zenith-flow-rev { to { stroke-dashoffset: 100; } }
+  @keyframes zenith-sway {
+    0%, 100% { transform: rotate(-2.5deg); }
+    50% { transform: rotate(2.5deg); }
+  }
+  @keyframes zenith-leaf {
+    0%, 100% { transform: rotate(-10deg) scale(1); }
+    50% { transform: rotate(10deg) scale(1.12); }
+  }
+  @keyframes zenith-bubble {
+    0% { transform: translateY(0) scale(0.6); opacity: 0; }
+    30% { opacity: 0.9; }
+    100% { transform: translateY(-54px) scale(1.1); opacity: 0; }
+  }
+  .animate-flame { animation: zenith-flame 1.1s ease-in-out infinite; }
+  .animate-flow { animation: zenith-flow 3s linear infinite; }
+  .animate-flow-rev { animation: zenith-flow-rev 4s linear infinite; }
+  .animate-sway { animation: zenith-sway 4.5s ease-in-out infinite; }
+  .animate-leaf { animation: zenith-leaf 3s ease-in-out infinite; }
+  .animate-bubble { animation: zenith-bubble 2.6s ease-out infinite; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .animate-flame, .animate-flow, .animate-flow-rev, .animate-sway,
+    .animate-leaf, .animate-bubble, .animate-ember, .animate-waterjet, .animate-vine {
+      animation: none;
+    }
+  }
+
   /* Masque en dégradé pour adoucir les bords de la pellicule (Effet Bowling) */
   .mask-edges {
     mask-image: linear-gradient(to right, transparent, black 15%, black 85%, transparent);
