@@ -1,7 +1,17 @@
 'use client';
 
-import { useState } from 'react';
-import { Flame, Droplets, Sprout, Edit3, Check, X, Sparkles, ShieldCheck } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import {
+  Flame,
+  Droplets,
+  Sprout,
+  Edit3,
+  Check,
+  X,
+  ShieldCheck,
+  ImagePlus,
+  ArrowRight,
+} from 'lucide-react';
 
 export type StarterTheme = 'fire' | 'water' | 'grass';
 
@@ -113,447 +123,465 @@ interface AdminProfileSelectorProps {
   onUpdateProfiles: (updated: AdminProfile[]) => void;
 }
 
-interface StarterStyle {
-  borderGradient: string;
-  glow: string;
-  badgeBg: string;
-  textColor: string;
-  bgRadial: string;
+interface StarterTokens {
+  borderClass: string;
+  hoverBorderClass: string;
+  ringClass: string;
+  badgeClass: string;
+  accentText: string;
+  emptyBackdrop: string;
+  ambientGlow: string;
 }
 
-const STARTER_STYLES: Record<StarterTheme, StarterStyle> = {
+const STARTER_TOKENS: Record<StarterTheme, StarterTokens> = {
   fire: {
-    borderGradient: 'from-yellow-300 via-orange-500 to-red-600',
-    glow: 'shadow-[0_0_60px_rgba(249,115,22,0.5)] hover:shadow-[0_0_90px_rgba(249,115,22,0.75)]',
-    badgeBg: 'bg-orange-500/30 border-orange-300/60 text-orange-100',
-    textColor: 'text-orange-300',
-    bgRadial: 'radial-gradient(circle at 50% 80%, rgba(249,115,22,0.55), rgba(20,8,6,0.97) 70%)',
+    borderClass: 'border-orange-400/25',
+    hoverBorderClass: 'group-hover:border-orange-400/55',
+    ringClass: 'group-focus-visible:ring-orange-400/70',
+    badgeClass: 'bg-orange-950/70 border-orange-400/35 text-orange-200',
+    accentText: 'text-orange-300',
+    emptyBackdrop:
+      'radial-gradient(ellipse 85% 65% at 50% 85%, rgba(234, 88, 12, 0.28), rgba(14, 10, 12, 0.96) 72%)',
+    ambientGlow: 'shadow-[0_24px_56px_rgba(0,0,0,0.68),0_0_32px_rgba(234,88,12,0.16)]',
   },
   water: {
-    borderGradient: 'from-cyan-200 via-sky-500 to-blue-700',
-    glow: 'shadow-[0_0_60px_rgba(6,182,212,0.45)] hover:shadow-[0_0_90px_rgba(6,182,212,0.7)]',
-    badgeBg: 'bg-cyan-500/30 border-cyan-200/60 text-cyan-50',
-    textColor: 'text-cyan-300',
-    bgRadial: 'radial-gradient(circle at 50% 80%, rgba(6,182,212,0.5), rgba(5,12,24,0.97) 70%)',
+    borderClass: 'border-cyan-400/25',
+    hoverBorderClass: 'group-hover:border-cyan-300/55',
+    ringClass: 'group-focus-visible:ring-cyan-400/70',
+    badgeClass: 'bg-sky-950/70 border-cyan-400/35 text-cyan-100',
+    accentText: 'text-cyan-300',
+    emptyBackdrop:
+      'radial-gradient(ellipse 85% 65% at 50% 85%, rgba(14, 165, 233, 0.25), rgba(8, 13, 22, 0.96) 72%)',
+    ambientGlow: 'shadow-[0_24px_56px_rgba(0,0,0,0.68),0_0_32px_rgba(14,165,233,0.16)]',
   },
   grass: {
-    borderGradient: 'from-lime-300 via-emerald-500 to-green-700',
-    glow: 'shadow-[0_0_60px_rgba(16,185,129,0.45)] hover:shadow-[0_0_90px_rgba(16,185,129,0.7)]',
-    badgeBg: 'bg-emerald-500/30 border-emerald-200/60 text-emerald-50',
-    textColor: 'text-emerald-300',
-    bgRadial: 'radial-gradient(circle at 50% 80%, rgba(16,185,129,0.5), rgba(5,16,10,0.97) 70%)',
+    borderClass: 'border-emerald-400/25',
+    hoverBorderClass: 'group-hover:border-emerald-300/55',
+    ringClass: 'group-focus-visible:ring-emerald-400/70',
+    badgeClass: 'bg-emerald-950/70 border-emerald-400/35 text-emerald-100',
+    accentText: 'text-emerald-300',
+    emptyBackdrop:
+      'radial-gradient(ellipse 85% 65% at 50% 85%, rgba(16, 185, 129, 0.24), rgba(8, 15, 13, 0.96) 72%)',
+    ambientGlow: 'shadow-[0_24px_56px_rgba(0,0,0,0.68),0_0_32px_rgba(16,185,129,0.15)]',
   },
 };
 
-function StarterIcon({ theme, size = 16 }: { theme: StarterTheme; size?: number }) {
+function StarterIcon({ theme, size = 14 }: { theme: StarterTheme; size?: number }) {
   if (theme === 'fire') return <Flame size={size} />;
   if (theme === 'water') return <Droplets size={size} />;
   return <Sprout size={size} />;
 }
 
 /**
- * Langue de flamme SVG multi-couches (halo rouge, langue orange, cœur jaune-blanc).
+ * Calcule un point (x, y) sur le périmètre d'un rectangle arrondi pour u ∈ [0, 1].
  */
-function FlameTongue({
-  height,
-  delay,
-  duration,
+function pointOnRoundedRect(
+  u: number,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number
+): { px: number; py: number } {
+  const rad = Math.min(r, w / 2, h / 2);
+  const topLen = w - 2 * rad;
+  const sideLen = h - 2 * rad;
+  const arcLen = (Math.PI * rad) / 2;
+  const total = 2 * topLen + 2 * sideLen + 4 * arcLen;
+  let d = (((u % 1) + 1) % 1) * total;
+
+  if (d < topLen) return { px: x + rad + d, py: y };
+  d -= topLen;
+  if (d < arcLen) {
+    const a = -Math.PI / 2 + (d / arcLen) * (Math.PI / 2);
+    return { px: x + w - rad + Math.cos(a) * rad, py: y + rad + Math.sin(a) * rad };
+  }
+  d -= arcLen;
+  if (d < sideLen) return { px: x + w, py: y + rad + d };
+  d -= sideLen;
+  if (d < arcLen) {
+    const a = (d / arcLen) * (Math.PI / 2);
+    return { px: x + w - rad + Math.cos(a) * rad, py: y + h - rad + Math.sin(a) * rad };
+  }
+  d -= arcLen;
+  if (d < topLen) return { px: x + w - rad - d, py: y + h };
+  d -= topLen;
+  if (d < arcLen) {
+    const a = Math.PI / 2 + (d / arcLen) * (Math.PI / 2);
+    return { px: x + rad + Math.cos(a) * rad, py: y + h - rad + Math.sin(a) * rad };
+  }
+  d -= arcLen;
+  if (d < sideLen) return { px: x, py: y + h - rad - d };
+  d -= sideLen;
+  const a = Math.PI + (d / arcLen) * (Math.PI / 2);
+  return { px: x + rad + Math.cos(a) * rad, py: y + rad + Math.sin(a) * rad };
+}
+
+interface FireParticle {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  radius: number;
+  life: number;
+  maxLife: number;
+  phase: number;
+  isSpark: boolean;
+}
+
+interface BubbleParticle {
+  x: number;
+  y: number;
+  vy: number;
+  radius: number;
+  phase: number;
+  side: -1 | 1;
+}
+
+interface SporeParticle {
+  x: number;
+  y: number;
+  vy: number;
+  radius: number;
+  phase: number;
+  isGold: boolean;
+}
+
+/**
+ * Canvas 2D léger (~35-45 particules max, DPR plafonné à 1.5, 60 fps)
+ * dessinant des effets organiques autour de la carte sans aucune forme clipart.
+ */
+function ElementCanvas({
+  theme,
+  paused,
+  hovered,
 }: {
-  height: number;
-  delay: number;
-  duration: number;
+  theme: StarterTheme;
+  paused: boolean;
+  hovered: boolean;
 }) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const hoveredRef = useRef(hovered);
+
+  useEffect(() => {
+    hoveredRef.current = hovered;
+  }, [hovered]);
+
+  useEffect(() => {
+    if (paused) return;
+    if (typeof window === 'undefined') return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    let rafId = 0;
+    let width = 0;
+    let height = 0;
+    const pad = 20;
+
+    const resize = () => {
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      width = rect.width;
+      height = rect.height;
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+
+    resize();
+    const ro = new ResizeObserver(resize);
+    ro.observe(canvas);
+
+    // Initialisation des particules selon l'élément
+    const fireParticles: FireParticle[] = [];
+    const spawnFire = (p: FireParticle, randomStart: boolean) => {
+      const cardW = Math.max(40, width - pad * 2);
+      const cardH = Math.max(40, height - pad * 2);
+      const zone = Math.random();
+      p.isSpark = Math.random() < 0.24;
+      if (zone < 0.56) {
+        // Bord supérieur
+        p.x = pad + 14 + Math.random() * Math.max(10, cardW - 28);
+        p.y = pad + 4 + (randomStart ? -Math.random() * 16 : 0);
+      } else if (zone < 0.78) {
+        // Bord gauche
+        p.x = pad + 2;
+        p.y = pad + 24 + Math.random() * Math.max(10, cardH * 0.72);
+      } else {
+        // Bord droit
+        p.x = width - pad - 2;
+        p.y = pad + 24 + Math.random() * Math.max(10, cardH * 0.72);
+      }
+      p.vx = (Math.random() - 0.5) * (p.isSpark ? 0.5 : 0.25);
+      p.vy = -(p.isSpark ? 0.8 + Math.random() * 1.1 : 0.45 + Math.random() * 0.75);
+      p.radius = p.isSpark ? 1.2 + Math.random() * 1.4 : 8 + Math.random() * 12;
+      p.maxLife = p.isSpark ? 45 + Math.random() * 35 : 32 + Math.random() * 28;
+      p.life = randomStart ? Math.random() * p.maxLife : 0;
+      p.phase = Math.random() * Math.PI * 2;
+    };
+
+    if (theme === 'fire') {
+      for (let i = 0; i < 40; i++) {
+        const p: FireParticle = {
+          x: 0,
+          y: 0,
+          vx: 0,
+          vy: 0,
+          radius: 8,
+          life: 0,
+          maxLife: 40,
+          phase: 0,
+          isSpark: false,
+        };
+        spawnFire(p, true);
+        fireParticles.push(p);
+      }
+    }
+
+    const bubbles: BubbleParticle[] = [];
+    if (theme === 'water') {
+      for (let i = 0; i < 14; i++) {
+        const side: -1 | 1 = i % 2 === 0 ? -1 : 1;
+        bubbles.push({
+          x: 0,
+          y: pad + Math.random() * Math.max(40, height - pad * 2),
+          vy: -(0.35 + Math.random() * 0.45),
+          radius: 1.8 + Math.random() * 2.6,
+          phase: Math.random() * Math.PI * 2,
+          side,
+        });
+      }
+    }
+
+    const spores: SporeParticle[] = [];
+    if (theme === 'grass') {
+      for (let i = 0; i < 20; i++) {
+        spores.push({
+          x: Math.random() * Math.max(100, width),
+          y: Math.random() * Math.max(100, height),
+          vy: -(0.18 + Math.random() * 0.32),
+          radius: 1.4 + Math.random() * 2.2,
+          phase: Math.random() * Math.PI * 2,
+          isGold: i % 4 === 0,
+        });
+      }
+    }
+
+    const drawCornerVine = (
+      startX: number,
+      startY: number,
+      dirX: number,
+      dirY: number,
+      length: number,
+      t: number,
+      seed: number
+    ) => {
+      const sway = Math.sin(t * 0.9 + seed) * 5;
+      const sway2 = Math.cos(t * 0.7 + seed * 1.4) * 6;
+      const cp1x = startX + dirX * (length * 0.38) + sway;
+      const cp1y = startY + dirY * (length * 0.28) - sway2 * 0.5;
+      const cp2x = startX + dirX * (length * 0.72) - sway2;
+      const cp2y = startY + dirY * (length * 0.68) + sway * 0.6;
+      const endX = startX + dirX * length + sway * 0.8;
+      const endY = startY + dirY * length + sway2 * 0.6;
+
+      ctx.save();
+      ctx.globalCompositeOperation = 'source-over';
+      const grad = ctx.createLinearGradient(startX, startY, endX, endY);
+      grad.addColorStop(0, 'rgba(16, 185, 129, 0.58)');
+      grad.addColorStop(0.6, 'rgba(52, 211, 153, 0.38)');
+      grad.addColorStop(1, 'rgba(110, 231, 183, 0.0)');
+
+      ctx.strokeStyle = grad;
+      ctx.lineWidth = 2;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(startX, startY);
+      ctx.bezierCurveTo(cp1x, cp1y, cp2x, cp2y, endX, endY);
+      ctx.stroke();
+
+      // Petites feuilles organiques le long de la courbe
+      for (const s of [0.35, 0.68]) {
+        const inv = 1 - s;
+        const bx =
+          inv * inv * inv * startX +
+          3 * inv * inv * s * cp1x +
+          3 * inv * s * s * cp2x +
+          s * s * s * endX;
+        const by =
+          inv * inv * inv * startY +
+          3 * inv * inv * s * cp1y +
+          3 * inv * s * s * cp2y +
+          s * s * s * endY;
+        const leafAngle = Math.atan2(dirY, dirX) + (s === 0.35 ? 0.65 : -0.65) + Math.sin(t * 1.3 + seed + s * 4) * 0.14;
+        ctx.save();
+        ctx.translate(bx, by);
+        ctx.rotate(leafAngle);
+        ctx.fillStyle = s === 0.35 ? 'rgba(52, 211, 153, 0.52)' : 'rgba(134, 239, 172, 0.42)';
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.quadraticCurveTo(5, -3.5, 10, 0);
+        ctx.quadraticCurveTo(5, 3.5, 0, 0);
+        ctx.fill();
+        ctx.restore();
+      }
+      ctx.restore();
+    };
+
+    const render = (now: number) => {
+      rafId = window.requestAnimationFrame(render);
+      if (document.hidden || width === 0 || height === 0) return;
+
+      const t = now * 0.001;
+      const boost = hoveredRef.current ? 1.25 : 1;
+      ctx.clearRect(0, 0, width, height);
+
+      const cardX = pad;
+      const cardY = pad;
+      const cardW = Math.max(40, width - pad * 2);
+      const cardH = Math.max(40, height - pad * 2);
+
+      if (theme === 'fire') {
+        ctx.globalCompositeOperation = 'lighter';
+        for (const p of fireParticles) {
+          p.life += boost;
+          if (p.life >= p.maxLife) {
+            spawnFire(p, false);
+            continue;
+          }
+          const progress = p.life / p.maxLife;
+          p.x += p.vx + Math.sin(t * 4.5 + p.phase) * (p.isSpark ? 0.25 : 0.38);
+          p.y += p.vy * boost;
+
+          const alpha = (1 - progress) * (p.isSpark ? 0.85 : 0.42) * (hoveredRef.current ? 1.15 : 0.9);
+          const r = p.radius * (p.isSpark ? 1 - progress * 0.4 : 1 - progress * 0.55);
+          if (r <= 0.3) continue;
+
+          const grad = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, r);
+          if (p.isSpark) {
+            grad.addColorStop(0, `rgba(255, 248, 200, ${alpha})`);
+            grad.addColorStop(0.5, `rgba(251, 146, 60, ${alpha * 0.7})`);
+            grad.addColorStop(1, 'rgba(220, 38, 38, 0)');
+          } else if (progress < 0.35) {
+            grad.addColorStop(0, `rgba(254, 240, 138, ${alpha})`);
+            grad.addColorStop(0.45, `rgba(249, 115, 22, ${alpha * 0.65})`);
+            grad.addColorStop(1, 'rgba(220, 38, 38, 0)');
+          } else {
+            grad.addColorStop(0, `rgba(249, 115, 22, ${alpha * 0.85})`);
+            grad.addColorStop(0.55, `rgba(185, 28, 28, ${alpha * 0.45})`);
+            grad.addColorStop(1, 'rgba(127, 29, 29, 0)');
+          }
+
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else if (theme === 'water') {
+        ctx.globalCompositeOperation = 'lighter';
+        // Deux flux aquatiques fluides qui orbitent en continu autour du périmètre
+        const streams = [0, 0.5];
+        for (const offset of streams) {
+          const head = (t * (0.14 * boost) + offset) % 1;
+          const trailSteps = 26;
+          for (let i = 0; i < trailSteps; i++) {
+            const ratio = i / trailSteps;
+            const u = head - ratio * 0.24;
+            const { px, py } = pointOnRoundedRect(u, cardX, cardY, cardW, cardH, 16);
+            const wave = Math.sin(t * 4.2 + ratio * 9 + offset * 6) * 2.2;
+            const radius = (1 - ratio) * (hoveredRef.current ? 8.5 : 6.8) + 1.4;
+            const alpha = (1 - ratio) * (1 - ratio) * 0.42;
+
+            const grad = ctx.createRadialGradient(px + wave, py, 0, px + wave, py, radius);
+            grad.addColorStop(0, `rgba(224, 242, 254, ${alpha * 1.15})`);
+            grad.addColorStop(0.4, `rgba(56, 189, 248, ${alpha * 0.8})`);
+            grad.addColorStop(1, 'rgba(3, 105, 161, 0)');
+
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.arc(px + wave, py, radius, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        // Micro-bulles discrètes le long des bords latéraux
+        ctx.globalCompositeOperation = 'source-over';
+        for (const b of bubbles) {
+          b.y += b.vy * boost;
+          if (b.y < cardY - 6) {
+            b.y = cardY + cardH + 4;
+          }
+          const baseX = b.side === -1 ? cardX - 4 : cardX + cardW + 4;
+          const bx = baseX + Math.sin(t * 2 + b.phase) * 3.5;
+          ctx.strokeStyle = 'rgba(186, 230, 253, 0.48)';
+          ctx.fillStyle = 'rgba(56, 189, 248, 0.14)';
+          ctx.lineWidth = 0.9;
+          ctx.beginPath();
+          ctx.arc(bx, b.y, b.radius, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+      } else {
+        // Lianes souples aux quatre coins
+        drawCornerVine(cardX + 4, cardY + 18, -0.25, 1, 56, t, 0.3);
+        drawCornerVine(cardX + 18, cardY + 4, 1, -0.22, 60, t, 1.4);
+        drawCornerVine(cardX + cardW - 4, cardY + cardH - 18, 0.25, -1, 56, t, 2.7);
+        drawCornerVine(cardX + cardW - 18, cardY + cardH - 4, -1, 0.22, 60, t, 3.9);
+
+        // Spores émeraude et dorées qui flottent autour du cadre
+        ctx.globalCompositeOperation = 'lighter';
+        for (const s of spores) {
+          s.y += s.vy * boost;
+          if (s.y < 4) {
+            s.y = height - 6;
+            s.x = Math.random() * width;
+          }
+          const sx = s.x + Math.sin(t * 1.1 + s.phase) * 6;
+          const pulse = 0.45 + 0.45 * Math.sin(t * 2.2 + s.phase);
+          const r = s.radius * 2.4;
+          const grad = ctx.createRadialGradient(sx, s.y, 0, sx, s.y, r);
+          if (s.isGold) {
+            grad.addColorStop(0, `rgba(254, 243, 199, ${pulse * 0.8})`);
+            grad.addColorStop(0.5, `rgba(251, 191, 36, ${pulse * 0.35})`);
+            grad.addColorStop(1, 'rgba(251, 191, 36, 0)');
+          } else {
+            grad.addColorStop(0, `rgba(167, 243, 208, ${pulse * 0.85})`);
+            grad.addColorStop(0.5, `rgba(16, 185, 129, ${pulse * 0.4})`);
+            grad.addColorStop(1, 'rgba(16, 185, 129, 0)');
+          }
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(sx, s.y, r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    };
+
+    rafId = window.requestAnimationFrame(render);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      ro.disconnect();
+    };
+  }, [theme, paused]);
+
   return (
-    <svg
-      viewBox="0 0 40 80"
-      width={height * 0.5}
-      height={height}
-      preserveAspectRatio="none"
-      className="animate-flame drop-shadow-[0_0_10px_rgba(249,115,22,0.9)]"
-      style={{
-        transformOrigin: '50% 100%',
-        animationDelay: `${delay}s`,
-        animationDuration: `${duration}s`,
-      }}
+    <canvas
+      ref={canvasRef}
       aria-hidden="true"
-    >
-      <path
-        d="M20 0 C26 18 40 30 36 52 C34 68 26 80 20 80 C12 80 4 68 4 52 C0 32 14 22 20 0 Z"
-        fill="#dc2626"
-        opacity="0.9"
-      />
-      <path
-        d="M20 14 C25 28 33 38 30 54 C28 66 24 76 20 76 C15 76 10 66 9 54 C7 40 16 32 20 14 Z"
-        fill="#f97316"
-      />
-      <path
-        d="M20 34 C23 44 27 50 25 60 C24 68 22 74 20 74 C17 74 15 68 15 60 C14 50 18 44 20 34 Z"
-        fill="#fef08a"
-      />
-    </svg>
+      className="pointer-events-none absolute -inset-4 sm:-inset-5 z-0 h-[calc(100%+2rem)] w-[calc(100%+2rem)] sm:h-[calc(100%+2.5rem)] sm:w-[calc(100%+2.5rem)]"
+    />
   );
-}
-
-function FireEffects() {
-  const topFlames = Array.from({ length: 9 }, (_, i) => i);
-  const sideFlames = Array.from({ length: 4 }, (_, i) => i);
-  const embers = [
-    { left: '12%', delay: 0, size: 6 },
-    { left: '28%', delay: 0.6, size: 4 },
-    { left: '44%', delay: 1.2, size: 7 },
-    { left: '60%', delay: 0.3, size: 5 },
-    { left: '76%', delay: 0.9, size: 6 },
-    { left: '90%', delay: 1.5, size: 4 },
-  ];
-
-  return (
-    <>
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0">
-        {topFlames.map((i) => (
-          <div
-            key={`top-${i}`}
-            className="absolute"
-            style={{
-              left: `calc(${(i / 8) * 100}% - 20px)`,
-              bottom: 'calc(100% - 18px)',
-            }}
-          >
-            <FlameTongue
-              height={64 + (i % 3) * 22}
-              delay={(i * 0.17) % 1.1}
-              duration={0.9 + (i % 4) * 0.18}
-            />
-          </div>
-        ))}
-        {sideFlames.map((j) => (
-          <div key={`left-${j}`}>
-            <div
-              className="absolute"
-              style={{
-                left: -34,
-                top: `${12 + j * 22}%`,
-                transform: 'rotate(-90deg)',
-              }}
-            >
-              <FlameTongue height={52 + (j % 2) * 16} delay={j * 0.23} duration={1.1} />
-            </div>
-            <div
-              className="absolute"
-              style={{
-                right: -34,
-                top: `${18 + j * 21}%`,
-                transform: 'rotate(90deg)',
-              }}
-            >
-              <FlameTongue height={52 + ((j + 1) % 2) * 16} delay={0.4 + j * 0.19} duration={1.05} />
-            </div>
-          </div>
-        ))}
-      </div>
-
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-20 overflow-visible">
-        {embers.map((e, idx) => (
-          <span
-            key={idx}
-            className="absolute rounded-full bg-gradient-to-t from-red-500 to-yellow-200 animate-ember shadow-[0_0_8px_rgba(253,224,71,0.9)]"
-            style={{
-              left: e.left,
-              bottom: '8%',
-              width: e.size,
-              height: e.size,
-              animationDelay: `${e.delay}s`,
-              animationDuration: `${2 + (idx % 3) * 0.5}s`,
-            }}
-          />
-        ))}
-      </div>
-    </>
-  );
-}
-
-function WaterEffects() {
-  const bubbles = [
-    { left: '-3%', top: '70%', delay: 0, size: 8 },
-    { left: '-3%', top: '35%', delay: 0.8, size: 6 },
-    { left: '101%', top: '60%', delay: 0.4, size: 9 },
-    { left: '101%', top: '25%', delay: 1.3, size: 6 },
-    { left: '30%', top: '-3%', delay: 0.6, size: 7 },
-    { left: '70%', top: '101%', delay: 1.1, size: 7 },
-  ];
-
-  return (
-    <>
-      <svg
-        aria-hidden="true"
-        viewBox="0 0 100 100"
-        preserveAspectRatio="none"
-        className="pointer-events-none absolute z-0 overflow-visible"
-        style={{
-          left: -12,
-          top: -12,
-          width: 'calc(100% + 24px)',
-          height: 'calc(100% + 24px)',
-        }}
-      >
-        <defs>
-          <linearGradient id="zp-water-grad" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="#a5f3fc" />
-            <stop offset="45%" stopColor="#0ea5e9" />
-            <stop offset="100%" stopColor="#1e3a8a" />
-          </linearGradient>
-        </defs>
-        {/* Corps du tube translucide */}
-        <rect
-          x="1.5"
-          y="1.5"
-          width="97"
-          height="97"
-          rx="7"
-          ry="5.2"
-          fill="none"
-          stroke="url(#zp-water-grad)"
-          strokeWidth="14"
-          strokeOpacity="0.55"
-          vectorEffect="non-scaling-stroke"
-        />
-        {/* Paroi interne sombre pour l'effet de profondeur */}
-        <rect
-          x="1.5"
-          y="1.5"
-          width="97"
-          height="97"
-          rx="7"
-          ry="5.2"
-          fill="none"
-          stroke="#082f49"
-          strokeWidth="14"
-          strokeOpacity="0.25"
-          vectorEffect="non-scaling-stroke"
-        />
-        {/* Courant principal */}
-        <rect
-          x="1.5"
-          y="1.5"
-          width="97"
-          height="97"
-          rx="7"
-          ry="5.2"
-          fill="none"
-          stroke="#67e8f9"
-          strokeWidth="8"
-          strokeLinecap="round"
-          strokeDasharray="60 40"
-          strokeOpacity="0.8"
-          vectorEffect="non-scaling-stroke"
-          className="animate-flow"
-        />
-        {/* Reflets spéculaires blancs */}
-        <rect
-          x="1.5"
-          y="1.5"
-          width="97"
-          height="97"
-          rx="7"
-          ry="5.2"
-          fill="none"
-          stroke="#ffffff"
-          strokeWidth="2.5"
-          strokeLinecap="round"
-          strokeDasharray="14 36"
-          strokeOpacity="0.9"
-          vectorEffect="non-scaling-stroke"
-          className="animate-flow"
-          style={{ animationDuration: '2.2s' }}
-        />
-        {/* Courant secondaire inverse */}
-        <rect
-          x="1.5"
-          y="1.5"
-          width="97"
-          height="97"
-          rx="7"
-          ry="5.2"
-          fill="none"
-          stroke="#e0f2fe"
-          strokeWidth="1.5"
-          strokeLinecap="round"
-          strokeDasharray="8 42"
-          strokeOpacity="0.8"
-          vectorEffect="non-scaling-stroke"
-          className="animate-flow-rev"
-        />
-      </svg>
-
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-20 overflow-visible">
-        {bubbles.map((b, idx) => (
-          <span
-            key={idx}
-            className="absolute rounded-full border border-white/70 bg-white/30 animate-bubble"
-            style={{
-              left: b.left,
-              top: b.top,
-              width: b.size,
-              height: b.size,
-              animationDelay: `${b.delay}s`,
-              animationDuration: `${2.4 + (idx % 3) * 0.5}s`,
-            }}
-          />
-        ))}
-      </div>
-    </>
-  );
-}
-
-function VineSide({ mirrored }: { mirrored?: boolean }) {
-  return (
-    <div
-      aria-hidden="true"
-      className="pointer-events-none absolute top-[-6%] z-0 h-[112%] w-14"
-      style={{
-        [mirrored ? 'right' : 'left']: -34,
-        transform: mirrored ? 'scaleX(-1)' : undefined,
-      }}
-    >
-      <svg
-        viewBox="0 0 48 400"
-        preserveAspectRatio="none"
-        className="animate-sway h-full w-full overflow-visible"
-        style={{ transformOrigin: '50% 100%' }}
-      >
-        <path
-          d="M30 400 C8 350 44 310 24 260 C6 215 42 175 22 130 C8 90 38 55 26 0"
-          fill="none"
-          stroke="#166534"
-          strokeWidth="6"
-          strokeLinecap="round"
-        />
-        <path
-          d="M30 400 C8 350 44 310 24 260 C6 215 42 175 22 130 C8 90 38 55 26 0"
-          fill="none"
-          stroke="#4ade80"
-          strokeWidth="2"
-          strokeLinecap="round"
-          opacity="0.85"
-        />
-        {[
-          { x: 24, y: 330, r: -30, d: 0 },
-          { x: 28, y: 262, r: 35, d: 0.4 },
-          { x: 18, y: 200, r: -35, d: 0.8 },
-          { x: 24, y: 130, r: 30, d: 0.2 },
-          { x: 22, y: 70, r: -30, d: 0.6 },
-        ].map((leaf, idx) => (
-          <ellipse
-            key={idx}
-            cx={leaf.x + (leaf.r > 0 ? 9 : -9)}
-            cy={leaf.y}
-            rx="10"
-            ry="4.5"
-            fill={idx % 2 === 0 ? '#22c55e' : '#84cc16'}
-            stroke="#14532d"
-            strokeWidth="0.8"
-            className="animate-leaf"
-            style={{
-              transformBox: 'fill-box',
-              transformOrigin: leaf.r > 0 ? '0% 50%' : '100% 50%',
-              animationDelay: `${leaf.d}s`,
-              rotate: `${leaf.r}deg`,
-            }}
-          />
-        ))}
-      </svg>
-    </div>
-  );
-}
-
-function GrassEffects() {
-  const spores = [
-    { left: '8%', top: '78%', delay: 0, size: 5 },
-    { left: '92%', top: '64%', delay: 0.7, size: 6 },
-    { left: '18%', top: '30%', delay: 1.3, size: 4 },
-    { left: '84%', top: '18%', delay: 0.4, size: 5 },
-    { left: '50%', top: '92%', delay: 1.0, size: 4 },
-  ];
-
-  return (
-    <>
-      <VineSide />
-      <VineSide mirrored />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute left-0 z-0 w-full"
-        style={{ top: -30, height: 44 }}
-      >
-        <svg
-          viewBox="0 0 400 48"
-          preserveAspectRatio="none"
-          className="animate-sway h-full w-full overflow-visible"
-          style={{ transformOrigin: '50% 100%' }}
-        >
-          <path
-            d="M0 32 C40 6 70 52 110 28 S180 4 220 30 S300 52 340 26 S390 10 400 24"
-            fill="none"
-            stroke="#166534"
-            strokeWidth="7"
-            strokeLinecap="round"
-          />
-          <path
-            d="M0 32 C40 6 70 52 110 28 S180 4 220 30 S300 52 340 26 S390 10 400 24"
-            fill="none"
-            stroke="#86efac"
-            strokeWidth="2.2"
-            strokeLinecap="round"
-            opacity="0.85"
-          />
-          {[50, 130, 210, 290, 360].map((x, idx) => (
-            <ellipse
-              key={x}
-              cx={x}
-              cy={idx % 2 === 0 ? 10 : 42}
-              rx="14"
-              ry="5"
-              fill={idx % 2 === 0 ? '#22c55e' : '#a3e635'}
-              stroke="#14532d"
-              strokeWidth="0.8"
-              className="animate-leaf"
-              style={{
-                transformBox: 'fill-box',
-                transformOrigin: '50% 50%',
-                animationDelay: `${idx * 0.35}s`,
-              }}
-            />
-          ))}
-        </svg>
-      </div>
-
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-20 overflow-visible">
-        {spores.map((s, idx) => (
-          <span
-            key={idx}
-            className="absolute rounded-full bg-lime-300 animate-vine shadow-[0_0_10px_rgba(190,242,100,0.95)]"
-            style={{
-              left: s.left,
-              top: s.top,
-              width: s.size,
-              height: s.size,
-              animationDelay: `${s.delay}s`,
-            }}
-          />
-        ))}
-      </div>
-    </>
-  );
-}
-
-function ElementEffects({ theme }: { theme: StarterTheme }) {
-  if (theme === 'fire') return <FireEffects />;
-  if (theme === 'water') return <WaterEffects />;
-  return <GrassEffects />;
 }
 
 /**
  * Écran d'accueil style PlayStation / Starter Pokémon pour identifier
  * quel membre de l'équipe prend les commandes sur cet appareil.
- * Cartes grand format avec photo plein cadre et effets élémentaires animés.
+ * Cartes portrait grand format avec photo plein cadre et effets organiques Canvas 60 fps.
  */
 export default function AdminProfileSelector({
   profiles,
@@ -563,6 +591,7 @@ export default function AdminProfileSelector({
 }: AdminProfileSelectorProps) {
   const [rememberOnDevice, setRememberOnDevice] = useState(true);
   const [editingId, setEditingId] = useState<StarterTheme | null>(null);
+  const [hoveredId, setHoveredId] = useState<StarterTheme | null>(null);
   const [draftName, setDraftName] = useState('');
   const [draftPhoto, setDraftPhoto] = useState('');
 
@@ -590,31 +619,37 @@ export default function AdminProfileSelector({
   }
 
   return (
-    <div className="fixed inset-0 z-50 bg-[#070A12]/95 backdrop-blur-xl flex flex-col items-center justify-center p-4 sm:p-8 overflow-y-auto">
-      <div className="w-full max-w-6xl space-y-10 my-auto py-10">
-        <div className="text-center space-y-3">
-          <div className="flex flex-wrap items-center justify-center gap-2">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-z-blue/15 border border-z-blue/30 text-[10px] font-sub uppercase tracking-[0.25em] text-z-blue">
-              <Sparkles size={12} /> Sélection du profil · Équipe Zenith
-            </div>
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-[10px] font-sub uppercase tracking-[0.18em] text-emerald-300">
-              <ShieldCheck size={12} />
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Sélection du profil administrateur"
+      className="fixed inset-0 z-50 bg-[#05070D]/95 backdrop-blur-md flex flex-col items-center overflow-y-auto overflow-x-hidden px-4 py-6 sm:px-6 sm:py-10"
+    >
+      <div className="w-full max-w-5xl my-auto space-y-8 sm:space-y-10">
+        {/* En-tête sobre et structuré */}
+        <header className="text-center space-y-3">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-400/25 text-[11px] font-sub tracking-wide text-emerald-300">
+            <ShieldCheck size={13} className="shrink-0" />
+            <span className="truncate max-w-[260px] sm:max-w-none">
               Session déjà connectée{connectedEmail ? ` · ${connectedEmail}` : ''}
-            </div>
+            </span>
           </div>
-          <h1 className="font-display font-bold text-3xl sm:text-5xl uppercase tracking-tight text-white">
+
+          <h1 className="font-display font-bold text-3xl sm:text-4xl lg:text-5xl uppercase tracking-tight text-white leading-[1.1]">
             Qui est aux commandes ?
           </h1>
-          <p className="text-xs sm:text-sm text-z-muted">
-            Choisissez votre carte Starter pour accéder au studio sans retaper le mot de passe.
+          <p className="text-xs sm:text-sm text-z-muted max-w-md mx-auto">
+            Sélectionnez votre profil pour ouvrir le studio Zenith Production.
           </p>
-        </div>
+        </header>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-12 sm:gap-8 lg:gap-14 px-8 sm:px-6 pt-14 pb-6">
+        {/* Grille responsive des 3 cartes */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 lg:gap-12 px-2 sm:px-4">
           {profiles.map((profile) => {
-            const style = STARTER_STYLES[profile.id];
+            const tokens = STARTER_TOKENS[profile.id];
             const avatar = resolveProfilePhotoUrl(profile.photoUrl);
             const isEditing = editingId === profile.id;
+            const isHovered = hoveredId === profile.id;
 
             return (
               <div
@@ -622,6 +657,8 @@ export default function AdminProfileSelector({
                 onClick={() => {
                   if (!isEditing) onSelect(profile, rememberOnDevice);
                 }}
+                onMouseEnter={() => setHoveredId(profile.id)}
+                onMouseLeave={() => setHoveredId((prev) => (prev === profile.id ? null : prev))}
                 role="button"
                 tabIndex={0}
                 aria-label={`Entrer sur le profil ${profile.firstName} (${profile.starterLabel})`}
@@ -631,130 +668,166 @@ export default function AdminProfileSelector({
                     onSelect(profile, rememberOnDevice);
                   }
                 }}
-                className="group relative aspect-[3/4] min-h-[380px] w-full max-w-sm mx-auto transition-transform duration-300 hover:-translate-y-2 hover:scale-[1.02] focus-visible:-translate-y-2 cursor-pointer focus:outline-none"
+                className="group relative h-[280px] sm:h-[320px] md:h-auto md:aspect-[3/4] w-full max-w-sm mx-auto cursor-pointer focus:outline-none transition-transform duration-300 hover:-translate-y-1.5"
               >
-                <ElementEffects theme={profile.id} />
+                <ElementCanvas
+                  theme={profile.id}
+                  paused={isEditing}
+                  hovered={isHovered}
+                />
 
                 <div
-                  className={`relative z-10 h-full w-full rounded-2xl p-[3px] bg-gradient-to-br ${style.borderGradient} ${style.glow} transition-shadow duration-300 group-focus-visible:ring-4 group-focus-visible:ring-white/70`}
+                  className={`relative z-10 h-full w-full rounded-2xl overflow-hidden border bg-[#090D16] transition-colors duration-300 ${tokens.borderClass} ${tokens.hoverBorderClass} ${tokens.ambientGlow} group-focus-visible:ring-2 ${tokens.ringClass}`}
+                  style={{ background: avatar ? undefined : tokens.emptyBackdrop }}
                 >
-                  <div
-                    className="relative h-full w-full rounded-[14px] overflow-hidden bg-[#070A12]"
-                    style={{ background: avatar ? undefined : style.bgRadial }}
-                  >
-                    {avatar ? (
-                      <img
-                        src={avatar}
-                        alt={profile.firstName}
-                        className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-                      />
-                    ) : (
-                      <div className="absolute inset-0 flex flex-col items-center justify-center gap-3">
-                        <span className={`${style.textColor} opacity-90 drop-shadow-[0_0_24px_currentColor]`}>
-                          <StarterIcon theme={profile.id} size={110} />
-                        </span>
-                        <span className="font-martyric text-8xl text-white/15 leading-none select-none">
-                          {profile.firstName.charAt(0).toUpperCase()}
-                        </span>
-                      </div>
-                    )}
-
-                    <div className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-black/80 via-black/40 to-transparent" />
-                    <div className="pointer-events-none absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-black/95 via-black/65 to-transparent" />
-
-                    <div className="absolute top-3 inset-x-3 flex items-center justify-between gap-2">
+                  {/* Photo plein cadre ou fond studio + bouton ajout photo */}
+                  {avatar ? (
+                    <img
+                      src={avatar}
+                      alt={profile.firstName}
+                      className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
+                    />
+                  ) : (
+                    <div className="absolute inset-0 flex flex-col items-center justify-center px-6 pb-8">
                       <span
-                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border backdrop-blur-sm text-[10px] font-bold uppercase tracking-wider ${style.badgeBg}`}
+                        aria-hidden="true"
+                        className="font-martyric text-7xl sm:text-8xl text-white/[0.08] leading-none select-none mb-3"
                       >
-                        <StarterIcon theme={profile.id} size={12} />
-                        {profile.starterLabel} · {profile.elementLabel}
+                        {profile.firstName.charAt(0).toUpperCase()}
                       </span>
-
                       {!isEditing && (
                         <button
                           type="button"
                           onClick={(e) => startEdit(e, profile)}
-                          title="Personnaliser prénom et photo"
-                          aria-label={`Personnaliser le profil ${profile.firstName}`}
-                          className="p-2 rounded-lg bg-black/45 backdrop-blur-sm hover:bg-white/25 text-white/80 hover:text-white cursor-pointer transition-colors"
+                          className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/15 text-xs font-medium text-white/90 hover:text-white transition-colors cursor-pointer backdrop-blur-sm"
                         >
-                          <Edit3 size={14} />
+                          <ImagePlus size={14} className={tokens.accentText} />
+                          <span>+ Ajouter ma photo (Drive)</span>
                         </button>
                       )}
                     </div>
+                  )}
+
+                  {/* Dégradés de lisibilité haut / bas uniquement */}
+                  <div className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-black/75 via-black/30 to-transparent" />
+                  <div className="pointer-events-none absolute inset-x-0 bottom-0 h-36 bg-gradient-to-t from-black/95 via-black/60 to-transparent" />
+
+                  {/* Barre supérieure : badge Starter discret + bouton d'édition */}
+                  <div className="absolute top-3.5 inset-x-3.5 flex items-center justify-between gap-2">
+                    <span
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border backdrop-blur-md font-sub text-[10px] font-semibold uppercase tracking-[0.16em] ${tokens.badgeClass}`}
+                    >
+                      <StarterIcon theme={profile.id} size={11} />
+                      <span>
+                        {profile.starterLabel} · {profile.elementLabel}
+                      </span>
+                    </span>
 
                     {!isEditing && (
-                      <div className="absolute bottom-4 inset-x-4 space-y-1 text-center">
-                        <p className="font-display font-bold text-3xl text-white tracking-wide drop-shadow-lg">
-                          {profile.firstName}
-                        </p>
-                        <p className="text-[10px] font-sub uppercase tracking-[0.2em] text-white/70 group-hover:text-white transition-colors">
-                          Entrer sur ce profil →
-                        </p>
-                      </div>
-                    )}
-
-                    {isEditing && (
-                      <div
-                        className="absolute inset-0 bg-black/85 backdrop-blur-sm p-4 flex flex-col justify-center gap-3 text-left"
-                        onClick={(e) => e.stopPropagation()}
-                        onKeyDown={(e) => e.stopPropagation()}
+                      <button
+                        type="button"
+                        onClick={(e) => startEdit(e, profile)}
+                        title="Modifier le prénom ou la photo"
+                        aria-label={`Modifier le profil ${profile.firstName}`}
+                        className="p-2 rounded-lg bg-black/50 backdrop-blur-md border border-white/10 text-white/75 hover:text-white hover:bg-black/75 transition-colors cursor-pointer"
                       >
-                        <div>
-                          <label className="text-[9px] uppercase font-bold tracking-widest text-z-muted">
-                            Prénom
-                          </label>
-                          <input
-                            type="text"
-                            value={draftName}
-                            onChange={(e) => setDraftName(e.target.value)}
-                            placeholder="Votre prénom"
-                            className="w-full mt-1 bg-z-bg/90 border border-z-border rounded-lg px-2.5 py-2 text-xs text-white focus:border-z-blue focus:outline-none"
-                          />
-                        </div>
-                        <div>
-                          <label className="text-[9px] uppercase font-bold tracking-widest text-z-muted">
-                            Photo (Lien Google Drive)
-                          </label>
-                          <input
-                            type="text"
-                            value={draftPhoto}
-                            onChange={(e) => setDraftPhoto(e.target.value)}
-                            placeholder="https://drive.google.com/file/d/..."
-                            className="w-full mt-1 bg-z-bg/90 border border-z-border rounded-lg px-2.5 py-2 text-xs text-white focus:border-z-blue focus:outline-none"
-                          />
-                        </div>
-                        <div className="flex items-center justify-end gap-1.5 pt-1">
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setEditingId(null);
-                            }}
-                            className="p-2 rounded-lg bg-white/10 text-z-muted hover:text-white cursor-pointer"
-                            aria-label="Annuler"
-                          >
-                            <X size={14} />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={(e) => saveEdit(e, profile.id)}
-                            className="px-3 py-2 rounded-lg bg-z-blue text-white text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
-                          >
-                            <Check size={13} /> OK
-                          </button>
-                        </div>
-                      </div>
+                        <Edit3 size={14} />
+                      </button>
                     )}
                   </div>
+
+                  {/* Pied de carte : Prénom + action */}
+                  {!isEditing && (
+                    <div className="absolute bottom-4 inset-x-4 flex items-end justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="font-display font-bold text-2xl sm:text-3xl text-white tracking-tight leading-none truncate">
+                          {profile.firstName}
+                        </p>
+                        <p className="mt-1.5 font-sub text-[10px] uppercase tracking-[0.2em] text-white/65 group-hover:text-white/95 transition-colors">
+                          Ouvrir le studio
+                        </p>
+                      </div>
+                      <span className="w-8 h-8 rounded-full bg-white/10 border border-white/15 flex items-center justify-center text-white/80 group-hover:bg-white/20 group-hover:text-white group-hover:translate-x-0.5 transition-all shrink-0">
+                        <ArrowRight size={14} />
+                      </span>
+                    </div>
+                  )}
+
+                  {/* Édition inline prénom + lien Google Drive */}
+                  {isEditing && (
+                    <div
+                      className="absolute inset-0 bg-[#070A12]/92 backdrop-blur-md p-5 flex flex-col justify-center gap-3.5 text-left z-20"
+                      onClick={(e) => e.stopPropagation()}
+                      onKeyDown={(e) => e.stopPropagation()}
+                    >
+                      <p className="font-sub text-[10px] font-bold uppercase tracking-[0.2em] text-z-blue">
+                        Personnaliser le profil
+                      </p>
+
+                      <div className="space-y-1">
+                        <label
+                          htmlFor={`profile-name-${profile.id}`}
+                          className="text-[10px] uppercase font-bold tracking-widest text-z-muted"
+                        >
+                          Prénom
+                        </label>
+                        <input
+                          id={`profile-name-${profile.id}`}
+                          type="text"
+                          value={draftName}
+                          onChange={(e) => setDraftName(e.target.value)}
+                          placeholder="Votre prénom"
+                          className="w-full bg-z-bg border border-z-border rounded-lg px-3 py-2 text-xs text-white focus:border-z-blue focus:outline-none"
+                        />
+                      </div>
+
+                      <div className="space-y-1">
+                        <label
+                          htmlFor={`profile-photo-${profile.id}`}
+                          className="text-[10px] uppercase font-bold tracking-widest text-z-muted"
+                        >
+                          Photo (Lien Google Drive)
+                        </label>
+                        <input
+                          id={`profile-photo-${profile.id}`}
+                          type="text"
+                          value={draftPhoto}
+                          onChange={(e) => setDraftPhoto(e.target.value)}
+                          placeholder="https://drive.google.com/file/d/..."
+                          className="w-full bg-z-bg border border-z-border rounded-lg px-3 py-2 text-xs text-white focus:border-z-blue focus:outline-none"
+                        />
+                      </div>
+
+                      <div className="flex items-center justify-end gap-2 pt-1">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setEditingId(null);
+                          }}
+                          className="px-3 py-2 rounded-lg bg-white/5 hover:bg-white/10 text-xs text-z-muted hover:text-white inline-flex items-center gap-1 cursor-pointer transition-colors"
+                        >
+                          <X size={13} /> Annuler
+                        </button>
+                        <button
+                          type="button"
+                          onClick={(e) => saveEdit(e, profile.id)}
+                          className="px-3.5 py-2 rounded-lg bg-z-blue hover:bg-z-blue/90 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                        >
+                          <Check size={13} /> Enregistrer
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
             );
           })}
         </div>
 
-        <div className="flex justify-center">
-          <label className="inline-flex items-center gap-2.5 px-4 py-2 rounded-xl bg-z-card/80 border border-z-border cursor-pointer select-none">
+        {/* Option de mémorisation sur l'appareil */}
+        <footer className="flex justify-center pt-1">
+          <label className="inline-flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-white/[0.03] border border-white/10 hover:border-white/20 cursor-pointer select-none transition-colors">
             <input
               type="checkbox"
               checked={rememberOnDevice}
@@ -765,7 +838,7 @@ export default function AdminProfileSelector({
               Mémoriser mon profil sur cet appareil (ne plus demander à chaque ouverture)
             </span>
           </label>
-        </div>
+        </footer>
       </div>
     </div>
   );
