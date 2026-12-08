@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { supabase } from '@/lib/supabase';
+import { saveAdminTeamProfile } from '@/app/actions/teamProfiles';
 import {
   Flame,
   Droplets,
@@ -602,20 +604,26 @@ export default function AdminProfileSelector({
     setDraftPhoto(profile.photoUrl);
   }
 
-  function saveEdit(e: React.MouseEvent, id: StarterTheme) {
+  async function saveEdit(e: React.MouseEvent, id: StarterTheme) {
     e.stopPropagation();
-    const next = profiles.map((p) =>
-      p.id === id
-        ? {
-            ...p,
-            firstName: draftName.trim() || p.firstName,
-            photoUrl: draftPhoto.trim(),
-          }
-        : p
-    );
+    let updatedProfile: AdminProfile | null = null;
+    const next = profiles.map((p) => {
+      if (p.id !== id) return p;
+      updatedProfile = {
+        ...p,
+        firstName: draftName.trim() || p.firstName,
+        photoUrl: draftPhoto.trim(),
+      };
+      return updatedProfile;
+    });
     window.localStorage.setItem(PROFILES_STORAGE_KEY, JSON.stringify(next));
     onUpdateProfiles(next);
     setEditingId(null);
+
+    if (updatedProfile) {
+      const { data: { session } } = await supabase.auth.getSession();
+      void saveAdminTeamProfile(updatedProfile, session?.access_token);
+    }
   }
 
   return (

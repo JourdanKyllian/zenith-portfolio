@@ -29,11 +29,13 @@ import Link from 'next/link';
 import AdminProfileSelector, {
   type AdminProfile,
   ACTIVE_PROFILE_STORAGE_KEY,
+  PROFILES_STORAGE_KEY,
   REMEMBER_PROFILE_STORAGE_KEY,
   loadTeamProfiles,
   loadActiveProfile,
   resolveProfilePhotoUrl,
 } from '@/components/admin/AdminProfileSelector';
+import { getAdminTeamProfiles } from '@/app/actions/teamProfiles';
 
 /**
  * Layout de sécurisation global englobant toutes les routes d'administration.
@@ -78,7 +80,21 @@ export default function AdminProtectedLayout({
         return;
       }
 
-      const loaded = loadTeamProfiles();
+      let loaded = loadTeamProfiles();
+      const remote = await getAdminTeamProfiles(session.access_token);
+      if (!remote.missingTable && Object.keys(remote.profiles).length > 0) {
+        loaded = loaded.map((p) => {
+          const r = remote.profiles[p.id];
+          return r
+            ? {
+                ...p,
+                firstName: r.firstName || p.firstName,
+                photoUrl: r.photoUrl || p.photoUrl,
+              }
+            : p;
+        });
+        window.localStorage.setItem(PROFILES_STORAGE_KEY, JSON.stringify(loaded));
+      }
       setProfiles(loaded);
       setActiveProfile(loadActiveProfile(loaded));
       setConnectedEmail(session.user.email ?? null);
