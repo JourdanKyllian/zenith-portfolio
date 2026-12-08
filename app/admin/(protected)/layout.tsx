@@ -35,7 +35,7 @@ import AdminProfileSelector, {
   loadActiveProfile,
   resolveProfilePhotoUrl,
 } from '@/components/admin/AdminProfileSelector';
-import { getAdminTeamProfiles } from '@/app/actions/teamProfiles';
+import { getAdminTeamProfiles, saveAdminTeamProfile } from '@/app/actions/teamProfiles';
 
 /**
  * Layout de sécurisation global englobant toutes les routes d'administration.
@@ -82,18 +82,27 @@ export default function AdminProtectedLayout({
 
       let loaded = loadTeamProfiles();
       const remote = await getAdminTeamProfiles(session.access_token);
-      if (!remote.missingTable && Object.keys(remote.profiles).length > 0) {
-        loaded = loaded.map((p) => {
-          const r = remote.profiles[p.id];
-          return r
-            ? {
-                ...p,
-                firstName: r.firstName || p.firstName,
-                photoUrl: r.photoUrl || p.photoUrl,
-              }
-            : p;
-        });
-        window.localStorage.setItem(PROFILES_STORAGE_KEY, JSON.stringify(loaded));
+      if (!remote.missingTable) {
+        // Si un appareil a encore des photos en cache localStorage absentes de Supabase, on les pousse en base
+        for (const localProfile of loaded) {
+          const remoteEntry = remote.profiles[localProfile.id];
+          if (localProfile.photoUrl && !remoteEntry?.photoUrl) {
+            void saveAdminTeamProfile(localProfile, session.access_token);
+          }
+        }
+        if (Object.keys(remote.profiles).length > 0) {
+          loaded = loaded.map((p) => {
+            const r = remote.profiles[p.id];
+            return r
+              ? {
+                  ...p,
+                  firstName: r.firstName || p.firstName,
+                  photoUrl: r.photoUrl || p.photoUrl,
+                }
+              : p;
+          });
+          window.localStorage.setItem(PROFILES_STORAGE_KEY, JSON.stringify(loaded));
+        }
       }
       setProfiles(loaded);
       setActiveProfile(loadActiveProfile(loaded));
