@@ -469,7 +469,7 @@ export default function AdminClientsPage() {
                         {/* En-tête carte : Nom + badge Z */}
                         <div className="absolute top-2.5 inset-x-2.5 flex items-start justify-between gap-1.5">
                           <p
-                            className="font-display font-bold text-xs sm:text-sm text-white leading-tight truncate drop-shadow"
+                            className="font-display font-bold text-base sm:text-lg text-white leading-tight truncate drop-shadow"
                             title={c.name}
                           >
                             {c.name}
