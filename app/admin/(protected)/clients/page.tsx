@@ -413,11 +413,11 @@ export default function AdminClientsPage() {
           </div>
 
           {isLoading ? (
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
+            <div className="flex flex-wrap gap-4">
               {Array.from({ length: 6 }).map((_, idx) => (
-                <div key={idx} className="space-y-2 animate-pulse">
-                  <div className="aspect-[3/4] rounded-2xl bg-z-card border border-z-border" />
-                  <div className="h-8 rounded-xl bg-z-card border border-z-border" />
+                <div key={idx} className="w-[168px] sm:w-[184px] space-y-2 animate-pulse">
+                  <div className="w-[168px] sm:w-[184px] h-[228px] sm:h-[248px] rounded-2xl bg-z-card border border-z-border" />
+                  <div className="h-10 w-full rounded-xl bg-z-card border border-z-border" />
                 </div>
               ))}
             </div>
@@ -427,16 +427,16 @@ export default function AdminClientsPage() {
               <p className="text-xs">Aucun client enregistré pour le moment.</p>
             </div>
           ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
+            <div className="flex flex-wrap gap-4">
               {clients.map((c) => {
                 const imgSrc = resolveDriveImageUrl(c.photo_url);
                 return (
-                  <div key={c.id} className="group flex flex-col gap-2">
-                    {/* Carte Collector style Kiara */}
+                  <div key={c.id} className="group w-[168px] sm:w-[184px] flex flex-col gap-2 shrink-0">
+                    {/* Carte Collector style Kiara — taille fixe */}
                     <button
                       type="button"
                       onClick={() => openEditForm(c)}
-                      className="relative aspect-[3/4] w-full text-left rounded-2xl p-[2px] bg-gradient-to-br from-z-blue/75 via-cyan-400/40 to-amber-400/55 hover:from-z-blue hover:via-cyan-300 hover:to-amber-300 shadow-lg transition-transform duration-150 hover:-translate-y-1 cursor-pointer focus:outline-none will-change-transform"
+                      className="relative w-[168px] sm:w-[184px] h-[228px] sm:h-[248px] shrink-0 text-left rounded-2xl p-[2px] bg-gradient-to-br from-z-blue/75 via-cyan-400/40 to-amber-400/55 hover:from-z-blue hover:via-cyan-300 hover:to-amber-300 shadow-lg transition-transform duration-150 hover:-translate-y-1 cursor-pointer focus:outline-none will-change-transform"
                     >
                       <div className="relative w-full h-full rounded-[14px] overflow-hidden bg-[#090D16]">
                         {imgSrc ? (
@@ -498,7 +498,7 @@ export default function AdminClientsPage() {
                     </button>
 
                     {/* Barre d'actions rapide sous la carte */}
-                    <div className="flex items-center justify-between gap-1 px-2 py-1.5 rounded-xl bg-z-card border border-z-border text-xs">
+                    <div className="h-10 w-full flex items-center justify-between gap-1 px-2 rounded-xl bg-z-card border border-z-border text-xs">
                       <div className="flex items-center gap-1 min-w-0">
                         {c.email && (
                           <a
