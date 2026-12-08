@@ -427,18 +427,21 @@ export default function AdminClientsPage() {
               <p className="text-xs">Aucun client enregistré pour le moment.</p>
             </div>
           ) : (
-            <div className="flex flex-wrap gap-4">
+            <div className="flex flex-wrap gap-5">
               {clients.map((c) => {
                 const imgSrc = resolveDriveImageUrl(c.photo_url);
                 return (
-                  <div key={c.id} className="group w-[168px] sm:w-[184px] flex flex-col gap-2 shrink-0">
-                    {/* Carte Collector style Kiara — taille fixe */}
+                  <div
+                    key={c.id}
+                    className="group w-[168px] sm:w-[184px] flex flex-col gap-0 shrink-0 rounded-2xl shadow-lg transition-transform duration-150 hover:-translate-y-1 will-change-transform"
+                  >
+                    {/* Carte Collector style Kiara — taille fixe, collée à sa barre d'actions */}
                     <button
                       type="button"
                       onClick={() => openEditForm(c)}
-                      className="relative w-[168px] sm:w-[184px] h-[228px] sm:h-[248px] shrink-0 text-left rounded-2xl p-[2px] bg-gradient-to-br from-z-blue/75 via-cyan-400/40 to-amber-400/55 hover:from-z-blue hover:via-cyan-300 hover:to-amber-300 shadow-lg transition-transform duration-150 hover:-translate-y-1 cursor-pointer focus:outline-none will-change-transform"
+                      className="relative w-[168px] sm:w-[184px] h-[228px] sm:h-[248px] shrink-0 text-left rounded-t-2xl p-[2px] pb-0 bg-gradient-to-br from-z-blue/75 via-cyan-400/40 to-amber-400/55 hover:from-z-blue hover:via-cyan-300 hover:to-amber-300 cursor-pointer focus:outline-none"
                     >
-                      <div className="relative w-full h-full rounded-[14px] overflow-hidden bg-[#090D16]">
+                      <div className="relative w-full h-full rounded-t-[14px] overflow-hidden bg-[#090D16]">
                         {imgSrc ? (
                           <img
                             src={imgSrc}
@@ -494,8 +497,8 @@ export default function AdminClientsPage() {
                       </div>
                     </button>
 
-                    {/* Barre d'actions rapide sous la carte */}
-                    <div className="h-10 w-full flex items-center justify-between gap-1 px-2 rounded-xl bg-z-card border border-z-border text-xs">
+                    {/* Barre d'actions rapide collée directement sous la photo */}
+                    <div className="h-10 w-full flex items-center justify-between gap-1 px-2.5 rounded-b-2xl bg-z-card border border-t-0 border-z-border text-xs">
                       <div className="flex items-center gap-1 min-w-0">
                         {c.email && (
                           <a
@@ -516,8 +519,8 @@ export default function AdminClientsPage() {
                           </a>
                         )}
                         {!c.email && !c.phone && (
-                          <span className="text-[10px] font-mono text-z-muted/60 px-1 truncate">
-                            {c.tiime_client_ref || 'Fiche Z'}
+                          <span className="text-[10px] font-mono text-z-muted/65 px-1 truncate">
+                            {c.tiime_client_ref ? `Tiime · ${c.tiime_client_ref}` : 'Aucun contact'}
                           </span>
                         )}
                       </div>
