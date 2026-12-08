@@ -30,7 +30,9 @@ import {
   markTicketCheckedIn,
   type EventWithAvailability,
   type TicketOrder,
+  type CheckedInTicketInfo,
 } from '@/app/actions/ticketing';
+import TicketQrScanner from '@/components/admin/TicketQrScanner';
 
 /**
  * Interface d'administration de la billetterie :
@@ -65,6 +67,8 @@ export default function AdminBilletteriePage() {
     text: string;
     type: 'success' | 'error';
   } | null>(null);
+  const [lastVerifiedTicket, setLastVerifiedTicket] = useState<CheckedInTicketInfo | null>(null);
+  const [showScanner, setShowScanner] = useState(false);
 
   const refreshData = useCallback(async () => {
     const { data: { session } } = await supabase.auth.getSession();
@@ -160,21 +164,31 @@ export default function AdminBilletteriePage() {
     setDeletingEventId(null);
   }
 
-  async function handleCheckIn(e: React.FormEvent) {
-    e.preventDefault();
+  async function verifyAndCheckIn(rawCode: string) {
     setCheckFeedback(null);
     const { data: { session } } = await supabase.auth.getSession();
-    const res = await markTicketCheckedIn(checkCode, session?.access_token);
-    if (res.success) {
-      setCheckFeedback({ text: `Billet ${checkCode.toUpperCase()} validé !`, type: 'success' });
+    const res = await markTicketCheckedIn(rawCode, session?.access_token);
+    if (res.success && res.ticket) {
+      setLastVerifiedTicket(res.ticket);
+      setCheckFeedback({
+        text: `Entrée validée : ${res.ticket.buyerName} (${res.ticket.quantity} place${res.ticket.quantity > 1 ? 's' : ''})`,
+        type: 'success',
+      });
       setCheckCode('');
+      setShowScanner(false);
       await refreshData();
     } else {
+      setLastVerifiedTicket(null);
       setCheckFeedback({
         text: res.error || 'Billet invalide.',
         type: 'error',
       });
     }
+  }
+
+  async function handleCheckIn(e: React.FormEvent) {
+    e.preventDefault();
+    await verifyAndCheckIn(checkCode);
   }
 
   return (
@@ -440,7 +454,29 @@ export default function AdminBilletteriePage() {
               >
                 Valider l&apos;entrée
               </button>
+              <button
+                type="button"
+                onClick={() => setShowScanner(true)}
+                className="px-4 py-3 rounded-lg bg-z-bg border border-z-blue/40 hover:bg-z-blue/15 text-z-blue text-xs font-bold uppercase tracking-widest inline-flex items-center justify-center gap-2 cursor-pointer transition-colors"
+              >
+                <QrCode size={15} /> Scanner QR
+              </button>
             </form>
+            {lastVerifiedTicket && (
+              <div className="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs flex flex-wrap items-center justify-between gap-3">
+                <div className="space-y-0.5">
+                  <p className="font-bold text-emerald-300">
+                    {lastVerifiedTicket.buyerName} · {lastVerifiedTicket.ticketCode}
+                  </p>
+                  <p className="text-z-muted text-[11px]">
+                    {lastVerifiedTicket.eventTitle} · {lastVerifiedTicket.buyerEmail}
+                  </p>
+                </div>
+                <span className="px-2.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 font-mono text-[11px] font-bold text-emerald-300">
+                  {lastVerifiedTicket.quantity} place{lastVerifiedTicket.quantity > 1 ? 's' : ''}
+                </span>
+              </div>
+            )}
             {checkFeedback && (
               <Toast
                 type={checkFeedback.type}
@@ -664,6 +700,16 @@ export default function AdminBilletteriePage() {
           )}
         </div>
       </div>
+      )}
+
+      {showScanner && (
+        <TicketQrScanner
+          onScan={(code) => {
+            setCheckCode(code);
+            void verifyAndCheckIn(code);
+          }}
+          onClose={() => setShowScanner(false)}
+        />
       )}
     </div>
   );

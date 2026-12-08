@@ -338,10 +338,19 @@ export async function deleteTicketingEvent(
   return { success: true };
 }
 
+export interface CheckedInTicketInfo {
+  ticketCode: string;
+  buyerName: string;
+  buyerEmail: string;
+  eventTitle: string;
+  quantity: number;
+  checkedInAt: string;
+}
+
 export async function markTicketCheckedIn(
   ticketCode: string,
   accessToken?: string | null
-): Promise<{ success: boolean; error?: string }> {
+): Promise<{ success: boolean; ticket?: CheckedInTicketInfo; error?: string }> {
   const isAdmin = await verifyAdminAccessToken(accessToken);
   if (!isAdmin) return { success: false, error: 'Accès non autorisé.' };
 
@@ -354,31 +363,65 @@ export async function markTicketCheckedIn(
 
   const { data: order, error: findErr } = await serverDb
     .from('ticket_orders')
-    .select('id, status, checked_in_at')
+    .select('id, event_id, buyer_name, buyer_email, quantity, status, checked_in_at, ticket_code')
     .eq('user_id', userId)
     .eq('ticket_code', cleanCode)
     .maybeSingle();
 
   if (findErr || !order) {
-    return { success: false, error: 'Billet introuvable.' };
+    return { success: false, error: `Billet « ${cleanCode} » introuvable.` };
   }
 
-  const typed = order as { id: number; status: string; checked_in_at: string | null };
+  const typed = order as {
+    id: number;
+    event_id: number;
+    buyer_name: string;
+    buyer_email: string;
+    quantity: number;
+    status: string;
+    checked_in_at: string | null;
+    ticket_code: string;
+  };
+
   if (typed.status !== 'paid') {
-    return { success: false, error: 'Ce billet n’est pas payé ou a expiré.' };
+    return { success: false, error: `Le billet ${typed.ticket_code} n’est pas payé ou a expiré.` };
   }
   if (typed.checked_in_at) {
     return {
       success: false,
-      error: `Billet déjà validé le ${new Date(typed.checked_in_at).toLocaleString('fr-FR')}.`,
+      error: `Billet déjà scanné le ${new Date(typed.checked_in_at).toLocaleString('fr-FR')} (${typed.buyer_name}).`,
     };
   }
 
-  const { error } = await serverDb
+  const nowIso = new Date().toISOString();
+  const { data: updated, error } = await serverDb
     .from('ticket_orders')
-    .update({ checked_in_at: new Date().toISOString() })
-    .eq('id', typed.id);
+    .update({ checked_in_at: nowIso })
+    .eq('id', typed.id)
+    .is('checked_in_at', null)
+    .select('id')
+    .maybeSingle();
 
   if (error) return { success: false, error: error.message };
-  return { success: true };
+  if (!updated) {
+    return { success: false, error: `Billet ${typed.ticket_code} déjà validé à l’instant.` };
+  }
+
+  const { data: ev } = await serverDb
+    .from('events')
+    .select('title')
+    .eq('id', typed.event_id)
+    .maybeSingle();
+
+  return {
+    success: true,
+    ticket: {
+      ticketCode: typed.ticket_code,
+      buyerName: typed.buyer_name,
+      buyerEmail: typed.buyer_email,
+      eventTitle: (ev as { title?: string } | null)?.title || 'Événement Zenith',
+      quantity: typed.quantity || 1,
+      checkedInAt: nowIso,
+    },
+  };
 }

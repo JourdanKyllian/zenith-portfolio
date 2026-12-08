@@ -23,7 +23,7 @@ const securityHeaders = [
   },
   {
     key: "Permissions-Policy",
-    value: "camera=(), geolocation=(), payment=(), usb=(), microphone=(self)",
+    value: "camera=(self), geolocation=(), payment=(), usb=(), microphone=(self)",
   },
 ];
 
