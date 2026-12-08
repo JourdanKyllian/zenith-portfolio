@@ -49,7 +49,7 @@ export const DEFAULT_ADMIN_PROFILES: AdminProfile[] = [
   },
 ];
 
-export const PROFILES_STORAGE_KEY = 'zenith_team_profiles_v1';
+export const PROFILES_STORAGE_KEY = 'zenith_team_profiles_v2';
 export const ACTIVE_PROFILE_STORAGE_KEY = 'zenith_active_profile_v1';
 export const REMEMBER_PROFILE_STORAGE_KEY = 'zenith_remember_profile_v1';
 
@@ -80,6 +80,7 @@ export function resolveProfilePhotoUrl(urlOrId: string | null | undefined): stri
 export function loadTeamProfiles(): AdminProfile[] {
   if (typeof window === 'undefined') return DEFAULT_ADMIN_PROFILES;
   try {
+    window.localStorage.removeItem('zenith_team_profiles_v1');
     const raw = window.localStorage.getItem(PROFILES_STORAGE_KEY);
     if (!raw) return DEFAULT_ADMIN_PROFILES;
     const parsed = JSON.parse(raw) as Partial<AdminProfile>[];
@@ -719,9 +720,12 @@ export default function AdminProfileSelector({
   const [hoveredId, setHoveredId] = useState<StarterTheme | null>(null);
   const [draftName, setDraftName] = useState('');
   const [draftPhoto, setDraftPhoto] = useState('');
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [isSavingProfile, setIsSavingProfile] = useState(false);
 
   function startEdit(e: React.MouseEvent, profile: AdminProfile) {
     e.stopPropagation();
+    setSaveError(null);
     setEditingId(profile.id);
     setDraftName(profile.firstName);
     setDraftPhoto(profile.photoUrl);
@@ -729,6 +733,10 @@ export default function AdminProfileSelector({
 
   async function saveEdit(e: React.MouseEvent, id: StarterTheme) {
     e.stopPropagation();
+    if (isSavingProfile) return;
+    setIsSavingProfile(true);
+    setSaveError(null);
+
     let updatedProfile: AdminProfile | null = null;
     const next = profiles.map((p) => {
       if (p.id !== id) return p;
@@ -739,14 +747,21 @@ export default function AdminProfileSelector({
       };
       return updatedProfile;
     });
-    window.localStorage.setItem(PROFILES_STORAGE_KEY, JSON.stringify(next));
-    onUpdateProfiles(next);
-    setEditingId(null);
 
     if (updatedProfile) {
       const { data: { session } } = await supabase.auth.getSession();
-      void saveAdminTeamProfile(updatedProfile, session?.access_token);
+      const res = await saveAdminTeamProfile(updatedProfile, session?.access_token);
+      if (!res.success) {
+        setSaveError(res.error || 'Erreur de sauvegarde Supabase.');
+        setIsSavingProfile(false);
+        return;
+      }
     }
+
+    window.localStorage.setItem(PROFILES_STORAGE_KEY, JSON.stringify(next));
+    onUpdateProfiles(next);
+    setEditingId(null);
+    setIsSavingProfile(false);
   }
 
   return (
@@ -929,6 +944,12 @@ export default function AdminProfileSelector({
                         />
                       </div>
 
+                      {saveError && (
+                        <p className="text-[11px] text-red-400 bg-red-500/10 border border-red-500/30 rounded-lg px-2.5 py-1.5">
+                          {saveError}
+                        </p>
+                      )}
+
                       <div className="flex items-center justify-end gap-2 pt-1">
                         <button
                           type="button"
@@ -942,10 +963,11 @@ export default function AdminProfileSelector({
                         </button>
                         <button
                           type="button"
+                          disabled={isSavingProfile}
                           onClick={(e) => saveEdit(e, profile.id)}
-                          className="px-3.5 py-2 rounded-lg bg-z-blue hover:bg-z-blue/90 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                          className="px-3.5 py-2 rounded-lg bg-z-blue hover:bg-z-blue/90 disabled:opacity-60 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                         >
-                          <Check size={13} /> Enregistrer
+                          <Check size={13} /> {isSavingProfile ? 'Enregistrement...' : 'Enregistrer'}
                         </button>
                       </div>
                     </div>
