@@ -137,34 +137,34 @@ interface StarterTokens {
 
 const STARTER_TOKENS: Record<StarterTheme, StarterTokens> = {
   fire: {
-    borderClass: 'border-orange-400/25',
-    hoverBorderClass: 'group-hover:border-orange-400/55',
-    ringClass: 'group-focus-visible:ring-orange-400/70',
-    badgeClass: 'bg-orange-950/70 border-orange-400/35 text-orange-200',
+    borderClass: 'border-orange-400/40',
+    hoverBorderClass: 'group-hover:border-orange-300/75',
+    ringClass: 'group-focus-visible:ring-orange-400/75',
+    badgeClass: 'bg-orange-950/75 border-orange-400/45 text-orange-100',
     accentText: 'text-orange-300',
     emptyBackdrop:
-      'radial-gradient(ellipse 85% 65% at 50% 85%, rgba(234, 88, 12, 0.28), rgba(14, 10, 12, 0.96) 72%)',
-    ambientGlow: 'shadow-[0_24px_56px_rgba(0,0,0,0.68),0_0_32px_rgba(234,88,12,0.16)]',
+      'radial-gradient(ellipse 90% 70% at 50% 82%, rgba(249, 115, 22, 0.38), rgba(24, 14, 14, 0.94) 72%)',
+    ambientGlow: 'shadow-[0_24px_56px_rgba(0,0,0,0.65),0_0_40px_rgba(249,115,22,0.24)]',
   },
   water: {
-    borderClass: 'border-cyan-400/25',
-    hoverBorderClass: 'group-hover:border-cyan-300/55',
-    ringClass: 'group-focus-visible:ring-cyan-400/70',
-    badgeClass: 'bg-sky-950/70 border-cyan-400/35 text-cyan-100',
+    borderClass: 'border-cyan-400/40',
+    hoverBorderClass: 'group-hover:border-cyan-300/75',
+    ringClass: 'group-focus-visible:ring-cyan-400/75',
+    badgeClass: 'bg-sky-950/75 border-cyan-400/45 text-cyan-50',
     accentText: 'text-cyan-300',
     emptyBackdrop:
-      'radial-gradient(ellipse 85% 65% at 50% 85%, rgba(14, 165, 233, 0.25), rgba(8, 13, 22, 0.96) 72%)',
-    ambientGlow: 'shadow-[0_24px_56px_rgba(0,0,0,0.68),0_0_32px_rgba(14,165,233,0.16)]',
+      'radial-gradient(ellipse 90% 70% at 50% 82%, rgba(14, 165, 233, 0.36), rgba(11, 20, 34, 0.94) 72%)',
+    ambientGlow: 'shadow-[0_24px_56px_rgba(0,0,0,0.65),0_0_40px_rgba(14,165,233,0.24)]',
   },
   grass: {
-    borderClass: 'border-emerald-400/25',
-    hoverBorderClass: 'group-hover:border-emerald-300/55',
-    ringClass: 'group-focus-visible:ring-emerald-400/70',
-    badgeClass: 'bg-emerald-950/70 border-emerald-400/35 text-emerald-100',
+    borderClass: 'border-emerald-400/40',
+    hoverBorderClass: 'group-hover:border-emerald-300/75',
+    ringClass: 'group-focus-visible:ring-emerald-400/75',
+    badgeClass: 'bg-emerald-950/75 border-emerald-400/45 text-emerald-50',
     accentText: 'text-emerald-300',
     emptyBackdrop:
-      'radial-gradient(ellipse 85% 65% at 50% 85%, rgba(16, 185, 129, 0.24), rgba(8, 15, 13, 0.96) 72%)',
-    ambientGlow: 'shadow-[0_24px_56px_rgba(0,0,0,0.68),0_0_32px_rgba(16,185,129,0.15)]',
+      'radial-gradient(ellipse 90% 70% at 50% 82%, rgba(16, 185, 129, 0.36), rgba(11, 24, 18, 0.94) 72%)',
+    ambientGlow: 'shadow-[0_24px_56px_rgba(0,0,0,0.65),0_0_40px_rgba(16,185,129,0.24)]',
   },
 };
 
@@ -247,6 +247,20 @@ interface SporeParticle {
   radius: number;
   phase: number;
   isGold: boolean;
+}
+
+interface LeafParticle {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  size: number;
+  angle: number;
+  spin: number;
+  phase: number;
+  life: number;
+  maxLife: number;
+  isLime: boolean;
 }
 
 /**
@@ -361,16 +375,62 @@ function ElementCanvas({
     }
 
     const spores: SporeParticle[] = [];
+    const leaves: LeafParticle[] = [];
+
+    const spawnLeaf = (leaf: LeafParticle, randomStart: boolean) => {
+      const cardW = Math.max(40, width - pad * 2);
+      const cardH = Math.max(40, height - pad * 2);
+      const edge = Math.random();
+      if (edge < 0.4) {
+        leaf.x = pad - 4 + Math.random() * 14;
+        leaf.y = pad + Math.random() * cardH;
+        leaf.vx = -(0.12 + Math.random() * 0.24);
+      } else if (edge < 0.8) {
+        leaf.x = width - pad + 4 - Math.random() * 14;
+        leaf.y = pad + Math.random() * cardH;
+        leaf.vx = 0.12 + Math.random() * 0.24;
+      } else {
+        leaf.x = pad + Math.random() * cardW;
+        leaf.y = pad + 4;
+        leaf.vx = (Math.random() - 0.5) * 0.35;
+      }
+      leaf.vy = -(0.28 + Math.random() * 0.42);
+      leaf.size = 6.5 + Math.random() * 4.5;
+      leaf.angle = Math.random() * Math.PI * 2;
+      leaf.spin = (Math.random() - 0.5) * 0.035;
+      leaf.phase = Math.random() * Math.PI * 2;
+      leaf.maxLife = 110 + Math.random() * 80;
+      leaf.life = randomStart ? Math.random() * leaf.maxLife : 0;
+      leaf.isLime = Math.random() < 0.4;
+    };
+
     if (theme === 'grass') {
       for (let i = 0; i < 20; i++) {
         spores.push({
           x: Math.random() * Math.max(100, width),
           y: Math.random() * Math.max(100, height),
-          vy: -(0.18 + Math.random() * 0.32),
-          radius: 1.4 + Math.random() * 2.2,
+          vy: -(0.2 + Math.random() * 0.34),
+          radius: 1.5 + Math.random() * 2.2,
           phase: Math.random() * Math.PI * 2,
           isGold: i % 4 === 0,
         });
+      }
+      for (let i = 0; i < 12; i++) {
+        const leaf: LeafParticle = {
+          x: 0,
+          y: 0,
+          vx: 0,
+          vy: -0.3,
+          size: 8,
+          angle: 0,
+          spin: 0.02,
+          phase: 0,
+          life: 0,
+          maxLife: 140,
+          isLime: false,
+        };
+        spawnLeaf(leaf, true);
+        leaves.push(leaf);
       }
     }
 
@@ -383,32 +443,51 @@ function ElementCanvas({
       t: number,
       seed: number
     ) => {
-      const sway = Math.sin(t * 0.9 + seed) * 5;
-      const sway2 = Math.cos(t * 0.7 + seed * 1.4) * 6;
-      const cp1x = startX + dirX * (length * 0.38) + sway;
-      const cp1y = startY + dirY * (length * 0.28) - sway2 * 0.5;
-      const cp2x = startX + dirX * (length * 0.72) - sway2;
-      const cp2y = startY + dirY * (length * 0.68) + sway * 0.6;
-      const endX = startX + dirX * length + sway * 0.8;
-      const endY = startY + dirY * length + sway2 * 0.6;
+      const sway = Math.sin(t * 1.45 + seed) * 7.5;
+      const sway2 = Math.cos(t * 1.15 + seed * 1.35) * 8.5;
+      const cp1x = startX + dirX * (length * 0.34) + sway;
+      const cp1y = startY + dirY * (length * 0.28) - sway2 * 0.55;
+      const cp2x = startX + dirX * (length * 0.68) - sway2;
+      const cp2y = startY + dirY * (length * 0.72) + sway * 0.7;
+      const endX = startX + dirX * length + sway * 0.95;
+      const endY = startY + dirY * length + sway2 * 0.75;
 
       ctx.save();
       ctx.globalCompositeOperation = 'source-over';
       const grad = ctx.createLinearGradient(startX, startY, endX, endY);
-      grad.addColorStop(0, 'rgba(16, 185, 129, 0.58)');
-      grad.addColorStop(0.6, 'rgba(52, 211, 153, 0.38)');
-      grad.addColorStop(1, 'rgba(110, 231, 183, 0.0)');
+      grad.addColorStop(0, 'rgba(16, 185, 129, 0.78)');
+      grad.addColorStop(0.55, 'rgba(52, 211, 153, 0.56)');
+      grad.addColorStop(1, 'rgba(134, 239, 172, 0.0)');
 
       ctx.strokeStyle = grad;
-      ctx.lineWidth = 2;
+      ctx.lineWidth = 2.2;
       ctx.lineCap = 'round';
       ctx.beginPath();
       ctx.moveTo(startX, startY);
       ctx.bezierCurveTo(cp1x, cp1y, cp2x, cp2y, endX, endY);
       ctx.stroke();
 
-      // Petites feuilles organiques le long de la courbe
-      for (const s of [0.35, 0.68]) {
+      // Vrille secondaire fine qui ondule depuis le milieu de la tige
+      const midX = 0.125 * startX + 0.375 * cp1x + 0.375 * cp2x + 0.125 * endX;
+      const midY = 0.125 * startY + 0.375 * cp1y + 0.375 * cp2y + 0.125 * endY;
+      const curlX = midX - dirY * 18 + sway2 * 0.6;
+      const curlY = midY + dirX * 18 + sway * 0.5;
+      ctx.strokeStyle = 'rgba(110, 231, 183, 0.42)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(midX, midY);
+      ctx.quadraticCurveTo(
+        (midX + curlX) * 0.5 + sway * 0.4,
+        (midY + curlY) * 0.5 - sway2 * 0.4,
+        curlX,
+        curlY
+      );
+      ctx.stroke();
+
+      // Feuilles organiques animées le long de la tige
+      const stops = [0.28, 0.54, 0.78];
+      for (let idx = 0; idx < stops.length; idx++) {
+        const s = stops[idx];
         const inv = 1 - s;
         const bx =
           inv * inv * inv * startX +
@@ -420,15 +499,22 @@ function ElementCanvas({
           3 * inv * inv * s * cp1y +
           3 * inv * s * s * cp2y +
           s * s * s * endY;
-        const leafAngle = Math.atan2(dirY, dirX) + (s === 0.35 ? 0.65 : -0.65) + Math.sin(t * 1.3 + seed + s * 4) * 0.14;
+        const sideSign = idx % 2 === 0 ? 1 : -1;
+        const leafAngle =
+          Math.atan2(dirY, dirX) +
+          sideSign * 0.68 +
+          Math.sin(t * 2.1 + seed + idx * 1.9) * 0.22;
+        const leafLen = idx === 2 ? 9 : 11.5;
+
         ctx.save();
         ctx.translate(bx, by);
         ctx.rotate(leafAngle);
-        ctx.fillStyle = s === 0.35 ? 'rgba(52, 211, 153, 0.52)' : 'rgba(134, 239, 172, 0.42)';
+        ctx.fillStyle =
+          idx % 2 === 0 ? 'rgba(52, 211, 153, 0.68)' : 'rgba(163, 230, 53, 0.54)';
         ctx.beginPath();
         ctx.moveTo(0, 0);
-        ctx.quadraticCurveTo(5, -3.5, 10, 0);
-        ctx.quadraticCurveTo(5, 3.5, 0, 0);
+        ctx.quadraticCurveTo(leafLen * 0.5, -3.8, leafLen, 0);
+        ctx.quadraticCurveTo(leafLen * 0.5, 3.8, 0, 0);
         ctx.fill();
         ctx.restore();
       }
@@ -460,7 +546,7 @@ function ElementCanvas({
           p.x += p.vx + Math.sin(t * 4.5 + p.phase) * (p.isSpark ? 0.25 : 0.38);
           p.y += p.vy * boost;
 
-          const alpha = (1 - progress) * (p.isSpark ? 0.85 : 0.42) * (hoveredRef.current ? 1.15 : 0.9);
+          const alpha = (1 - progress) * (p.isSpark ? 0.96 : 0.52) * (hoveredRef.current ? 1.18 : 0.95);
           const r = p.radius * (p.isSpark ? 1 - progress * 0.4 : 1 - progress * 0.55);
           if (r <= 0.3) continue;
 
@@ -496,8 +582,8 @@ function ElementCanvas({
             const u = head - ratio * 0.24;
             const { px, py } = pointOnRoundedRect(u, cardX, cardY, cardW, cardH, 16);
             const wave = Math.sin(t * 4.2 + ratio * 9 + offset * 6) * 2.2;
-            const radius = (1 - ratio) * (hoveredRef.current ? 8.5 : 6.8) + 1.4;
-            const alpha = (1 - ratio) * (1 - ratio) * 0.42;
+            const radius = (1 - ratio) * (hoveredRef.current ? 9.2 : 7.4) + 1.5;
+            const alpha = (1 - ratio) * (1 - ratio) * 0.52;
 
             const grad = ctx.createRadialGradient(px + wave, py, 0, px + wave, py, radius);
             grad.addColorStop(0, `rgba(224, 242, 254, ${alpha * 1.15})`);
@@ -520,8 +606,8 @@ function ElementCanvas({
           }
           const baseX = b.side === -1 ? cardX - 4 : cardX + cardW + 4;
           const bx = baseX + Math.sin(t * 2 + b.phase) * 3.5;
-          ctx.strokeStyle = 'rgba(186, 230, 253, 0.48)';
-          ctx.fillStyle = 'rgba(56, 189, 248, 0.14)';
+          ctx.strokeStyle = 'rgba(186, 230, 253, 0.62)';
+          ctx.fillStyle = 'rgba(56, 189, 248, 0.2)';
           ctx.lineWidth = 0.9;
           ctx.beginPath();
           ctx.arc(bx, b.y, b.radius, 0, Math.PI * 2);
@@ -529,11 +615,48 @@ function ElementCanvas({
           ctx.stroke();
         }
       } else {
-        // Lianes souples aux quatre coins
-        drawCornerVine(cardX + 4, cardY + 18, -0.25, 1, 56, t, 0.3);
-        drawCornerVine(cardX + 18, cardY + 4, 1, -0.22, 60, t, 1.4);
-        drawCornerVine(cardX + cardW - 4, cardY + cardH - 18, 0.25, -1, 56, t, 2.7);
-        drawCornerVine(cardX + cardW - 18, cardY + cardH - 4, -1, 0.22, 60, t, 3.9);
+        // Lianes souples et vivantes aux coins et sur les flancs
+        drawCornerVine(cardX + 4, cardY + 18, -0.22, 1, 82, t, 0.3);
+        drawCornerVine(cardX + 18, cardY + 4, 1, -0.2, 84, t, 1.4);
+        drawCornerVine(cardX + cardW - 4, cardY + 26, 0.24, 1, 72, t, 2.1);
+        drawCornerVine(cardX + cardW - 4, cardY + cardH - 18, 0.22, -1, 82, t, 2.9);
+        drawCornerVine(cardX + cardW - 18, cardY + cardH - 4, -1, 0.2, 84, t, 3.9);
+        drawCornerVine(cardX + 4, cardY + cardH - 28, -0.24, -1, 72, t, 4.7);
+
+        // Feuilles organiques portées par le vent
+        ctx.globalCompositeOperation = 'source-over';
+        for (const leaf of leaves) {
+          leaf.life += boost;
+          if (leaf.life >= leaf.maxLife || leaf.y < -12 || leaf.x < -16 || leaf.x > width + 16) {
+            spawnLeaf(leaf, false);
+            continue;
+          }
+          const progress = leaf.life / leaf.maxLife;
+          const fade = progress < 0.18 ? progress / 0.18 : 1 - (progress - 0.18) / 0.82;
+          leaf.x += leaf.vx + Math.sin(t * 1.9 + leaf.phase) * 0.45;
+          leaf.y += leaf.vy * boost;
+          leaf.angle += leaf.spin * boost;
+
+          ctx.save();
+          ctx.translate(leaf.x, leaf.y);
+          ctx.rotate(leaf.angle);
+          ctx.fillStyle = leaf.isLime
+            ? `rgba(163, 230, 53, ${fade * 0.62})`
+            : `rgba(52, 211, 153, ${fade * 0.68})`;
+          ctx.beginPath();
+          ctx.moveTo(-leaf.size * 0.5, 0);
+          ctx.quadraticCurveTo(0, -leaf.size * 0.42, leaf.size * 0.55, 0);
+          ctx.quadraticCurveTo(0, leaf.size * 0.42, -leaf.size * 0.5, 0);
+          ctx.fill();
+
+          ctx.strokeStyle = `rgba(220, 252, 231, ${fade * 0.4})`;
+          ctx.lineWidth = 0.7;
+          ctx.beginPath();
+          ctx.moveTo(-leaf.size * 0.4, 0);
+          ctx.lineTo(leaf.size * 0.42, 0);
+          ctx.stroke();
+          ctx.restore();
+        }
 
         // Spores émeraude et dorées qui flottent autour du cadre
         ctx.globalCompositeOperation = 'lighter';
@@ -543,17 +666,17 @@ function ElementCanvas({
             s.y = height - 6;
             s.x = Math.random() * width;
           }
-          const sx = s.x + Math.sin(t * 1.1 + s.phase) * 6;
-          const pulse = 0.45 + 0.45 * Math.sin(t * 2.2 + s.phase);
-          const r = s.radius * 2.4;
+          const sx = s.x + Math.sin(t * 1.2 + s.phase) * 6.5;
+          const pulse = 0.5 + 0.5 * Math.sin(t * 2.4 + s.phase);
+          const r = s.radius * 2.5;
           const grad = ctx.createRadialGradient(sx, s.y, 0, sx, s.y, r);
           if (s.isGold) {
-            grad.addColorStop(0, `rgba(254, 243, 199, ${pulse * 0.8})`);
-            grad.addColorStop(0.5, `rgba(251, 191, 36, ${pulse * 0.35})`);
+            grad.addColorStop(0, `rgba(254, 243, 199, ${pulse * 0.9})`);
+            grad.addColorStop(0.5, `rgba(251, 191, 36, ${pulse * 0.45})`);
             grad.addColorStop(1, 'rgba(251, 191, 36, 0)');
           } else {
-            grad.addColorStop(0, `rgba(167, 243, 208, ${pulse * 0.85})`);
-            grad.addColorStop(0.5, `rgba(16, 185, 129, ${pulse * 0.4})`);
+            grad.addColorStop(0, `rgba(167, 243, 208, ${pulse * 0.92})`);
+            grad.addColorStop(0.5, `rgba(16, 185, 129, ${pulse * 0.48})`);
             grad.addColorStop(1, 'rgba(16, 185, 129, 0)');
           }
           ctx.fillStyle = grad;
