@@ -35,8 +35,6 @@ import {
   type LogSortField,
 } from '@/app/actions/auditLog';
 import {
-  getAdminMissions,
-  getAdminActiviteOverview,
   upsertAdminMission,
   importAdminMissions,
   deleteAdminMission,
@@ -45,6 +43,44 @@ import {
   type MissionKpiSummary,
   type UpsertMissionInput,
 } from '@/app/actions/activite';
+
+const MISSION_COLUMNS =
+  'id, client_name, title, category, status, budget_cents, deposit_cents, tiime_ref, planned_date, cancel_reason, notes, created_at, updated_at';
+
+function computeStatsFromRows(
+  rows: { status: MissionStatus; budget_cents: number; deposit_cents: number }[]
+): MissionKpiSummary {
+  let potentialCents = 0;
+  let activeTotalCents = 0;
+  let remainingToCollectCents = 0;
+  let collectedCents = 0;
+  let canceledCents = 0;
+  let canceledCount = 0;
+
+  for (const m of rows) {
+    if (m.status === 'prospect') potentialCents += m.budget_cents;
+    else if (m.status === 'en_cours') {
+      activeTotalCents += m.budget_cents;
+      collectedCents += m.deposit_cents;
+      remainingToCollectCents += Math.max(0, m.budget_cents - m.deposit_cents);
+    } else if (m.status === 'facturee') {
+      collectedCents += m.budget_cents;
+    } else if (m.status === 'annulee') {
+      canceledCents += m.budget_cents;
+      canceledCount += 1;
+    }
+  }
+
+  return {
+    potentialCents,
+    activeTotalCents,
+    remainingToCollectCents,
+    collectedCents,
+    canceledCents,
+    canceledCount,
+    cancelRate: rows.length > 0 ? Math.round((canceledCount / rows.length) * 100) : 0,
+  };
+}
 
 const CATEGORIES = [
   'Montage Vidéo',
@@ -301,55 +337,136 @@ export default function AdminActivitePage() {
       limit: number,
       append: boolean
     ) => {
-      const { data: { session } } = await supabase.auth.getSession();
-      const res = await getAdminMissions(session?.access_token, {
-        search,
-        status: statusVal,
-        offset,
-        limit,
-      });
+      const userId = process.env.NEXT_PUBLIC_PORTFOLIO_USER_ID;
+      if (!supabase || !userId) return;
+      const rawSearch = search.trim().replace(/[,%()]/g, ' ');
+
+      let query = supabase
+        .from('client_missions')
+        .select(MISSION_COLUMNS, { count: 'exact' })
+        .eq('user_id', userId);
+
+      if (statusVal !== 'all') {
+        query = query.eq('status', statusVal);
+      }
+      if (rawSearch) {
+        query = query.or(
+          `client_name.ilike.%${rawSearch}%,title.ilike.%${rawSearch}%,category.ilike.%${rawSearch}%,tiime_ref.ilike.%${rawSearch}%`
+        );
+      }
+
+      const { data, count, error } = await query
+        .order('created_at', { ascending: false })
+        .range(offset, offset + limit - 1);
+
+      if (error) {
+        const isMissing =
+          error.code === '42P01' || error.message.toLowerCase().includes('client_missions');
+        setMissingTable(isMissing);
+        return;
+      }
+
+      const rows = (data as ClientMission[] | null) || [];
+      const nextTotal = count ?? rows.length;
       setMissions((prev) => {
-        if (!append) return res.missions;
+        if (!append) return rows;
         const seen = new Set(prev.map((m) => m.id));
-        return [...prev, ...res.missions.filter((m) => !seen.has(m.id))];
+        return [...prev, ...rows.filter((m) => !seen.has(m.id))];
       });
-      setTotalCount(res.totalCount);
-      setHasMore(res.hasMore);
-      setMissingTable(res.missingTable);
+      setTotalCount(nextTotal);
+      setHasMore(offset + rows.length < nextTotal);
+      setMissingTable(false);
     },
     []
   );
 
   const refreshMissions = useCallback(async () => {
-    const { data: { session } } = await supabase.auth.getSession();
-    const res = await getAdminActiviteOverview(session?.access_token, {
-      search: searchQuery,
-      status: statusFilter,
-      offset: 0,
-      limit: 12,
-    });
-    setMissions(res.missions);
-    setTotalCount(res.totalCount);
-    setHasMore(res.hasMore);
-    setMissingTable(res.missingTable);
-    setStats(res.stats);
+    const userId = process.env.NEXT_PUBLIC_PORTFOLIO_USER_ID;
+    if (!supabase || !userId) return;
+    const rawSearch = searchQuery.trim().replace(/[,%()]/g, ' ');
+
+    let listQuery = supabase
+      .from('client_missions')
+      .select(MISSION_COLUMNS, { count: 'exact' })
+      .eq('user_id', userId);
+
+    if (statusFilter !== 'all') {
+      listQuery = listQuery.eq('status', statusFilter);
+    }
+    if (rawSearch) {
+      listQuery = listQuery.or(
+        `client_name.ilike.%${rawSearch}%,title.ilike.%${rawSearch}%,category.ilike.%${rawSearch}%,tiime_ref.ilike.%${rawSearch}%`
+      );
+    }
+
+    const [listRes, statsRes] = await Promise.all([
+      listQuery.order('created_at', { ascending: false }).range(0, 11),
+      supabase.from('client_missions').select('status, budget_cents, deposit_cents').eq('user_id', userId),
+    ]);
+
+    if (listRes.error) {
+      const isMissing =
+        listRes.error.code === '42P01' || listRes.error.message.toLowerCase().includes('client_missions');
+      setMissingTable(isMissing);
+      setIsLoading(false);
+      return;
+    }
+
+    const rows = (listRes.data as ClientMission[] | null) || [];
+    const nextTotal = listRes.count ?? rows.length;
+    setMissions(rows);
+    setTotalCount(nextTotal);
+    setHasMore(rows.length < nextTotal);
+    setMissingTable(false);
+    setStats(
+      computeStatsFromRows(
+        (statsRes.data as { status: MissionStatus; budget_cents: number; deposit_cents: number }[] | null) ||
+          []
+      )
+    );
     setIsLoading(false);
   }, [searchQuery, statusFilter]);
 
   useEffect(() => {
     let active = true;
-    supabase.auth.getSession().then(({ data: { session } }) => {
+    const userId = process.env.NEXT_PUBLIC_PORTFOLIO_USER_ID;
+    if (!supabase || !userId) return;
+
+    Promise.all([
+      supabase
+        .from('client_missions')
+        .select(MISSION_COLUMNS, { count: 'exact' })
+        .eq('user_id', userId)
+        .order('created_at', { ascending: false })
+        .range(0, 11),
+      supabase
+        .from('client_missions')
+        .select('status, budget_cents, deposit_cents')
+        .eq('user_id', userId),
+    ]).then(([listRes, statsRes]) => {
       if (!active) return;
-      getAdminActiviteOverview(session?.access_token, { offset: 0, limit: 12 }).then((res) => {
-        if (!active) return;
-        setMissions(res.missions);
-        setTotalCount(res.totalCount);
-        setHasMore(res.hasMore);
-        setMissingTable(res.missingTable);
-        setStats(res.stats);
+      if (listRes.error) {
+        const isMissing =
+          listRes.error.code === '42P01' || listRes.error.message.toLowerCase().includes('client_missions');
+        setMissingTable(isMissing);
         setIsLoading(false);
-      });
+        return;
+      }
+      const rows = (listRes.data as ClientMission[] | null) || [];
+      const nextTotal = listRes.count ?? rows.length;
+      setMissions(rows);
+      setTotalCount(nextTotal);
+      setHasMore(rows.length < nextTotal);
+      setMissingTable(false);
+      setStats(
+        computeStatsFromRows(
+          (statsRes.data as { status: MissionStatus; budget_cents: number; deposit_cents: number }[] | null) ||
+            []
+        )
+      );
+      setIsLoading(false);
     });
+
     return () => {
       active = false;
     };

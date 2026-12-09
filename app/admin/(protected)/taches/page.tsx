@@ -27,7 +27,6 @@ import {
   type StarterTheme,
 } from '@/components/admin/AdminProfileSelector';
 import {
-  getAdminTasks,
   upsertAdminTask,
   moveAdminTask,
   deleteAdminTask,
@@ -35,6 +34,9 @@ import {
   type TaskAssignee,
   type TaskStatus,
 } from '@/app/actions/tasks';
+
+const TASK_COLUMNS =
+  'id, title, description_html, status, assignee, created_by, history, created_at, updated_at';
 
 const COLUMNS: { id: TaskStatus; title: string; subtitle: string; accent: string }[] = [
   { id: 'todo', title: 'À faire', subtitle: 'Boîte d’idées & missions ouvertes', accent: 'border-z-blue/40 text-z-blue' },
@@ -116,31 +118,53 @@ export default function AdminTasksPage() {
   const [deleteTarget, setDeleteTarget] = useState<AdminTask | null>(null);
 
   const refreshTasks = useCallback(async () => {
-    const { data: { session } } = await supabase.auth.getSession();
-    const res = await getAdminTasks(session?.access_token);
-    setTasks(res.tasks);
-    setMissingTable(res.missingTable);
+    const userId = process.env.NEXT_PUBLIC_PORTFOLIO_USER_ID;
+    if (!supabase || !userId) return;
+    const { data, error } = await supabase
+      .from('tasks')
+      .select(TASK_COLUMNS)
+      .eq('user_id', userId)
+      .order('updated_at', { ascending: false });
+
+    if (error) {
+      const isMissing =
+        error.code === '42P01' || error.message.toLowerCase().includes('tasks');
+      setMissingTable(isMissing);
+    } else {
+      setTasks((data as AdminTask[] | null) || []);
+      setMissingTable(false);
+    }
     setIsLoading(false);
   }, []);
 
   useEffect(() => {
     let active = true;
+    const userId = process.env.NEXT_PUBLIC_PORTFOLIO_USER_ID;
     const profiles = loadTeamProfiles();
     const savedId = window.localStorage.getItem(ACTIVE_PROFILE_STORAGE_KEY);
     const currentProfile = profiles.find((p) => p.id === savedId);
 
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      if (!active) return;
-      if (currentProfile) {
-        setActiveActor(currentProfile.firstName);
-      }
-      getAdminTasks(session?.access_token).then((res) => {
+    if (!supabase || !userId) return;
+    supabase
+      .from('tasks')
+      .select(TASK_COLUMNS)
+      .eq('user_id', userId)
+      .order('updated_at', { ascending: false })
+      .then(({ data, error }) => {
         if (!active) return;
-        setTasks(res.tasks);
-        setMissingTable(res.missingTable);
+        if (currentProfile) {
+          setActiveActor(currentProfile.firstName);
+        }
+        if (error) {
+          const isMissing =
+            error.code === '42P01' || error.message.toLowerCase().includes('tasks');
+          setMissingTable(isMissing);
+        } else {
+          setTasks((data as AdminTask[] | null) || []);
+          setMissingTable(false);
+        }
         setIsLoading(false);
       });
-    });
 
     return () => {
       active = false;

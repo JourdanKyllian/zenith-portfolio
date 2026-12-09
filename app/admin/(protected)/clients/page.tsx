@@ -25,11 +25,13 @@ import Toast from '@/components/ui/Toast';
 import ConfirmModal from '@/components/ui/ConfirmModal';
 import { getActiveActorName } from '@/components/admin/AdminProfileSelector';
 import {
-  getAdminClients,
   upsertAdminClient,
   deleteAdminClient,
   type ClientProfile,
 } from '@/app/actions/clients';
+
+const CLIENT_PUBLIC_COLUMNS =
+  'id, name, company, email, phone, siret, address, tiime_client_ref, photo_url, notes, created_at, updated_at';
 
 /**
  * Résout une URL Google Drive (ou un ID de fichier Drive) vers une miniature exploitable.
@@ -126,35 +128,77 @@ export default function AdminClientsPage() {
 
   const loadClientsPage = useCallback(
     async (search: string, offset: number, limit: number, append: boolean) => {
-      const token =
-        accessTokenRef.current ??
-        (await supabase.auth.getSession()).data.session?.access_token;
-      const res = await getAdminClients(token, { search, offset, limit });
+      const userId = process.env.NEXT_PUBLIC_PORTFOLIO_USER_ID;
+      if (!supabase || !userId) return;
+      const rawSearch = search.trim().replace(/[,%()]/g, ' ');
+
+      let query = supabase
+        .from('clients')
+        .select(CLIENT_PUBLIC_COLUMNS, { count: 'exact' })
+        .eq('user_id', userId);
+
+      if (rawSearch) {
+        query = query.or(
+          `name.ilike.%${rawSearch}%,company.ilike.%${rawSearch}%,email.ilike.%${rawSearch}%,siret.ilike.%${rawSearch}%,tiime_client_ref.ilike.%${rawSearch}%`
+        );
+      }
+
+      const { data, count, error } = await query
+        .order('name', { ascending: true })
+        .range(offset, offset + limit - 1);
+
+      if (error) {
+        const isMissing =
+          error.code === '42P01' || error.message.toLowerCase().includes('clients');
+        setMissingTable(isMissing);
+        return;
+      }
+
+      const rows = (data as ClientProfile[] | null) || [];
+      const nextTotal = count ?? rows.length;
       setClients((prev) => {
-        if (!append) return res.clients;
+        if (!append) return rows;
         const seen = new Set(prev.map((c) => c.id));
-        return [...prev, ...res.clients.filter((c) => !seen.has(c.id))];
+        return [...prev, ...rows.filter((c) => !seen.has(c.id))];
       });
-      setTotalCount(res.totalCount);
-      setHasMore(res.hasMore);
-      setMissingTable(res.missingTable);
+      setTotalCount(nextTotal);
+      setHasMore(offset + rows.length < nextTotal);
+      setMissingTable(false);
     },
     []
   );
 
   useEffect(() => {
     let active = true;
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      if (!active) return;
-      accessTokenRef.current = session?.access_token ?? null;
-      getAdminClients(session?.access_token, { offset: 0, limit: 12 }).then((res) => {
+    const userId = process.env.NEXT_PUBLIC_PORTFOLIO_USER_ID;
+    if (!supabase || !userId) return;
+
+    supabase
+      .from('clients')
+      .select(CLIENT_PUBLIC_COLUMNS, { count: 'exact' })
+      .eq('user_id', userId)
+      .order('name', { ascending: true })
+      .range(0, 11)
+      .then(({ data, count, error }) => {
         if (!active) return;
-        setClients(res.clients);
-        setTotalCount(res.totalCount);
-        setHasMore(res.hasMore);
-        setMissingTable(res.missingTable);
+        if (error) {
+          const isMissing =
+            error.code === '42P01' || error.message.toLowerCase().includes('clients');
+          setMissingTable(isMissing);
+          setIsLoading(false);
+          return;
+        }
+        const rows = (data as ClientProfile[] | null) || [];
+        const nextTotal = count ?? rows.length;
+        setClients(rows);
+        setTotalCount(nextTotal);
+        setHasMore(rows.length < nextTotal);
+        setMissingTable(false);
         setIsLoading(false);
       });
+
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      if (active) accessTokenRef.current = session?.access_token ?? null;
     });
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       accessTokenRef.current = session?.access_token ?? null;
