@@ -36,7 +36,7 @@ import {
 } from '@/app/actions/auditLog';
 import {
   getAdminMissions,
-  getAdminMissionStats,
+  getAdminActiviteOverview,
   upsertAdminMission,
   importAdminMissions,
   deleteAdminMission,
@@ -322,20 +322,17 @@ export default function AdminActivitePage() {
 
   const refreshMissions = useCallback(async () => {
     const { data: { session } } = await supabase.auth.getSession();
-    const [res, nextStats] = await Promise.all([
-      getAdminMissions(session?.access_token, {
-        search: searchQuery,
-        status: statusFilter,
-        offset: 0,
-        limit: 12,
-      }),
-      getAdminMissionStats(session?.access_token),
-    ]);
+    const res = await getAdminActiviteOverview(session?.access_token, {
+      search: searchQuery,
+      status: statusFilter,
+      offset: 0,
+      limit: 12,
+    });
     setMissions(res.missions);
     setTotalCount(res.totalCount);
     setHasMore(res.hasMore);
     setMissingTable(res.missingTable);
-    setStats(nextStats);
+    setStats(res.stats);
     setIsLoading(false);
   }, [searchQuery, statusFilter]);
 
@@ -343,16 +340,13 @@ export default function AdminActivitePage() {
     let active = true;
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (!active) return;
-      Promise.all([
-        getAdminMissions(session?.access_token, { offset: 0, limit: 12 }),
-        getAdminMissionStats(session?.access_token),
-      ]).then(([res, nextStats]) => {
+      getAdminActiviteOverview(session?.access_token, { offset: 0, limit: 12 }).then((res) => {
         if (!active) return;
         setMissions(res.missions);
         setTotalCount(res.totalCount);
         setHasMore(res.hasMore);
         setMissingTable(res.missingTable);
-        setStats(nextStats);
+        setStats(res.stats);
         setIsLoading(false);
       });
     });
@@ -986,9 +980,13 @@ export default function AdminActivitePage() {
               <Clock size={16} />
             </div>
           </div>
-          <p className="font-display font-bold text-2xl sm:text-3xl text-white tabular-nums">
-            {formatEuros(stats.potentialCents)}
-          </p>
+          {isLoading ? (
+            <div className="h-8 sm:h-9 w-28 bg-z-blue/15 rounded-lg animate-pulse my-0.5" />
+          ) : (
+            <p className="font-display font-bold text-2xl sm:text-3xl text-white tabular-nums">
+              {formatEuros(stats.potentialCents)}
+            </p>
+          )}
           <p className="text-[11px] text-z-muted">Devis en attente / prospects</p>
         </div>
 
@@ -1010,12 +1008,21 @@ export default function AdminActivitePage() {
               <TrendingUp size={16} />
             </div>
           </div>
-          <p className="font-display font-bold text-2xl sm:text-3xl text-white tabular-nums">
-            {formatEuros(stats.activeTotalCents)}
-          </p>
-          <p className="text-[11px] text-z-muted tabular-nums">
-            Reste à encaisser : <strong className="text-amber-300">{formatEuros(stats.remainingToCollectCents)}</strong>
-          </p>
+          {isLoading ? (
+            <>
+              <div className="h-8 sm:h-9 w-28 bg-amber-400/15 rounded-lg animate-pulse my-0.5" />
+              <div className="h-3.5 w-40 bg-white/10 rounded animate-pulse" />
+            </>
+          ) : (
+            <>
+              <p className="font-display font-bold text-2xl sm:text-3xl text-white tabular-nums">
+                {formatEuros(stats.activeTotalCents)}
+              </p>
+              <p className="text-[11px] text-z-muted tabular-nums">
+                Reste à encaisser : <strong className="text-amber-300">{formatEuros(stats.remainingToCollectCents)}</strong>
+              </p>
+            </>
+          )}
         </div>
 
         <div className="p-5 rounded-xl bg-z-card border border-z-border space-y-2">
@@ -1036,9 +1043,13 @@ export default function AdminActivitePage() {
               <CheckCircle2 size={16} />
             </div>
           </div>
-          <p className="font-display font-bold text-2xl sm:text-3xl text-white tabular-nums">
-            {formatEuros(stats.collectedCents)}
-          </p>
+          {isLoading ? (
+            <div className="h-8 sm:h-9 w-28 bg-emerald-400/15 rounded-lg animate-pulse my-0.5" />
+          ) : (
+            <p className="font-display font-bold text-2xl sm:text-3xl text-white tabular-nums">
+              {formatEuros(stats.collectedCents)}
+            </p>
+          )}
           <p className="text-[11px] text-z-muted">Factures payées + acomptes</p>
         </div>
 
@@ -1060,12 +1071,21 @@ export default function AdminActivitePage() {
               <Ban size={16} />
             </div>
           </div>
-          <p className="font-display font-bold text-2xl sm:text-3xl text-white tabular-nums">
-            {formatEuros(stats.canceledCents)}
-          </p>
-          <p className="text-[11px] text-z-muted tabular-nums">
-            {stats.canceledCount} annulée{stats.canceledCount > 1 ? 's' : ''} ({stats.cancelRate}%)
-          </p>
+          {isLoading ? (
+            <>
+              <div className="h-8 sm:h-9 w-24 bg-red-400/15 rounded-lg animate-pulse my-0.5" />
+              <div className="h-3.5 w-28 bg-white/10 rounded animate-pulse" />
+            </>
+          ) : (
+            <>
+              <p className="font-display font-bold text-2xl sm:text-3xl text-white tabular-nums">
+                {formatEuros(stats.canceledCents)}
+              </p>
+              <p className="text-[11px] text-z-muted tabular-nums">
+                {stats.canceledCount} annulée{stats.canceledCount > 1 ? 's' : ''} ({stats.cancelRate}%)
+              </p>
+            </>
+          )}
         </div>
       </section>
 

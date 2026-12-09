@@ -140,6 +140,109 @@ export async function getAdminMissionStats(
   };
 }
 
+/**
+ * Charge en 1 seule requête serveur la première tranche de prestations ET les KPIs globaux.
+ */
+export async function getAdminActiviteOverview(
+  accessToken?: string | null,
+  options: GetMissionsOptions = {}
+): Promise<{
+  missions: ClientMission[];
+  totalCount: number;
+  hasMore: boolean;
+  missingTable: boolean;
+  stats: MissionKpiSummary;
+}> {
+  const emptyStats: MissionKpiSummary = {
+    potentialCents: 0,
+    activeTotalCents: 0,
+    remainingToCollectCents: 0,
+    collectedCents: 0,
+    canceledCents: 0,
+    canceledCount: 0,
+    cancelRate: 0,
+  };
+
+  const isAdmin = await verifyAdminAccessToken(accessToken);
+  const userId = process.env.NEXT_PUBLIC_PORTFOLIO_USER_ID;
+  const db = getAdminDb(accessToken);
+  if (!isAdmin || !db || !userId) {
+    return { missions: [], totalCount: 0, hasMore: false, missingTable: false, stats: emptyStats };
+  }
+
+  const offset = Math.max(0, options.offset ?? 0);
+  const limit = Math.min(Math.max(options.limit ?? 12, 1), 100);
+  const rawSearch = (options.search ?? '').trim().replace(/[,%()]/g, ' ');
+
+  let listQuery = db
+    .from('client_missions')
+    .select(MISSION_COLUMNS, { count: 'exact' })
+    .eq('user_id', userId);
+
+  if (options.status && options.status !== 'all') {
+    listQuery = listQuery.eq('status', options.status);
+  }
+  if (rawSearch) {
+    listQuery = listQuery.or(
+      `client_name.ilike.%${rawSearch}%,title.ilike.%${rawSearch}%,category.ilike.%${rawSearch}%,tiime_ref.ilike.%${rawSearch}%`
+    );
+  }
+
+  const [listRes, statsRes] = await Promise.all([
+    listQuery.order('created_at', { ascending: false }).range(offset, offset + limit - 1),
+    db.from('client_missions').select('status, budget_cents, deposit_cents').eq('user_id', userId),
+  ]);
+
+  if (listRes.error) {
+    const isMissing =
+      listRes.error.code === '42P01' || listRes.error.message.toLowerCase().includes('client_missions');
+    return { missions: [], totalCount: 0, hasMore: false, missingTable: isMissing, stats: emptyStats };
+  }
+
+  const rows = (listRes.data as ClientMission[] | null) || [];
+  const totalCount = listRes.count ?? rows.length;
+
+  const statRows =
+    (statsRes.data as { status: MissionStatus; budget_cents: number; deposit_cents: number }[] | null) ||
+    [];
+  let potentialCents = 0;
+  let activeTotalCents = 0;
+  let remainingToCollectCents = 0;
+  let collectedCents = 0;
+  let canceledCents = 0;
+  let canceledCount = 0;
+
+  for (const m of statRows) {
+    if (m.status === 'prospect') potentialCents += m.budget_cents;
+    else if (m.status === 'en_cours') {
+      activeTotalCents += m.budget_cents;
+      collectedCents += m.deposit_cents;
+      remainingToCollectCents += Math.max(0, m.budget_cents - m.deposit_cents);
+    } else if (m.status === 'facturee') {
+      collectedCents += m.budget_cents;
+    } else if (m.status === 'annulee') {
+      canceledCents += m.budget_cents;
+      canceledCount += 1;
+    }
+  }
+
+  return {
+    missions: rows,
+    totalCount,
+    hasMore: offset + rows.length < totalCount,
+    missingTable: false,
+    stats: {
+      potentialCents,
+      activeTotalCents,
+      remainingToCollectCents,
+      collectedCents,
+      canceledCents,
+      canceledCount,
+      cancelRate: statRows.length > 0 ? Math.round((canceledCount / statRows.length) * 100) : 0,
+    },
+  };
+}
+
 export async function getAdminMissions(
   accessToken?: string | null,
   options: GetMissionsOptions = {}

@@ -80,10 +80,16 @@ export default function AdminProtectedLayout({
         return;
       }
 
-      let loaded = loadTeamProfiles();
-      const remote = await getAdminTeamProfiles(session.access_token);
-      if (!remote.missingTable) {
-        // Si un appareil a encore des photos en cache localStorage absentes de Supabase, on les pousse en base
+      const loaded = loadTeamProfiles();
+      setProfiles(loaded);
+      setActiveProfile(loadActiveProfile(loaded));
+      setConnectedEmail(session.user.email ?? null);
+      setProfileReady(true);
+      setIsAuthorized(true);
+
+      // Synchronise les profils Supabase en arrière-plan sans bloquer l'affichage de la page
+      void getAdminTeamProfiles(session.access_token).then((remote) => {
+        if (remote.missingTable) return;
         for (const localProfile of loaded) {
           const remoteEntry = remote.profiles[localProfile.id];
           if (localProfile.photoUrl && !remoteEntry?.photoUrl) {
@@ -91,7 +97,7 @@ export default function AdminProtectedLayout({
           }
         }
         if (Object.keys(remote.profiles).length > 0) {
-          loaded = loaded.map((p) => {
+          const synced = loaded.map((p) => {
             const r = remote.profiles[p.id];
             return r
               ? {
@@ -101,14 +107,13 @@ export default function AdminProtectedLayout({
                 }
               : p;
           });
-          window.localStorage.setItem(PROFILES_STORAGE_KEY, JSON.stringify(loaded));
+          window.localStorage.setItem(PROFILES_STORAGE_KEY, JSON.stringify(synced));
+          setProfiles(synced);
+          setActiveProfile((prev) =>
+            prev ? synced.find((p) => p.id === prev.id) ?? prev : loadActiveProfile(synced)
+          );
         }
-      }
-      setProfiles(loaded);
-      setActiveProfile(loadActiveProfile(loaded));
-      setConnectedEmail(session.user.email ?? null);
-      setProfileReady(true);
-      setIsAuthorized(true);
+      });
     };
 
     verifierHabilitation();
