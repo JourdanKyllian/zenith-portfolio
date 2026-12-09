@@ -1185,14 +1185,14 @@ export default function AdminClientsPage() {
       {/* MODALE CARTE D'IDENTITÉ — ZENITH PRODUCTION */}
       {showForm && (
         <div
-          className="fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-3 sm:p-6 overflow-y-auto"
+          className="fixed inset-0 z-50 bg-black/85 flex items-start justify-center p-3 pt-6 sm:p-6 sm:pt-12 overflow-y-auto"
           role="dialog"
           aria-modal="true"
           aria-label="Carte d'identité client Zenith Production"
         >
           <form
             onSubmit={handleSubmit}
-            className="relative w-full max-w-3xl rounded-2xl p-[2px] bg-gradient-to-br from-z-blue/80 via-cyan-400/40 to-amber-400/50 shadow-[0_30px_90px_rgba(0,0,0,0.85)] my-auto"
+            className="relative w-full max-w-3xl rounded-2xl p-[2px] bg-gradient-to-br from-z-blue/80 via-cyan-400/40 to-amber-400/50 shadow-[0_30px_90px_rgba(0,0,0,0.85)]"
           >
             <div className="rounded-[14px] bg-[#0B101B] overflow-hidden relative">
               {/* Filigrane subtil en fond */}
