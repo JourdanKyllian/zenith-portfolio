@@ -20,6 +20,8 @@ import {
   Building2,
   ShieldCheck,
   PhoneCall,
+  AlertTriangle,
+  ArrowRightLeft,
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import Toast from '@/components/ui/Toast';
@@ -34,7 +36,9 @@ import { getActiveActorName } from '@/components/admin/AdminProfileSelector';
 import {
   upsertAdminClient,
   deleteAdminClient,
+  findPotentialClientDuplicates,
   type ClientProfile,
+  type ClientDuplicateMatch,
 } from '@/app/actions/clients';
 
 const CLIENT_PUBLIC_COLUMNS =
@@ -196,6 +200,9 @@ export default function AdminClientsPage() {
   const [notes, setNotes] = useState('');
   const [toRecontact, setToRecontact] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [duplicateMatches, setDuplicateMatches] = useState<ClientDuplicateMatch[]>([]);
+  const [ignoredDuplicateIds, setIgnoredDuplicateIds] = useState<number[]>([]);
+  const [isCheckingDuplicates, setIsCheckingDuplicates] = useState(false);
 
   const [deleteTarget, setDeleteTarget] = useState<ClientProfile | null>(null);
   const accessTokenRef = useRef<string | null>(null);
@@ -328,6 +335,48 @@ export default function AdminClientsPage() {
   return () => observer.disconnect();
   }, [hasMore, isLoading, isFiltering, isLoadingMore, searchQuery, recontactFilter, clients.length, loadClientsPage]);
 
+  useEffect(() => {
+    if (!showForm) return;
+    const hasInput =
+      name.trim().length >= 3 ||
+      email.trim().length >= 4 ||
+      phone.replace(/\D/g, '').length >= 6 ||
+      Object.values(socialLinks).some((v) => v.trim().length >= 2);
+
+    if (!hasInput) {
+      void Promise.resolve().then(() => setDuplicateMatches([]));
+      return;
+    }
+
+    let active = true;
+    const timer = setTimeout(() => {
+      setIsCheckingDuplicates(true);
+      void (async () => {
+        const token =
+          accessTokenRef.current ??
+          (await supabase.auth.getSession()).data.session?.access_token;
+        const matches = await findPotentialClientDuplicates(
+          {
+            excludeId: editingId,
+            name,
+            email,
+            phone,
+            socialLinks,
+          },
+          token
+        );
+        if (!active) return;
+        setDuplicateMatches(matches);
+        setIsCheckingDuplicates(false);
+      })();
+    }, 900);
+
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [showForm, editingId, name, email, phone, socialLinks]);
+
   function openNewForm() {
     setEditingId(undefined);
     setName('');
@@ -341,6 +390,8 @@ export default function AdminClientsPage() {
     setPhotoUrl('');
     setNotes('');
     setToRecontact(recontactFilter === 'recontact');
+    setDuplicateMatches([]);
+    setIgnoredDuplicateIds([]);
     setShowForm(true);
   }
 
@@ -360,7 +411,69 @@ export default function AdminClientsPage() {
     setPhotoUrl(c.photo_url ?? '');
     setNotes(c.notes ?? '');
     setToRecontact(Boolean(c.to_recontact));
+    setDuplicateMatches([]);
+    setIgnoredDuplicateIds([]);
     setShowForm(true);
+  }
+
+  async function handleMergeWithExisting(existing: ClientProfile) {
+    if (isSaving) return;
+    setIsSaving(true);
+    setFeedback(null);
+
+    const mergedSocials: Record<string, string> = { ...(existing.social_links ?? {}) };
+    for (const [k, v] of Object.entries(socialLinks)) {
+      if (v.trim()) mergedSocials[k] = v.trim();
+    }
+
+    const token =
+      accessTokenRef.current ?? (await supabase.auth.getSession()).data.session?.access_token;
+    const res = await upsertAdminClient(
+      {
+        id: existing.id,
+        name: existing.name || name,
+        company: company.trim() || existing.company || '',
+        email: email.trim() || existing.email || '',
+        phone: phone.trim() || existing.phone || '',
+        siret: siret.trim() || existing.siret || '',
+        address: address.trim() || existing.address || '',
+        social_links: mergedSocials,
+        photo_url: photoUrl.trim() || existing.photo_url || '',
+        notes: notes.trim() || existing.notes || '',
+        to_recontact: toRecontact,
+        actor: getActiveActorName(),
+      },
+      token
+    );
+
+    if (res.success && res.client) {
+      const savedClient = res.client;
+      const matchesFilter =
+        (recontactFilter === 'recontact' && Boolean(savedClient.to_recontact)) ||
+        (recontactFilter === 'regular' && !savedClient.to_recontact);
+
+      setClients((prev) => {
+        if (!matchesFilter) {
+          return prev.filter((item) => item.id !== savedClient.id);
+        }
+        const exists = prev.some((item) => item.id === savedClient.id);
+        const next = exists
+          ? prev.map((item) => (item.id === savedClient.id ? savedClient : item))
+          : [...prev, savedClient];
+        return next.sort((a, b) => a.name.localeCompare(b.name, 'fr'));
+      });
+      setShowForm(false);
+      setDuplicateMatches([]);
+      setFeedback({
+        text: `Fiche « ${savedClient.name} » mise à jour (${
+          savedClient.to_recontact ? 'À recontacter' : 'Client actif'
+        }) sans doublon.`,
+        type: 'success',
+      });
+    } else {
+      setFeedback({ text: res.error || 'Erreur lors de la fusion.', type: 'error' });
+    }
+    setIsSaving(false);
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -1241,9 +1354,17 @@ export default function AdminClientsPage() {
               <div className="p-5 sm:p-6 space-y-5 relative z-10">
                 {/* Catégorie tout en haut pour être saisie en premier */}
                 <div className="space-y-1.5">
-                  <label className="text-[10px] uppercase font-bold tracking-widest text-z-muted ml-0.5 block">
-                    Catégorie / Suivi
-                  </label>
+                  <div className="flex items-center justify-between gap-2">
+                    <label className="text-[10px] uppercase font-bold tracking-widest text-z-muted ml-0.5 block">
+                      Catégorie / Suivi
+                    </label>
+                    {isCheckingDuplicates && (
+                      <span className="inline-flex items-center gap-1 text-[10px] font-mono text-z-muted">
+                        <Loader2 size={10} className="animate-spin text-z-blue" />
+                        Vérification doublons...
+                      </span>
+                    )}
+                  </div>
                   <div className="grid grid-cols-2 gap-2">
                     <button
                       type="button"
@@ -1270,6 +1391,103 @@ export default function AdminClientsPage() {
                     </button>
                   </div>
                 </div>
+
+                {/* Alerte doublon potentiel */}
+                {duplicateMatches.filter((m) => !ignoredDuplicateIds.includes(m.client.id)).length >
+                  0 && (
+                  <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3.5 space-y-2.5">
+                    <div className="flex items-center gap-2 text-amber-300">
+                      <AlertTriangle size={15} className="shrink-0" />
+                      <p className="text-xs font-bold uppercase tracking-wider">
+                        Attention : une fiche correspondante existe déjà
+                      </p>
+                    </div>
+
+                    <div className="space-y-2">
+                      {duplicateMatches
+                        .filter((m) => !ignoredDuplicateIds.includes(m.client.id))
+                        .map(({ client: existing, reasons }) => (
+                          <div
+                            key={existing.id}
+                            className="rounded-lg bg-[#090D16]/90 border border-white/10 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+                          >
+                            <div className="min-w-0 space-y-1">
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <span className="font-bold text-sm text-white">
+                                  {existing.name}
+                                </span>
+                                {existing.company && (
+                                  <span className="text-xs text-z-muted">
+                                    · {existing.company}
+                                  </span>
+                                )}
+                                <span
+                                  className={`px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider ${
+                                    existing.to_recontact
+                                      ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+                                      : 'bg-z-blue/20 text-z-blue border border-z-blue/30'
+                                  }`}
+                                >
+                                  {existing.to_recontact ? 'À recontacter' : 'Client actif'}
+                                </span>
+                              </div>
+
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                {reasons.map((r) => (
+                                  <span
+                                    key={r}
+                                    className="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-200 text-[10px] font-medium"
+                                  >
+                                    {r}
+                                  </span>
+                                ))}
+                                {existing.email && (
+                                  <span className="text-[11px] text-z-muted truncate">
+                                    {existing.email}
+                                  </span>
+                                )}
+                                {existing.phone && (
+                                  <span className="text-[11px] text-z-muted tabular-nums">
+                                    {existing.phone}
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+
+                            <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                              <button
+                                type="button"
+                                onClick={() => void handleMergeWithExisting(existing)}
+                                disabled={isSaving}
+                                className="px-2.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-[#090D16] text-[10px] font-bold uppercase tracking-wider inline-flex items-center gap-1 cursor-pointer transition-colors"
+                              >
+                                <ArrowRightLeft size={11} />
+                                {toRecontact && !existing.to_recontact
+                                  ? 'Migrer vers À recontacter'
+                                  : 'Fusionner & mettre à jour'}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => openEditForm(existing)}
+                                className="px-2.5 py-1.5 rounded-lg border border-z-border bg-z-card hover:text-white text-[10px] font-bold uppercase tracking-wider text-z-muted cursor-pointer transition-colors"
+                              >
+                                Ouvrir
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setIgnoredDuplicateIds((prev) => [...prev, existing.id])
+                                }
+                                className="px-2 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider text-z-muted/70 hover:text-white cursor-pointer"
+                              >
+                                Ignorer
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+                    </div>
+                  </div>
+                )}
 
                 {toRecontact ? (
                   /* Formulaire simplifié pour les clients à recontacter (sans photo, adresse, SIRET ni notes) */

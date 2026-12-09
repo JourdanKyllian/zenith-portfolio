@@ -198,6 +198,123 @@ export async function upsertAdminClient(
   return { success: true, client: data as ClientProfile };
 }
 
+export interface ClientDuplicateMatch {
+  client: ClientProfile;
+  reasons: string[];
+}
+
+function normalizeHandle(raw: string): string {
+  return raw
+    .trim()
+    .toLowerCase()
+    .replace(/^https?:\/\/(www\.)?(instagram\.com|comeup\.com\/fr|facebook\.com|tiktok\.com)\//i, '')
+    .replace(/^@+/, '')
+    .replace(/\/+$/, '')
+    .trim();
+}
+
+function normalizeDigits(raw: string): string {
+  return raw.replace(/\D/g, '');
+}
+
+const SOCIAL_LABELS: Record<string, string> = {
+  instagram: 'Instagram',
+  comeup: 'ComeUp',
+  facebook: 'Facebook',
+  tiktok: 'TikTok',
+};
+
+/**
+ * Recherche des fiches clients potentiellement en doublon (nom, e-mail, téléphone ou réseau social)
+ * à travers toute la base (Clients actifs + À recontacter).
+ */
+export async function findPotentialClientDuplicates(
+  input: {
+    excludeId?: number;
+    name?: string;
+    email?: string;
+    phone?: string;
+    socialLinks?: Record<string, string>;
+  },
+  accessToken?: string | null
+): Promise<ClientDuplicateMatch[]> {
+  const isAdmin = await verifyAdminAccessToken(accessToken);
+  const userId = process.env.NEXT_PUBLIC_PORTFOLIO_USER_ID;
+  const db = getAdminDb(accessToken);
+  if (!isAdmin || !db || !userId) return [];
+
+  const qName = (input.name ?? '').trim().toLowerCase();
+  const qEmail = (input.email ?? '').trim().toLowerCase();
+  const qPhone = normalizeDigits(input.phone ?? '');
+  const qSocials: Record<string, string> = {};
+  if (input.socialLinks) {
+    for (const [k, v] of Object.entries(input.socialLinks)) {
+      const h = normalizeHandle(v);
+      if (h.length >= 2) qSocials[k] = h;
+    }
+  }
+
+  const hasEnoughInput =
+    qName.length >= 3 ||
+    qEmail.length >= 4 ||
+    qPhone.length >= 6 ||
+    Object.keys(qSocials).length > 0;
+  if (!hasEnoughInput) return [];
+
+  const { data, error } = await db
+    .from('clients')
+    .select(CLIENT_PUBLIC_COLUMNS)
+    .eq('user_id', userId)
+    .limit(400);
+
+  if (error || !data) return [];
+
+  const rows = data as ClientProfile[];
+  const matches: ClientDuplicateMatch[] = [];
+
+  for (const row of rows) {
+    if (input.excludeId && row.id === input.excludeId) continue;
+
+    const reasons: string[] = [];
+    const rName = row.name.trim().toLowerCase();
+    const rEmail = (row.email ?? '').trim().toLowerCase();
+    const rPhone = normalizeDigits(row.phone ?? '');
+
+    if (qName.length >= 3 && rName) {
+      if (rName === qName) {
+        reasons.push('Même nom');
+      } else if (rName.includes(qName) || qName.includes(rName)) {
+        reasons.push('Nom similaire');
+      }
+    }
+
+    if (qEmail.length >= 4 && rEmail && rEmail === qEmail) {
+      reasons.push('Même e-mail');
+    }
+
+    if (qPhone.length >= 6 && rPhone.length >= 6 && rPhone === qPhone) {
+      reasons.push('Même téléphone');
+    }
+
+    if (row.social_links) {
+      for (const [netId, rawVal] of Object.entries(row.social_links)) {
+        const existingHandle = normalizeHandle(rawVal || '');
+        const inputHandle = qSocials[netId];
+        if (existingHandle && inputHandle && existingHandle === inputHandle) {
+          const label = SOCIAL_LABELS[netId] ?? netId;
+          reasons.push(`Même ${label} (@${inputHandle})`);
+        }
+      }
+    }
+
+    if (reasons.length > 0) {
+      matches.push({ client: row, reasons });
+    }
+  }
+
+  return matches.slice(0, 3);
+}
+
 export async function deleteAdminClient(
   clientId: number,
   accessToken?: string | null,
