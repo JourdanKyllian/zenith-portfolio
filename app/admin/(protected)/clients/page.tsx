@@ -19,6 +19,7 @@ import {
   MapPin,
   Building2,
   ShieldCheck,
+  PhoneCall,
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import Toast from '@/components/ui/Toast';
@@ -31,7 +32,7 @@ import {
 } from '@/app/actions/clients';
 
 const CLIENT_PUBLIC_COLUMNS =
-  'id, name, company, email, phone, siret, address, tiime_client_ref, photo_url, notes, created_at, updated_at';
+  'id, name, company, email, phone, siret, address, tiime_client_ref, photo_url, notes, to_recontact, created_at, updated_at';
 
 /**
  * Résout une URL Google Drive (ou un ID de fichier Drive) vers une miniature exploitable.
@@ -102,8 +103,10 @@ export default function AdminClientsPage() {
   const [hasMore, setHasMore] = useState(false);
   const [missingTable, setMissingTable] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+  const [isFiltering, setIsFiltering] = useState(false);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [recontactFilter, setRecontactFilter] = useState<'all' | 'regular' | 'recontact'>('all');
   const [viewMode, setViewMode] = useState<'collection' | 'list'>('collection');
   const [feedback, setFeedback] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -119,6 +122,7 @@ export default function AdminClientsPage() {
   const [tiimeClientRef, setTiimeClientRef] = useState('');
   const [photoUrl, setPhotoUrl] = useState('');
   const [notes, setNotes] = useState('');
+  const [toRecontact, setToRecontact] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
   const [deleteTarget, setDeleteTarget] = useState<ClientProfile | null>(null);
@@ -127,7 +131,13 @@ export default function AdminClientsPage() {
   const isInitialMountRef = useRef(true);
 
   const loadClientsPage = useCallback(
-    async (search: string, offset: number, limit: number, append: boolean) => {
+    async (
+      search: string,
+      filter: 'all' | 'regular' | 'recontact',
+      offset: number,
+      limit: number,
+      append: boolean
+    ) => {
       const userId = process.env.NEXT_PUBLIC_PORTFOLIO_USER_ID;
       if (!supabase || !userId) return;
       const rawSearch = search.trim().replace(/[,%()]/g, ' ');
@@ -136,6 +146,12 @@ export default function AdminClientsPage() {
         .from('clients')
         .select(CLIENT_PUBLIC_COLUMNS, { count: 'exact' })
         .eq('user_id', userId);
+
+      if (filter === 'recontact') {
+        query = query.eq('to_recontact', true);
+      } else if (filter === 'regular') {
+        query = query.eq('to_recontact', false);
+      }
 
       if (rawSearch) {
         query = query.or(
@@ -215,13 +231,16 @@ export default function AdminClientsPage() {
       return;
     }
     const timer = setTimeout(() => {
-      void loadClientsPage(searchQuery, 0, 12, false);
-    }, 250);
+      setIsFiltering(true);
+      void loadClientsPage(searchQuery, recontactFilter, 0, 12, false).finally(() => {
+        setIsFiltering(false);
+      });
+    }, 200);
     return () => clearTimeout(timer);
-  }, [searchQuery, loadClientsPage]);
+  }, [searchQuery, recontactFilter, loadClientsPage]);
 
   useEffect(() => {
-    if (!hasMore || isLoading || isLoadingMore) return;
+    if (!hasMore || isLoading || isFiltering || isLoadingMore) return;
     const node = sentinelRef.current;
     if (!node) return;
 
@@ -229,7 +248,7 @@ export default function AdminClientsPage() {
       (entries) => {
         if (entries[0]?.isIntersecting) {
           setIsLoadingMore(true);
-          void loadClientsPage(searchQuery, clients.length, 6, true).finally(() => {
+          void loadClientsPage(searchQuery, recontactFilter, clients.length, 6, true).finally(() => {
             setIsLoadingMore(false);
           });
         }
@@ -239,7 +258,7 @@ export default function AdminClientsPage() {
 
     observer.observe(node);
     return () => observer.disconnect();
-  }, [hasMore, isLoading, isLoadingMore, searchQuery, clients.length, loadClientsPage]);
+  }, [hasMore, isLoading, isFiltering, isLoadingMore, searchQuery, recontactFilter, clients.length, loadClientsPage]);
 
   function openNewForm() {
     setEditingId(undefined);
@@ -252,6 +271,7 @@ export default function AdminClientsPage() {
     setTiimeClientRef('');
     setPhotoUrl('');
     setNotes('');
+    setToRecontact(recontactFilter === 'recontact');
     setShowForm(true);
   }
 
@@ -266,6 +286,7 @@ export default function AdminClientsPage() {
     setTiimeClientRef(c.tiime_client_ref ?? '');
     setPhotoUrl(c.photo_url ?? '');
     setNotes(c.notes ?? '');
+    setToRecontact(Boolean(c.to_recontact));
     setShowForm(true);
   }
 
@@ -289,6 +310,7 @@ export default function AdminClientsPage() {
         tiime_client_ref: tiimeClientRef,
         photo_url: photoUrl,
         notes,
+        to_recontact: toRecontact,
         actor: getActiveActorName(),
       },
       token
@@ -296,14 +318,25 @@ export default function AdminClientsPage() {
 
     if (res.success && res.client) {
       const savedClient = res.client;
+      const matchesFilter =
+        recontactFilter === 'all' ||
+        (recontactFilter === 'recontact' && Boolean(savedClient.to_recontact)) ||
+        (recontactFilter === 'regular' && !savedClient.to_recontact);
+
       setClients((prev) => {
-        const next = editingId
+        if (!matchesFilter) {
+          return prev.filter((item) => item.id !== savedClient.id);
+        }
+        const exists = prev.some((item) => item.id === savedClient.id);
+        const next = exists
           ? prev.map((item) => (item.id === savedClient.id ? savedClient : item))
           : [...prev, savedClient];
         return next.sort((a, b) => a.name.localeCompare(b.name, 'fr'));
       });
-      if (!editingId) {
+      if (!editingId && matchesFilter) {
         setTotalCount((c) => c + 1);
+      } else if (editingId && !matchesFilter) {
+        setTotalCount((c) => Math.max(0, c - 1));
       }
       setShowForm(false);
       setFeedback({
@@ -447,16 +480,55 @@ export default function AdminClientsPage() {
         </div>
       )}
 
+      {/* BARRE DE FILTRES STATUT CLIENT */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div
+          className="inline-flex flex-wrap items-center gap-1.5 bg-z-card border border-z-border rounded-lg p-1"
+          role="group"
+          aria-label="Filtrer par catégorie client"
+        >
+          {(
+            [
+              { id: 'all', label: 'Tous' },
+              { id: 'regular', label: 'Clients' },
+              { id: 'recontact', label: 'À recontacter' },
+            ] as const
+          ).map((opt) => {
+            const active = recontactFilter === opt.id;
+            return (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => {
+                  if (recontactFilter !== opt.id) {
+                    setIsFiltering(true);
+                    setRecontactFilter(opt.id);
+                  }
+                }}
+                className={`px-3 py-1.5 rounded-md text-[11px] font-bold uppercase tracking-wider inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+                  active
+                    ? opt.id === 'recontact'
+                      ? 'bg-amber-500 text-[#090D16] shadow'
+                      : 'bg-z-blue text-white shadow'
+                    : 'text-z-muted hover:text-white'
+                }`}
+              >
+                {opt.id === 'recontact' && <PhoneCall size={12} />}
+                {opt.label}
+              </button>
+            );
+          })}
+        </div>
+
+        <span className="font-mono tabular-nums text-xs text-z-muted px-1">
+          {clients.length} / {totalCount} fiche{totalCount > 1 ? 's' : ''}
+        </span>
+      </div>
+
       {/* VUE COLLECTION STYLE KIARA */}
       {viewMode === 'collection' ? (
         <section className="space-y-4">
-          <div className="flex items-center justify-between text-xs text-z-muted px-1">
-            <span className="font-mono tabular-nums">
-              {clients.length} / {totalCount} carte{totalCount > 1 ? 's' : ''}
-            </span>
-          </div>
-
-          {isLoading ? (
+          {isLoading || isFiltering ? (
             <div className="flex flex-wrap gap-4">
               {Array.from({ length: 6 }).map((_, idx) => (
                 <div key={idx} className="w-[168px] sm:w-[184px] space-y-2 animate-pulse">
@@ -468,7 +540,13 @@ export default function AdminClientsPage() {
           ) : clients.length === 0 ? (
             <div className="bg-z-card border border-z-border rounded-xl p-12 text-center text-z-muted">
               <Users size={40} className="mx-auto text-z-muted/30 mb-3" />
-              <p className="text-xs">Aucun client enregistré pour le moment.</p>
+              <p className="text-xs">
+                {recontactFilter === 'recontact'
+                  ? 'Aucun client à recontacter pour le moment.'
+                  : searchQuery.trim()
+                    ? 'Aucun client ne correspond à cette recherche.'
+                    : 'Aucun client enregistré pour le moment.'}
+              </p>
             </div>
           ) : (
             <div className="flex flex-wrap gap-5">
@@ -529,8 +607,14 @@ export default function AdminClientsPage() {
                           </span>
                         </div>
 
-                        {/* Pied de carte : Société/Club en pleine largeur */}
-                        <div className="absolute bottom-2.5 inset-x-2.5">
+                        {/* Pied de carte : Badge À recontacter + Société/Club */}
+                        <div className="absolute bottom-2.5 inset-x-2.5 space-y-1">
+                          {c.to_recontact && (
+                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-500/95 text-[#090D16] font-bold text-[9px] uppercase tracking-wider shadow">
+                              <PhoneCall size={9} />
+                              À recontacter
+                            </span>
+                          )}
                           <p
                             className="text-xs sm:text-sm text-white/90 truncate font-semibold drop-shadow"
                             title={c.company || 'Particulier'}
@@ -609,7 +693,7 @@ export default function AdminClientsPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-z-border text-xs">
-                {isLoading ? (
+                {isLoading || isFiltering ? (
                   Array.from({ length: 6 }).map((_, idx) => (
                     <tr key={idx} className="animate-pulse">
                       <td className="p-4">
@@ -657,9 +741,16 @@ export default function AdminClientsPage() {
                                 )}
                               </div>
                               <div className="min-w-0">
-                                <p className="font-bold text-white truncate" title={c.name}>
-                                  {c.name}
-                                </p>
+                                <div className="flex items-center gap-1.5 min-w-0">
+                                  <p className="font-bold text-white truncate" title={c.name}>
+                                    {c.name}
+                                  </p>
+                                  {c.to_recontact && (
+                                    <span className="shrink-0 inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-500/15 border border-amber-500/40 text-amber-300 font-bold text-[9px] uppercase tracking-wider">
+                                      À recontacter
+                                    </span>
+                                  )}
+                                </div>
                                 <p className="text-z-muted truncate mt-0.5" title={c.company || ''}>
                                   {c.company || 'Particulier'}
                                 </p>
@@ -965,6 +1056,37 @@ export default function AdminClientsPage() {
                         placeholder="Ex : CLI-042"
                         className="w-full bg-z-bg border border-z-border rounded-lg px-3 py-2 text-sm font-mono text-white placeholder:text-z-muted/40 focus:border-z-blue focus:outline-none"
                       />
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="text-[10px] uppercase font-bold tracking-widest text-z-muted ml-0.5 block">
+                      Catégorie / Suivi
+                    </label>
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setToRecontact(false)}
+                        className={`px-3 py-2 rounded-lg border text-xs font-bold uppercase tracking-wider cursor-pointer transition-colors ${
+                          !toRecontact
+                            ? 'bg-z-blue/15 border-z-blue text-white'
+                            : 'bg-z-bg border-z-border text-z-muted hover:text-white'
+                        }`}
+                      >
+                        Client actif
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setToRecontact(true)}
+                        className={`px-3 py-2 rounded-lg border text-xs font-bold uppercase tracking-wider inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
+                          toRecontact
+                            ? 'bg-amber-500/20 border-amber-500 text-amber-300'
+                            : 'bg-z-bg border-z-border text-z-muted hover:text-white'
+                        }`}
+                      >
+                        <PhoneCall size={13} />
+                        À recontacter
+                      </button>
                     </div>
                   </div>
 

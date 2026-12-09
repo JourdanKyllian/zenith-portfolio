@@ -17,6 +17,7 @@ export interface ClientProfile {
   tiime_client_ref: string | null;
   photo_url: string | null;
   notes: string | null;
+  to_recontact?: boolean;
   created_at: string;
   updated_at: string;
 }
@@ -32,6 +33,7 @@ export interface UpsertClientInput {
   tiime_client_ref: string;
   photo_url: string;
   notes: string;
+  to_recontact?: boolean;
   actor?: string;
 }
 
@@ -55,7 +57,7 @@ function getAdminDb(accessToken?: string | null) {
 }
 
 const CLIENT_PUBLIC_COLUMNS =
-  'id, name, company, email, phone, siret, address, tiime_client_ref, photo_url, notes, created_at, updated_at';
+  'id, name, company, email, phone, siret, address, tiime_client_ref, photo_url, notes, to_recontact, created_at, updated_at';
 
 export interface GetClientsOptions {
   search?: string;
@@ -143,6 +145,7 @@ export async function upsertAdminClient(
     tiime_client_ref: input.tiime_client_ref.trim() || null,
     photo_url: input.photo_url.trim() || null,
     notes: input.notes.trim() || null,
+    to_recontact: Boolean(input.to_recontact),
     updated_at: new Date().toISOString(),
   };
 
