@@ -21,10 +21,16 @@ import {
   Loader2,
   ArrowRight,
   ArrowLeftRight,
+  Fuel,
+  Zap,
   type LucideIcon,
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { calculateDrivingDistance } from '@/app/actions/distance';
+import {
+  getDailyFranceFuelPrices,
+  type DailyFuelPrices,
+} from '@/app/actions/fuelPrices';
 import Toast from '@/components/ui/Toast';
 
 interface ServiceRate {
@@ -47,9 +53,31 @@ interface ServiceQuantities {
 type ServiceId = ServiceRate['id'];
 type QuantityField = keyof ServiceQuantities;
 type TripType = 'one_way' | 'round_trip';
+type FuelType = 'essence' | 'diesel' | 'electrique';
 
 const ORIGIN_STORAGE_KEY = 'zenith_origin_address';
-const TRAVEL_RATE_STORAGE_KEY = 'zenith_travel_rate_km';
+const FUEL_TYPE_STORAGE_KEY = 'zenith_vehicle_fuel_type';
+
+const DEFAULT_FUEL_PRICES: DailyFuelPrices = {
+  essencePerLiter: 1.78,
+  dieselPerLiter: 1.69,
+  electricPerKwh: 0.25,
+  source: 'fallback',
+  updatedDate: '',
+};
+
+function computePerKmRate(fuel: FuelType, prices: DailyFuelPrices): number {
+  if (fuel === 'essence') {
+    // Conso moyenne 7,0 L/100 km + 0,15 €/km entretien/usure
+    return Math.round((0.07 * prices.essencePerLiter + 0.15) * 100) / 100;
+  }
+  if (fuel === 'diesel') {
+    // Conso moyenne 5,8 L/100 km + 0,15 €/km entretien/usure
+    return Math.round((0.058 * prices.dieselPerLiter + 0.15) * 100) / 100;
+  }
+  // Électrique : ~17 kWh/100 km + 0,12 €/km entretien/usure
+  return Math.round((0.17 * prices.electricPerKwh + 0.12) * 100) / 100;
+}
 
 const SERVICE_RATES: ServiceRate[] = [
   {
@@ -204,23 +232,45 @@ export default function AdminPrestationsCalculatorPage() {
   const [distanceKm, setDistanceKm] = useState(0);
   const [durationMinutes, setDurationMinutes] = useState<number | null>(null);
   const [tripType, setTripType] = useState<TripType>('round_trip');
-  const [ratePerKm, setRatePerKm] = useState(0.6);
+  const [fuelType, setFuelType] = useState<FuelType>('essence');
+  const [fuelPrices, setFuelPrices] = useState<DailyFuelPrices>(DEFAULT_FUEL_PRICES);
+  const [ratePerKm, setRatePerKm] = useState<number>(() =>
+    computePerKmRate('essence', DEFAULT_FUEL_PRICES)
+  );
   const [isCalculatingDistance, setIsCalculatingDistance] = useState(false);
 
   const [copied, setCopied] = useState(false);
   const [toast, setToast] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
 
   useEffect(() => {
-    void Promise.resolve().then(() => {
+    let active = true;
+
+    void (async () => {
       const savedOrigin = window.localStorage.getItem(ORIGIN_STORAGE_KEY);
       if (savedOrigin) setOriginAddress(savedOrigin);
 
-      const savedRate = window.localStorage.getItem(TRAVEL_RATE_STORAGE_KEY);
-      if (savedRate) {
-        const parsed = Number.parseFloat(savedRate);
-        if (!Number.isNaN(parsed) && parsed >= 0) setRatePerKm(parsed);
-      }
-    });
+      const savedFuel = window.localStorage.getItem(FUEL_TYPE_STORAGE_KEY) as FuelType | null;
+      const initialFuel: FuelType =
+        savedFuel === 'essence' || savedFuel === 'diesel' || savedFuel === 'electrique'
+          ? savedFuel
+          : 'essence';
+      if (savedFuel) setFuelType(initialFuel);
+
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+      if (!active) return;
+
+      const prices = await getDailyFranceFuelPrices(session?.access_token);
+      if (!active) return;
+
+      setFuelPrices(prices);
+      setRatePerKm(computePerKmRate(initialFuel, prices));
+    })();
+
+    return () => {
+      active = false;
+    };
   }, []);
 
   const handleOriginChange = (val: string) => {
@@ -228,9 +278,14 @@ export default function AdminPrestationsCalculatorPage() {
     window.localStorage.setItem(ORIGIN_STORAGE_KEY, val);
   };
 
+  const handleFuelTypeChange = (nextFuel: FuelType) => {
+    setFuelType(nextFuel);
+    window.localStorage.setItem(FUEL_TYPE_STORAGE_KEY, nextFuel);
+    setRatePerKm(computePerKmRate(nextFuel, fuelPrices));
+  };
+
   const handleRatePerKmChange = (val: number) => {
     setRatePerKm(val);
-    window.localStorage.setItem(TRAVEL_RATE_STORAGE_KEY, String(val));
   };
 
   const updateQuantity = (serviceId: ServiceId, field: QuantityField, value: number) => {
@@ -537,16 +592,69 @@ export default function AdminPrestationsCalculatorPage() {
                 </div>
               </div>
 
-              <a
-                href={wazeUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-z-border bg-z-bg hover:border-cyan-400/50 text-[11px] font-medium text-cyan-300 hover:text-cyan-200 transition-colors"
-                title="Vérifier l'itinéraire sur Waze"
-              >
-                <ExternalLink size={12} />
-                Ouvrir dans Waze
-              </a>
+              <div className="flex flex-wrap items-center gap-2">
+                {/* Sélecteur motorisation avec prix moyen FR du jour */}
+                <div
+                  className="inline-flex items-center bg-z-bg border border-z-border rounded-lg p-0.5"
+                  role="group"
+                  aria-label="Motorisation du véhicule"
+                >
+                  {(
+                    [
+                      { id: 'essence', label: 'Essence', icon: Fuel },
+                      { id: 'diesel', label: 'Diesel', icon: Fuel },
+                      { id: 'electrique', label: 'Électrique', icon: Zap },
+                    ] as const
+                  ).map((opt) => {
+                    const active = fuelType === opt.id;
+                    const Icon = opt.icon;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => handleFuelTypeChange(opt.id)}
+                        className={`px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider inline-flex items-center gap-1 cursor-pointer transition-colors ${
+                          active
+                            ? opt.id === 'electrique'
+                              ? 'bg-emerald-500 text-[#090D16] shadow'
+                              : 'bg-z-blue text-white shadow'
+                            : 'text-z-muted hover:text-white'
+                        }`}
+                      >
+                        <Icon size={11} />
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <span
+                  className="text-[10px] font-mono text-z-muted px-2 py-1 rounded-md bg-z-bg border border-z-border"
+                  title={
+                    fuelPrices.source === 'gouv'
+                      ? 'Prix moyen France actualisé chaque jour (data.economie.gouv.fr)'
+                      : 'Tarif moyen de référence'
+                  }
+                >
+                  {fuelType === 'essence'
+                    ? `${fuelPrices.essencePerLiter.toFixed(2).replace('.', ',')} €/L`
+                    : fuelType === 'diesel'
+                      ? `${fuelPrices.dieselPerLiter.toFixed(2).replace('.', ',')} €/L`
+                      : `${fuelPrices.electricPerKwh.toFixed(2).replace('.', ',')} €/kWh`}
+                  {fuelPrices.source === 'gouv' ? ' · Moy. FR' : ''}
+                </span>
+
+                <a
+                  href={wazeUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-z-border bg-z-bg hover:border-cyan-400/50 text-[11px] font-medium text-cyan-300 hover:text-cyan-200 transition-colors"
+                  title="Vérifier l'itinéraire sur Waze"
+                >
+                  <ExternalLink size={12} />
+                  Waze
+                </a>
+              </div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-12 gap-2.5 items-end">
