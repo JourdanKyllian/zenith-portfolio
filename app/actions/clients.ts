@@ -14,8 +14,8 @@ export interface ClientProfile {
   phone: string | null;
   siret: string | null;
   address: string | null;
-  tiime_client_ref: string | null;
-  instagram: string | null;
+  tiime_client_ref?: string | null;
+  social_links?: Record<string, string> | null;
   photo_url: string | null;
   notes: string | null;
   to_recontact?: boolean;
@@ -32,7 +32,7 @@ export interface UpsertClientInput {
   siret: string;
   address: string;
   tiime_client_ref?: string;
-  instagram?: string;
+  social_links?: Record<string, string>;
   photo_url: string;
   notes: string;
   to_recontact?: boolean;
@@ -59,7 +59,7 @@ function getAdminDb(accessToken?: string | null) {
 }
 
 const CLIENT_PUBLIC_COLUMNS =
-  'id, name, company, email, phone, siret, address, instagram, photo_url, notes, to_recontact, created_at, updated_at';
+  'id, name, company, email, phone, siret, address, social_links, photo_url, notes, to_recontact, created_at, updated_at';
 
 export interface GetClientsOptions {
   search?: string;
@@ -95,7 +95,7 @@ export async function getAdminClients(
 
   if (rawSearch) {
     query = query.or(
-      `name.ilike.%${rawSearch}%,company.ilike.%${rawSearch}%,email.ilike.%${rawSearch}%,siret.ilike.%${rawSearch}%,instagram.ilike.%${rawSearch}%`
+      `name.ilike.%${rawSearch}%,company.ilike.%${rawSearch}%,email.ilike.%${rawSearch}%,siret.ilike.%${rawSearch}%`
     );
   }
 
@@ -136,6 +136,14 @@ export async function upsertAdminClient(
     return { success: false, error: 'Le nom du client est obligatoire.' };
   }
 
+  const cleanedSocials: Record<string, string> = {};
+  if (input.social_links) {
+    for (const [k, v] of Object.entries(input.social_links)) {
+      const trimmed = typeof v === 'string' ? v.trim() : '';
+      if (trimmed) cleanedSocials[k] = trimmed;
+    }
+  }
+
   const payload = {
     user_id: userId,
     name,
@@ -144,7 +152,7 @@ export async function upsertAdminClient(
     phone: input.phone.trim() || null,
     siret: input.siret.trim() || null,
     address: input.address.trim() || null,
-    instagram: input.instagram?.trim() || null,
+    social_links: cleanedSocials,
     photo_url: input.photo_url.trim() || null,
     notes: input.notes.trim() || null,
     to_recontact: Boolean(input.to_recontact),

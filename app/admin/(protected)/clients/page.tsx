@@ -24,7 +24,12 @@ import {
 import { supabase } from '@/lib/supabase';
 import Toast from '@/components/ui/Toast';
 import ConfirmModal from '@/components/ui/ConfirmModal';
-import { InstagramIcon } from '@/components/SocialIcons';
+import {
+  InstagramIcon,
+  ComeupIcon,
+  FacebookIcon,
+  TiktokIcon,
+} from '@/components/SocialIcons';
 import { getActiveActorName } from '@/components/admin/AdminProfileSelector';
 import {
   upsertAdminClient,
@@ -33,7 +38,72 @@ import {
 } from '@/app/actions/clients';
 
 const CLIENT_PUBLIC_COLUMNS =
-  'id, name, company, email, phone, siret, address, instagram, photo_url, notes, to_recontact, created_at, updated_at';
+  'id, name, company, email, phone, siret, address, social_links, photo_url, notes, to_recontact, created_at, updated_at';
+
+const CLIENT_SOCIALS = [
+  {
+    id: 'instagram',
+    label: 'Instagram',
+    icon: InstagramIcon,
+    placeholder: '@pseudo ou lien instagram.com/...',
+    baseUrl: 'https://instagram.com/',
+    badgeClass: 'text-pink-300 border-pink-500/30 bg-pink-500/10 hover:bg-pink-500/20',
+  },
+  {
+    id: 'comeup',
+    label: 'ComeUp',
+    icon: ComeupIcon,
+    placeholder: '@pseudo ou lien comeup.com/...',
+    baseUrl: 'https://comeup.com/fr/@',
+    badgeClass: 'text-amber-300 border-amber-500/30 bg-amber-500/10 hover:bg-amber-500/20',
+  },
+  {
+    id: 'facebook',
+    label: 'Facebook',
+    icon: FacebookIcon,
+    placeholder: 'Nom de page ou lien facebook.com/...',
+    baseUrl: 'https://facebook.com/',
+    badgeClass: 'text-blue-300 border-blue-500/30 bg-blue-500/10 hover:bg-blue-500/20',
+  },
+  {
+    id: 'tiktok',
+    label: 'TikTok',
+    icon: TiktokIcon,
+    placeholder: '@pseudo ou lien tiktok.com/...',
+    baseUrl: 'https://tiktok.com/@',
+    badgeClass: 'text-cyan-300 border-cyan-500/30 bg-cyan-500/10 hover:bg-cyan-500/20',
+  },
+] as const;
+
+type ClientSocialId = (typeof CLIENT_SOCIALS)[number]['id'];
+
+function resolveClientSocialUrl(
+  net: (typeof CLIENT_SOCIALS)[number],
+  rawValue: string
+): string {
+  const trimmed = rawValue.trim();
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  const clean = trimmed.replace(/^@/, '');
+  return `${net.baseUrl}${encodeURIComponent(clean)}`;
+}
+
+function formatClientSocialLabel(
+  netId: ClientSocialId,
+  rawValue: string
+): string {
+  const trimmed = rawValue.trim();
+  if (/^https?:\/\//i.test(trimmed)) {
+    try {
+      const u = new URL(trimmed);
+      const seg = u.pathname.split('/').filter(Boolean).pop();
+      return seg ? seg : u.hostname;
+    } catch {
+      return trimmed;
+    }
+  }
+  const clean = trimmed.replace(/^@/, '');
+  return netId === 'facebook' ? clean : `@${clean}`;
+}
 
 /**
  * Résout une URL Google Drive (ou un ID de fichier Drive) vers une miniature exploitable.
@@ -120,7 +190,8 @@ export default function AdminClientsPage() {
   const [phone, setPhone] = useState('');
   const [siret, setSiret] = useState('');
   const [address, setAddress] = useState('');
-  const [instagram, setInstagram] = useState('');
+  const [socialLinks, setSocialLinks] = useState<Record<string, string>>({});
+  const [activeSocialIds, setActiveSocialIds] = useState<ClientSocialId[]>([]);
   const [photoUrl, setPhotoUrl] = useState('');
   const [notes, setNotes] = useState('');
   const [toRecontact, setToRecontact] = useState(false);
@@ -151,7 +222,7 @@ export default function AdminClientsPage() {
 
       if (rawSearch) {
         query = query.or(
-          `name.ilike.%${rawSearch}%,company.ilike.%${rawSearch}%,email.ilike.%${rawSearch}%,siret.ilike.%${rawSearch}%,instagram.ilike.%${rawSearch}%`
+          `name.ilike.%${rawSearch}%,company.ilike.%${rawSearch}%,email.ilike.%${rawSearch}%,siret.ilike.%${rawSearch}%`
         );
       }
 
@@ -216,7 +287,7 @@ export default function AdminClientsPage() {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       accessTokenRef.current = session?.access_token ?? null;
     });
-    return () => {
+  return () => {
       active = false;
       subscription.unsubscribe();
     };
@@ -233,7 +304,7 @@ export default function AdminClientsPage() {
         setIsFiltering(false);
       });
     }, 200);
-    return () => clearTimeout(timer);
+  return () => clearTimeout(timer);
   }, [searchQuery, recontactFilter, loadClientsPage]);
 
   useEffect(() => {
@@ -254,7 +325,7 @@ export default function AdminClientsPage() {
     );
 
     observer.observe(node);
-    return () => observer.disconnect();
+  return () => observer.disconnect();
   }, [hasMore, isLoading, isFiltering, isLoadingMore, searchQuery, recontactFilter, clients.length, loadClientsPage]);
 
   function openNewForm() {
@@ -265,7 +336,8 @@ export default function AdminClientsPage() {
     setPhone('');
     setSiret('');
     setAddress('');
-    setInstagram('');
+    setSocialLinks({});
+    setActiveSocialIds([]);
     setPhotoUrl('');
     setNotes('');
     setToRecontact(recontactFilter === 'recontact');
@@ -273,6 +345,7 @@ export default function AdminClientsPage() {
   }
 
   function openEditForm(c: ClientProfile) {
+    const existingSocials: Record<string, string> = { ...(c.social_links ?? {}) };
     setEditingId(c.id);
     setName(c.name);
     setCompany(c.company ?? '');
@@ -280,7 +353,10 @@ export default function AdminClientsPage() {
     setPhone(c.phone ?? '');
     setSiret(c.siret ?? '');
     setAddress(c.address ?? '');
-    setInstagram(c.instagram ?? '');
+    setSocialLinks(existingSocials);
+    setActiveSocialIds(
+      CLIENT_SOCIALS.map((n) => n.id).filter((id) => Boolean(existingSocials[id]?.trim()))
+    );
     setPhotoUrl(c.photo_url ?? '');
     setNotes(c.notes ?? '');
     setToRecontact(Boolean(c.to_recontact));
@@ -304,7 +380,7 @@ export default function AdminClientsPage() {
         phone,
         siret,
         address,
-        instagram,
+        social_links: socialLinks,
         photo_url: photoUrl,
         notes,
         to_recontact: toRecontact,
@@ -381,6 +457,83 @@ export default function AdminClientsPage() {
   }
 
   const previewPhotoUrl = resolveDriveImageUrl(photoUrl, 'w800');
+
+  const socialPickerBlock = (
+    <div className="space-y-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <label className="text-[10px] uppercase font-bold tracking-widest text-z-muted ml-0.5">
+          Réseaux sociaux
+        </label>
+        <span className="text-[10px] text-z-muted/70">
+          @pseudo ou URL complète
+        </span>
+      </div>
+
+      {activeSocialIds.length > 0 && (
+        <div className="space-y-2">
+          {activeSocialIds.map((netId) => {
+            const net = CLIENT_SOCIALS.find((n) => n.id === netId);
+            if (!net) return null;
+            const Icon = net.icon;
+            return (
+              <div key={net.id} className="flex items-center gap-2">
+                <div
+                  className="w-9 h-9 rounded-lg bg-z-bg border border-z-border flex items-center justify-center text-z-muted shrink-0"
+                  title={net.label}
+                >
+                  <Icon size={16} />
+                </div>
+                <input
+                  type="text"
+                  value={socialLinks[net.id] || ''}
+                  onChange={(e) =>
+                    setSocialLinks((prev) => ({ ...prev, [net.id]: e.target.value }))
+                  }
+                  placeholder={net.placeholder}
+                  className="flex-1 bg-z-bg border border-z-border rounded-lg px-3 py-2 text-sm text-white placeholder:text-z-muted/40 focus:border-z-blue focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSocialLinks((prev) => {
+                      const next = { ...prev };
+                      delete next[net.id];
+                      return next;
+                    });
+                    setActiveSocialIds((prev) => prev.filter((id) => id !== net.id));
+                  }}
+                  title={`Retirer ${net.label}`}
+                  className="w-9 h-9 rounded-lg border border-transparent text-z-muted hover:text-red-400 hover:bg-red-400/10 flex items-center justify-center shrink-0 cursor-pointer transition-colors"
+                >
+                  <Trash2 size={15} />
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {CLIENT_SOCIALS.some((n) => !activeSocialIds.includes(n.id)) && (
+        <div className="flex flex-wrap gap-1.5">
+          {CLIENT_SOCIALS.filter((n) => !activeSocialIds.includes(n.id)).map((net) => {
+            const Icon = net.icon;
+            return (
+              <button
+                key={net.id}
+                type="button"
+                onClick={() => setActiveSocialIds((prev) => [...prev, net.id])}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-dashed border-z-border hover:border-z-blue/50 bg-z-bg/60 hover:bg-z-blue/10 text-[11px] font-medium text-z-muted hover:text-white cursor-pointer transition-colors"
+              >
+                <Plus size={12} className="text-z-blue" />
+                <Icon size={13} />
+                {net.label}
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
 
   return (
     <div className="max-w-7xl mx-auto p-2 sm:p-4 space-y-5">
@@ -492,7 +645,7 @@ export default function AdminClientsPage() {
             ] as const
           ).map((opt) => {
             const active = recontactFilter === opt.id;
-            return (
+  return (
               <button
                 key={opt.id}
                 type="button"
@@ -547,7 +700,7 @@ export default function AdminClientsPage() {
             <div className="flex flex-wrap gap-5">
               {clients.map((c) => {
                 const imgSrc = resolveDriveImageUrl(c.photo_url);
-                return (
+  return (
                   <div
                     key={c.id}
                     className="group w-[168px] sm:w-[184px] flex flex-col gap-0 shrink-0 rounded-2xl shadow-lg transition-transform duration-150 hover:-translate-y-1 will-change-transform"
@@ -642,9 +795,33 @@ export default function AdminClientsPage() {
                           </a>
                         )}
                         {!c.email && !c.phone && (
-                          <span className="text-[10px] font-mono text-z-muted/65 px-1 truncate">
-                            {c.instagram ? `@${c.instagram.replace(/^@/, '')}` : 'Aucun contact'}
-                          </span>
+                          <div className="flex items-center gap-1 min-w-0">
+                            {CLIENT_SOCIALS.filter((n) => c.social_links?.[n.id]?.trim()).length >
+                            0 ? (
+                              CLIENT_SOCIALS.filter((n) => c.social_links?.[n.id]?.trim()).map(
+                                (net) => {
+                                  const Icon = net.icon;
+                                  const rawVal = c.social_links![net.id]!;
+  return (
+                                    <a
+                                      key={net.id}
+                                      href={resolveClientSocialUrl(net, rawVal)}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      title={`${net.label} : ${rawVal}`}
+                                      className="p-1.5 rounded-lg text-z-muted hover:text-white hover:bg-white/5 transition-colors"
+                                    >
+                                      <Icon size={13} />
+                                    </a>
+                                  );
+                                }
+                              )
+                            ) : (
+                              <span className="text-[10px] font-mono text-z-muted/65 px-1 truncate">
+                                Aucun contact
+                              </span>
+                            )}
+                          </div>
                         )}
                       </div>
 
@@ -682,8 +859,8 @@ export default function AdminClientsPage() {
                 <thead>
                   <tr className="bg-white/5 border-b border-z-border font-sub text-[10px] uppercase tracking-widest text-z-muted">
                     <th className="p-4 font-bold w-[30%]">Nom &amp; Société</th>
-                    <th className="p-4 font-bold w-[34%]">Coordonnées</th>
-                    <th className="p-4 font-bold w-[24%]">Instagram</th>
+                    <th className="p-4 font-bold w-[32%]">Coordonnées</th>
+                    <th className="p-4 font-bold w-[26%]">Réseaux</th>
                     <th className="p-4 font-bold w-[12%] text-right">Actions</th>
                   </tr>
                 </thead>
@@ -721,8 +898,10 @@ export default function AdminClientsPage() {
                     </tr>
                   ) : (
                     clients.map((c) => {
-                      const instaHandle = c.instagram?.trim().replace(/^@/, '') || '';
-                      return (
+                      const activeSocials = CLIENT_SOCIALS.filter((n) =>
+                        c.social_links?.[n.id]?.trim()
+                      );
+  return (
                         <tr key={c.id} className="hover:bg-white/[0.02] transition-colors">
                           <td className="p-4">
                             <div className="min-w-0">
@@ -762,17 +941,28 @@ export default function AdminClientsPage() {
                             )}
                           </td>
                           <td className="p-4">
-                            {instaHandle ? (
-                              <a
-                                href={`https://instagram.com/${encodeURIComponent(instaHandle)}`}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1.5 text-pink-300 hover:text-pink-200 truncate max-w-full"
-                                title={`@${instaHandle}`}
-                              >
-                                <InstagramIcon size={13} className="shrink-0" />
-                                <span className="truncate">@{instaHandle}</span>
-                              </a>
+                            {activeSocials.length > 0 ? (
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                {activeSocials.map((net) => {
+                                  const Icon = net.icon;
+                                  const rawVal = c.social_links![net.id]!;
+  return (
+                                    <a
+                                      key={net.id}
+                                      href={resolveClientSocialUrl(net, rawVal)}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className={`inline-flex items-center gap-1 px-2 py-1 rounded-md border text-[11px] font-medium transition-colors max-w-[160px] ${net.badgeClass}`}
+                                      title={`${net.label} : ${rawVal}`}
+                                    >
+                                      <Icon size={12} className="shrink-0" />
+                                      <span className="truncate">
+                                        {formatClientSocialLabel(net.id, rawVal)}
+                                      </span>
+                                    </a>
+                                  );
+                                })}
+                              </div>
                             ) : (
                               <span className="text-z-muted/50">—</span>
                             )}
@@ -851,8 +1041,10 @@ export default function AdminClientsPage() {
                     <>
                       {clients.map((c) => {
                         const imgSrc = resolveDriveImageUrl(c.photo_url);
-                        const instaHandle = c.instagram?.trim().replace(/^@/, '') || '';
-                        return (
+                        const activeSocials = CLIENT_SOCIALS.filter((n) =>
+                          c.social_links?.[n.id]?.trim()
+                        );
+  return (
                           <tr key={c.id} className="hover:bg-white/[0.02] transition-colors">
                             <td className="p-4">
                               <div className="flex items-center gap-3 min-w-0">
@@ -899,17 +1091,27 @@ export default function AdminClientsPage() {
                                   </a>
                                 </div>
                               )}
-                              {instaHandle && (
-                                <div className="flex items-center gap-1.5 min-w-0">
-                                  <InstagramIcon size={12} className="text-pink-400 shrink-0" />
-                                  <a
-                                    href={`https://instagram.com/${encodeURIComponent(instaHandle)}`}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="text-pink-300/90 hover:text-pink-200 truncate"
-                                  >
-                                    @{instaHandle}
-                                  </a>
+                              {activeSocials.length > 0 && (
+                                <div className="flex flex-wrap items-center gap-1 pt-0.5">
+                                  {activeSocials.map((net) => {
+                                    const Icon = net.icon;
+                                    const rawVal = c.social_links![net.id]!;
+  return (
+                                      <a
+                                        key={net.id}
+                                        href={resolveClientSocialUrl(net, rawVal)}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[10px] transition-colors ${net.badgeClass}`}
+                                        title={`${net.label} : ${rawVal}`}
+                                      >
+                                        <Icon size={11} className="shrink-0" />
+                                        <span className="truncate max-w-[100px]">
+                                          {formatClientSocialLabel(net.id, rawVal)}
+                                        </span>
+                                      </a>
+                                    );
+                                  })}
                                 </div>
                               )}
                             </td>
@@ -1133,19 +1335,7 @@ export default function AdminClientsPage() {
                       </div>
                     </div>
 
-                    <div className="space-y-1">
-                      <label className="text-[10px] uppercase font-bold tracking-widest text-z-muted ml-0.5 flex items-center gap-1">
-                        <InstagramIcon size={11} className="text-pink-400" />
-                        Instagram
-                      </label>
-                      <input
-                        type="text"
-                        value={instagram}
-                        onChange={(e) => setInstagram(e.target.value)}
-                        placeholder="@pseudo_instagram"
-                        className="w-full bg-z-bg border border-z-border rounded-lg px-3 py-2 text-sm text-white placeholder:text-z-muted/40 focus:border-z-blue focus:outline-none"
-                      />
-                    </div>
+                    {socialPickerBlock}
                   </div>
                 ) : (
                   <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
@@ -1253,33 +1443,17 @@ export default function AdminClientsPage() {
                         </div>
                       </div>
 
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                        <div className="space-y-1">
-                          <label className="text-[10px] uppercase font-bold tracking-widest text-z-muted ml-0.5 flex items-center gap-1">
-                            <InstagramIcon size={11} className="text-pink-400" />
-                            Instagram
-                          </label>
-                          <input
-                            type="text"
-                            value={instagram}
-                            onChange={(e) => setInstagram(e.target.value)}
-                            placeholder="@pseudo_instagram"
-                            className="w-full bg-z-bg border border-z-border rounded-lg px-3 py-2 text-sm text-white placeholder:text-z-muted/40 focus:border-z-blue focus:outline-none"
-                          />
-                        </div>
-
-                        <div className="space-y-1">
-                          <label className="text-[10px] uppercase font-bold tracking-widest text-z-muted ml-0.5">
-                            SIRET / N° TVA
-                          </label>
-                          <input
-                            type="text"
-                            value={siret}
-                            onChange={(e) => setSiret(e.target.value)}
-                            placeholder="123 456 789 00012"
-                            className="w-full bg-z-bg border border-z-border rounded-lg px-3 py-2 text-sm font-mono text-white placeholder:text-z-muted/40 focus:border-z-blue focus:outline-none"
-                          />
-                        </div>
+                      <div className="space-y-1">
+                        <label className="text-[10px] uppercase font-bold tracking-widest text-z-muted ml-0.5">
+                          SIRET / N° TVA
+                        </label>
+                        <input
+                          type="text"
+                          value={siret}
+                          onChange={(e) => setSiret(e.target.value)}
+                          placeholder="123 456 789 00012"
+                          className="w-full bg-z-bg border border-z-border rounded-lg px-3 py-2 text-sm font-mono text-white placeholder:text-z-muted/40 focus:border-z-blue focus:outline-none"
+                        />
                       </div>
 
                       <div className="space-y-1">
@@ -1295,6 +1469,8 @@ export default function AdminClientsPage() {
                           className="w-full bg-z-bg border border-z-border rounded-lg px-3 py-2 text-sm text-white placeholder:text-z-muted/40 focus:border-z-blue focus:outline-none"
                         />
                       </div>
+
+                      {socialPickerBlock}
 
                       <div className="space-y-1">
                         <label className="text-[10px] uppercase font-bold tracking-widest text-z-muted ml-0.5">
