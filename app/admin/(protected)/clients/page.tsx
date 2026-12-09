@@ -567,38 +567,37 @@ export default function AdminClientsPage() {
           </div>
 
           {recontactFilter !== 'recontact' && (
-            <div
-              className="inline-flex items-center bg-z-card border border-z-border rounded-lg p-0.5"
-              role="group"
-              aria-label="Mode d'affichage"
+            <button
+              type="button"
+              onClick={() =>
+                setViewMode((prev) => (prev === 'collection' ? 'list' : 'collection'))
+              }
+              title={viewMode === 'collection' ? 'Passer en vue Liste' : 'Passer en vue Cartes'}
+              aria-label="Basculer entre vue Cartes et vue Liste"
+              aria-pressed={viewMode === 'list'}
+              className="relative inline-flex items-center bg-z-card border border-z-border hover:border-z-blue/50 rounded-lg p-1 cursor-pointer transition-colors"
             >
-              <button
-                type="button"
-                onClick={() => setViewMode('collection')}
-                title="Vue Collection (cartes)"
-                className={`px-2.5 py-1.5 rounded-md text-[11px] font-bold uppercase tracking-wider inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
-                  viewMode === 'collection'
-                    ? 'bg-z-blue text-white shadow'
-                    : 'text-z-muted hover:text-white'
+              <span
+                aria-hidden="true"
+                className={`absolute top-1 bottom-1 w-8 rounded-md bg-z-blue shadow transition-transform duration-200 ${
+                  viewMode === 'list' ? 'translate-x-8' : 'translate-x-0'
+                }`}
+              />
+              <span
+                className={`relative z-10 w-8 h-7 inline-flex items-center justify-center transition-colors ${
+                  viewMode === 'collection' ? 'text-white' : 'text-z-muted'
                 }`}
               >
                 <LayoutGrid size={13} />
-                <span className="hidden sm:inline">Cartes</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setViewMode('list')}
-                title="Vue Liste"
-                className={`px-2.5 py-1.5 rounded-md text-[11px] font-bold uppercase tracking-wider inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
-                  viewMode === 'list'
-                    ? 'bg-z-blue text-white shadow'
-                    : 'text-z-muted hover:text-white'
+              </span>
+              <span
+                className={`relative z-10 w-8 h-7 inline-flex items-center justify-center transition-colors ${
+                  viewMode === 'list' ? 'text-white' : 'text-z-muted'
                 }`}
               >
                 <List size={13} />
-                <span className="hidden sm:inline">Liste</span>
-              </button>
-            </div>
+              </span>
+            </button>
           )}
 
           <button
