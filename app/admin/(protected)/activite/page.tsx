@@ -263,6 +263,7 @@ export default function AdminActivitePage() {
   });
   const [missingTable, setMissingTable] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+  const [isFiltering, setIsFiltering] = useState(false);
   const [statusFilter, setStatusFilter] = useState<'all' | MissionStatus>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const tableContainerRef = useRef<HTMLDivElement>(null);
@@ -477,9 +478,13 @@ export default function AdminActivitePage() {
       isInitialMountRef.current = false;
       return;
     }
+    setIsFiltering(true);
+    const delay = searchQuery.trim() ? 220 : 0;
     const timer = setTimeout(() => {
-      void loadMissionsChunk(searchQuery, statusFilter, 0, 12, false);
-    }, 250);
+      void loadMissionsChunk(searchQuery, statusFilter, 0, 12, false).finally(() => {
+        setIsFiltering(false);
+      });
+    }, delay);
     return () => clearTimeout(timer);
   }, [searchQuery, statusFilter, loadMissionsChunk]);
 
@@ -1282,17 +1287,15 @@ export default function AdminActivitePage() {
           </div>
         </div>
 
-        {isLoading ? (
+        {isLoading || isFiltering ? (
           <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse table-fixed min-w-[760px]">
+            <table className="w-full text-left border-collapse table-fixed min-w-[620px]">
               <thead>
                 <tr className="border-b border-z-border text-[10px] font-sub uppercase tracking-widest text-z-muted">
-                  <th className="py-3 pr-4 w-[36%]">Client &amp; Prestation</th>
-                  <th className="py-3 pr-4 w-[18%]">Statut</th>
-                  <th className="py-3 pr-4 w-[14%]">Budget</th>
-                  <th className="py-3 pr-4 w-[13%]">Réf. Tiime</th>
-                  <th className="py-3 pr-4 w-[10%]">Date</th>
-                  <th className="py-3 w-[9%] text-right">Actions</th>
+                  <th className="py-3 pr-4 w-[48%]">Client &amp; Prestation</th>
+                  <th className="py-3 pr-4 w-[22%]">Statut</th>
+                  <th className="py-3 pr-4 w-[18%]">Budget</th>
+                  <th className="py-3 w-[12%] text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/5">
@@ -1307,12 +1310,6 @@ export default function AdminActivitePage() {
                     </td>
                     <td className="py-3.5 pr-4">
                       <div className="h-4 w-16 bg-z-blue/15 rounded" />
-                    </td>
-                    <td className="py-3.5 pr-4">
-                      <div className="h-3 w-20 bg-white/10 rounded" />
-                    </td>
-                    <td className="py-3.5 pr-4">
-                      <div className="h-3 w-16 bg-white/10 rounded" />
                     </td>
                     <td className="py-3.5 text-right">
                       <div className="inline-flex gap-1.5">
