@@ -16,6 +16,8 @@ import {
   ArrowRight,
   ArrowLeft,
   History,
+  ChevronDown,
+  FileText,
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import Toast from '@/components/ui/Toast';
@@ -115,6 +117,15 @@ export default function AdminTasksPage() {
   const [isSaving, setIsSaving] = useState(false);
 
   const [deleteTarget, setDeleteTarget] = useState<AdminTask | null>(null);
+  const [expandedDescIds, setExpandedDescIds] = useState<Record<number, boolean>>({});
+
+  function toggleDescription(taskId: number, e: React.MouseEvent) {
+    e.stopPropagation();
+    setExpandedDescIds((prev) => ({
+      ...prev,
+      [taskId]: !prev[taskId],
+    }));
+  }
 
   const refreshTasks = useCallback(async () => {
     const userId = process.env.NEXT_PUBLIC_PORTFOLIO_USER_ID;
@@ -453,14 +464,40 @@ export default function AdminTasksPage() {
                           {task.title}
                         </h3>
 
-                        {task.description_html && (
-                          <div
-                            className="text-xs text-z-muted line-clamp-3 [&_ul]:list-disc [&_ul]:pl-4 [&_ol]:list-decimal [&_ol]:pl-4"
-                            dangerouslySetInnerHTML={{
-                              __html: sanitizeRichHtml(task.description_html),
-                            }}
-                          />
-                        )}
+                        {task.description_html &&
+                          task.description_html.replace(/<[^>]*>/g, '').trim().length > 0 && (
+                            <div
+                              className="rounded-lg border border-z-border/60 bg-white/[0.02] overflow-hidden"
+                              onClick={(e) => e.stopPropagation()}
+                            >
+                              <button
+                                type="button"
+                                onClick={(e) => toggleDescription(task.id, e)}
+                                aria-expanded={Boolean(expandedDescIds[task.id])}
+                                className="w-full flex items-center justify-between gap-2 px-2.5 py-1.5 text-[11px] font-medium text-z-muted hover:text-white hover:bg-white/[0.03] transition-colors cursor-pointer"
+                              >
+                                <span className="inline-flex items-center gap-1.5">
+                                  <FileText size={11} className="text-z-blue shrink-0" />
+                                  Description
+                                </span>
+                                <ChevronDown
+                                  size={13}
+                                  className={`shrink-0 transition-transform duration-200 ${
+                                    expandedDescIds[task.id] ? 'rotate-180 text-z-blue' : ''
+                                  }`}
+                                />
+                              </button>
+
+                              {expandedDescIds[task.id] && (
+                                <div
+                                  className="px-2.5 pb-2.5 pt-1.5 border-t border-z-border/50 text-xs text-z-muted/90 leading-relaxed max-h-48 overflow-y-auto [&_ul]:list-disc [&_ul]:pl-4 [&_ol]:list-decimal [&_ol]:pl-4"
+                                  dangerouslySetInnerHTML={{
+                                    __html: sanitizeRichHtml(task.description_html),
+                                  }}
+                                />
+                              )}
+                            </div>
+                          )}
 
                         <div className="pt-2 border-t border-z-border/60 flex items-center justify-between gap-2 text-[10px] text-z-muted/75">
                           <span className="truncate flex items-center gap-1">
