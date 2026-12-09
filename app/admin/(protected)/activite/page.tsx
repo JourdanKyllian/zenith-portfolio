@@ -21,6 +21,8 @@ import {
   ChevronLeft,
   ChevronRight,
   History,
+  Columns2,
+  Rows2,
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import Toast from '@/components/ui/Toast';
@@ -264,6 +266,7 @@ export default function AdminActivitePage() {
   const [missingTable, setMissingTable] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [isFiltering, setIsFiltering] = useState(false);
+  const [kpiLayout, setKpiLayout] = useState<'sidebar' | 'top'>('sidebar');
   const [statusFilter, setStatusFilter] = useState<'all' | MissionStatus>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const tableContainerRef = useRef<HTMLDivElement>(null);
@@ -409,6 +412,13 @@ export default function AdminActivitePage() {
       const isMissing =
         listRes.error.code === '42P01' || listRes.error.message.toLowerCase().includes('client_missions');
       setMissingTable(isMissing);
+      const profileId = window.localStorage.getItem(ACTIVE_PROFILE_STORAGE_KEY) || 'default';
+      const savedLayout = window.localStorage.getItem(`zenith_activite_layout_${profileId}`);
+      if (savedLayout === 'top' || savedLayout === 'sidebar') {
+        setKpiLayout(savedLayout);
+      } else if (window.innerWidth >= 1440) {
+        setKpiLayout('top');
+      }
       setIsLoading(false);
       return;
     }
@@ -450,7 +460,14 @@ export default function AdminActivitePage() {
         const isMissing =
           listRes.error.code === '42P01' || listRes.error.message.toLowerCase().includes('client_missions');
         setMissingTable(isMissing);
-        setIsLoading(false);
+        const profileId = window.localStorage.getItem(ACTIVE_PROFILE_STORAGE_KEY) || 'default';
+      const savedLayout = window.localStorage.getItem(`zenith_activite_layout_${profileId}`);
+      if (savedLayout === 'top' || savedLayout === 'sidebar') {
+        setKpiLayout(savedLayout);
+      } else if (window.innerWidth >= 1440) {
+        setKpiLayout('top');
+      }
+      setIsLoading(false);
         return;
       }
       const rows = (listRes.data as ClientMission[] | null) || [];
@@ -465,6 +482,13 @@ export default function AdminActivitePage() {
             []
         )
       );
+      const profileId = window.localStorage.getItem(ACTIVE_PROFILE_STORAGE_KEY) || 'default';
+      const savedLayout = window.localStorage.getItem(`zenith_activite_layout_${profileId}`);
+      if (savedLayout === 'top' || savedLayout === 'sidebar') {
+        setKpiLayout(savedLayout);
+      } else if (window.innerWidth >= 1440) {
+        setKpiLayout('top');
+      }
       setIsLoading(false);
     });
 
@@ -1056,6 +1080,45 @@ export default function AdminActivitePage() {
             )}
           </div>
 
+          <div
+            className="hidden xl:inline-flex items-center bg-z-card border border-z-border rounded-lg p-0.5"
+            role="group"
+            aria-label="Disposition des montants"
+          >
+            <button
+              type="button"
+              onClick={() => {
+                const profileId = window.localStorage.getItem(ACTIVE_PROFILE_STORAGE_KEY) || 'default';
+                window.localStorage.setItem(`zenith_activite_layout_${profileId}`, 'sidebar');
+                setKpiLayout('sidebar');
+              }}
+              title="Montants à gauche (idéal petit écran)"
+              className={`px-2.5 py-2 rounded-md text-[10px] font-bold uppercase tracking-wider inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+                kpiLayout === 'sidebar'
+                  ? 'bg-z-blue text-white shadow'
+                  : 'text-z-muted hover:text-white'
+              }`}
+            >
+              <Columns2 size={13} />
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const profileId = window.localStorage.getItem(ACTIVE_PROFILE_STORAGE_KEY) || 'default';
+                window.localStorage.setItem(`zenith_activite_layout_${profileId}`, 'top');
+                setKpiLayout('top');
+              }}
+              title="Montants en haut (idéal grand écran)"
+              className={`px-2.5 py-2 rounded-md text-[10px] font-bold uppercase tracking-wider inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+                kpiLayout === 'top'
+                  ? 'bg-z-blue text-white shadow'
+                  : 'text-z-muted hover:text-white'
+              }`}
+            >
+              <Rows2 size={13} />
+            </button>
+          </div>
+
           <button
             type="button"
             disabled={missingTable}
@@ -1086,10 +1149,22 @@ export default function AdminActivitePage() {
         </div>
       )}
 
-      {/* Vue côte à côte : Finances à gauche + Liste/Calendrier/Journal à droite */}
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
-        {/* Colonne Gauche : KPIs financiers */}
-        <aside className="xl:col-span-4 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-1 gap-3">
+      {/* Vue configurable par profil : Finances à gauche OU en haut */}
+      <div
+        className={
+          kpiLayout === 'top'
+            ? 'space-y-4'
+            : 'grid grid-cols-1 xl:grid-cols-12 gap-5 items-start'
+        }
+      >
+        {/* KPIs financiers */}
+        <aside
+          className={
+            kpiLayout === 'top'
+              ? 'grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3'
+              : 'xl:col-span-4 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-1 gap-3'
+          }
+        >
           <div className="p-4 rounded-xl bg-z-card border border-z-border space-y-1.5">
             <div className="flex items-center justify-between text-z-blue">
               <span className="font-sub text-[10px] font-bold uppercase tracking-[0.2em]">
@@ -1210,8 +1285,14 @@ export default function AdminActivitePage() {
           </div>
         </aside>
 
-      {/* Colonne Droite : Liste / Calendrier / Journal */}
-      <section className="xl:col-span-8 bg-z-card border border-z-border rounded-xl p-5 space-y-4 shadow-xl xl:h-[calc(100vh-11.5rem)] flex flex-col">
+      {/* Liste / Calendrier / Journal */}
+      <section
+        className={`${
+          kpiLayout === 'top'
+            ? 'xl:h-[calc(100vh-20.5rem)]'
+            : 'xl:col-span-8 xl:h-[calc(100vh-11.5rem)]'
+        } bg-z-card border border-z-border rounded-xl p-5 space-y-4 shadow-xl flex flex-col`}
+      >
         <div className="flex flex-wrap items-center justify-between gap-2.5 shrink-0">
           <div className="flex flex-wrap items-center gap-1.5">
             <div className="flex bg-z-bg p-1 rounded-lg border border-z-border mr-1">
