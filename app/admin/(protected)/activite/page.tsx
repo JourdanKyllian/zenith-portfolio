@@ -987,7 +987,7 @@ export default function AdminActivitePage() {
           </span>
           <h1 className="font-display font-bold text-2xl sm:text-3xl uppercase tracking-tight text-white mt-0.5 flex items-center gap-3">
             <Briefcase className="text-z-blue" size={26} />
-            Suivi des Prestations
+            Comptabilité
           </h1>
           <p className="text-xs text-z-muted mt-0.5">
             Centralisez vos devis, budgets potentiels, acomptes et annulations.

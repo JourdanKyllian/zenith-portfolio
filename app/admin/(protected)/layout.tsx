@@ -153,7 +153,7 @@ export default function AdminProtectedLayout({
       icon: Briefcase,
       items: [
         { href: '/admin/billetterie', icon: Ticket, label: 'Billetterie' },
-        { href: '/admin/activite', icon: Briefcase, label: 'Prestation' },
+        { href: '/admin/activite', icon: Briefcase, label: 'Comptabilité' },
         { href: '/admin/prestations', icon: Calculator, label: 'Prestations' },
         { href: '/admin/clients', icon: Users, label: 'Client' },
         { href: '/admin/taches', icon: Kanban, label: 'Liste de tâches' },
