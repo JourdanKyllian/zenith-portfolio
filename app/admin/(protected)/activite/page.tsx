@@ -489,6 +489,42 @@ export default function AdminActivitePage() {
         )
       );
       setIsLoading(false);
+
+      // Pré-remplissage depuis le calculateur Prestations -> Comptabilité
+      try {
+        const rawDraft = window.sessionStorage.getItem(
+          'zenith_prestations_to_comptabilite_draft'
+        );
+        if (rawDraft) {
+          window.sessionStorage.removeItem('zenith_prestations_to_comptabilite_draft');
+          const draft = JSON.parse(rawDraft) as {
+            budgetEuros?: number;
+            categories?: string[];
+            notes?: string;
+          };
+          const validCats = Array.isArray(draft.categories)
+            ? draft.categories.filter((c) => CATEGORIES.includes(c))
+            : [];
+          setEditingId(undefined);
+          setClientName('');
+          setTitle('');
+          setSelectedCategories(validCats.length > 0 ? validCats : [CATEGORIES[0]]);
+          setStatus('prospect');
+          setBudgetEuros(
+            typeof draft.budgetEuros === 'number' && draft.budgetEuros > 0
+              ? String(draft.budgetEuros)
+              : ''
+          );
+          setDepositEuros('0');
+          setTiimeRef('');
+          setPlannedDate('');
+          setCancelReason('');
+          setNotes(typeof draft.notes === 'string' ? draft.notes : '');
+          setShowForm(true);
+        }
+      } catch {
+        // Ignore invalid draft
+      }
     });
 
     return () => {

@@ -27,7 +27,7 @@ const FALLBACK_PRICES: Omit<DailyFuelPrices, 'updatedDate'> = {
 
 /**
  * Récupère les prix moyens journaliers des carburants en France
- * depuis l'API officielle data.economie.gouv.fr (mise en cache 24 h).
+ * depuis l'API officielle data.economie.gouv.fr (mise en cache 12 h).
  */
 export async function getDailyFranceFuelPrices(
   accessToken?: string | null
@@ -43,7 +43,7 @@ export async function getDailyFranceFuelPrices(
       'https://data.economie.gouv.fr/api/explore/v2.1/catalog/datasets/prix-des-carburants-en-france-flux-instantane-v2/records?select=avg(sp95_prix)%20as%20sp95,avg(e10_prix)%20as%20e10,avg(gazole_prix)%20as%20gazole';
 
     const res = await fetch(url, {
-      next: { revalidate: 86400 },
+      next: { revalidate: 43200 },
       headers: { Accept: 'application/json' },
     });
 
