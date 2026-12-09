@@ -1290,7 +1290,7 @@ export default function AdminActivitePage() {
           kpiLayout === 'top'
             ? 'xl:h-[calc(100vh-20.5rem)]'
             : 'xl:col-span-8 xl:h-[calc(100vh-11.5rem)]'
-        } bg-z-card border border-z-border rounded-xl p-5 space-y-4 shadow-xl flex flex-col`}
+        } bg-z-card border border-z-border rounded-xl p-5 space-y-4 shadow-xl flex flex-col overflow-hidden`}
       >
         <div className="flex flex-wrap items-center justify-between gap-2.5 shrink-0">
           <div className="flex flex-wrap items-center gap-1.5">
@@ -1403,7 +1403,7 @@ export default function AdminActivitePage() {
             </table>
           </div>
         ) : viewMode === 'logs' ? (
-          <div className="space-y-4">
+          <div className="space-y-4 flex-1 min-h-0 overflow-y-auto custom-scrollbar pr-1">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-1.5">
                 {(['ALL', 'Morgan', 'Axel', 'Gabin'] as const).map((actor) => (
@@ -1521,7 +1521,7 @@ export default function AdminActivitePage() {
             )}
           </div>
         ) : viewMode === 'calendar' ? (
-          <div className="space-y-6">
+          <div className="space-y-5 flex-1 min-h-0 overflow-y-auto custom-scrollbar pr-1">
             <div className="flex items-center justify-between">
               <h3 className="font-display font-bold text-xl uppercase tracking-wide text-white">
                 {new Intl.DateTimeFormat('fr-FR', {
