@@ -25,6 +25,7 @@ import {
   Kanban,
   History,
   Calculator,
+  Layers,
 } from 'lucide-react';
 import Link from 'next/link';
 import AdminProfileSelector, {
@@ -156,16 +157,16 @@ export default function AdminProtectedLayout({
         { href: '/admin/prestations', icon: Calculator, label: 'Prestations' },
         { href: '/admin/clients', icon: Users, label: 'Client' },
         { href: '/admin/taches', icon: Kanban, label: 'Liste de tâches' },
-        ...(activeProfile?.id === 'grass'
-          ? [{ href: '/admin/logs', icon: History, label: 'Logs' }]
-          : []),
       ],
     },
     {
-      label: 'Jeu',
-      icon: Trophy,
+      label: 'Autre',
+      icon: Layers,
       items: [
         { href: '/admin/zenith-run', icon: Trophy, label: 'Zenith Run' },
+        ...(activeProfile?.id === 'grass'
+          ? [{ href: '/admin/logs', icon: History, label: 'Logs' }]
+          : []),
       ],
     },
   ];
