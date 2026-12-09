@@ -671,7 +671,7 @@ export default function AdminActivitePage() {
     URL.revokeObjectURL(url);
   }
 
-  function exportKpiPdf(scope: 'potential' | 'active' | 'collected' | 'canceled') {
+  function exportKpiPdf(scope: 'potential' | 'active' | 'collected' | 'forecast') {
     const config: Record<
       typeof scope,
       { title: string; totalCents: number; rows: ClientMission[] }
@@ -693,10 +693,10 @@ export default function AdminActivitePage() {
           (m) => m.status === 'facturee' || (m.status === 'en_cours' && m.deposit_cents > 0)
         ),
       },
-      canceled: {
-        title: 'Prestations annulées',
-        totalCents: stats.canceledCents,
-        rows: missions.filter((m) => m.status === 'annulee'),
+      forecast: {
+        title: 'Budget prévisionnel (Potentiel + Reste à encaisser)',
+        totalCents: stats.potentialCents + stats.remainingToCollectCents,
+        rows: missions.filter((m) => m.status === 'prospect' || m.status === 'en_cours'),
       },
     };
 
@@ -1173,38 +1173,31 @@ export default function AdminActivitePage() {
           </div>
 
           <div className="p-4 rounded-xl bg-z-card border border-z-border space-y-1.5">
-            <div className="flex items-center justify-between text-red-400">
+            <div className="flex items-center justify-between text-cyan-300">
               <span className="font-sub text-[10px] font-bold uppercase tracking-[0.2em]">
-                Annulations
+                Budget prévisionnel
               </span>
               <div className="flex items-center gap-1.5">
                 <button
                   type="button"
-                  onClick={() => exportKpiPdf('canceled')}
+                  onClick={() => exportKpiPdf('forecast')}
                   title="Télécharger / Imprimer en PDF"
-                  aria-label="Télécharger Annulations en PDF"
-                  className="p-1.5 rounded-lg bg-red-500/10 hover:bg-red-400 text-red-400 hover:text-black transition-colors cursor-pointer"
+                  aria-label="Télécharger Budget prévisionnel en PDF"
+                  className="p-1.5 rounded-lg bg-cyan-500/10 hover:bg-cyan-400 text-cyan-300 hover:text-black transition-colors cursor-pointer"
                 >
                   <Download size={13} />
                 </button>
-                <Ban size={15} />
+                <TrendingUp size={15} />
               </div>
             </div>
             {isLoading ? (
-              <>
-                <div className="h-8 w-24 bg-red-400/15 rounded-lg animate-pulse my-0.5" />
-                <div className="h-3.5 w-28 bg-white/10 rounded animate-pulse" />
-              </>
+              <div className="h-8 w-28 bg-cyan-400/15 rounded-lg animate-pulse my-0.5" />
             ) : (
-              <>
-                <p className="font-display font-bold text-2xl text-white tabular-nums">
-                  {formatEuros(stats.canceledCents)}
-                </p>
-                <p className="text-[11px] text-z-muted tabular-nums">
-                  {stats.canceledCount} annulée{stats.canceledCount > 1 ? 's' : ''} ({stats.cancelRate}%)
-                </p>
-              </>
+              <p className="font-display font-bold text-2xl text-white tabular-nums">
+                {formatEuros(stats.potentialCents + stats.remainingToCollectCents)}
+              </p>
             )}
+            <p className="text-[11px] text-z-muted">Potentiel + reste à encaisser</p>
           </div>
         </aside>
 
