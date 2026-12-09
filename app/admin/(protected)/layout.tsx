@@ -24,6 +24,7 @@ import {
   RefreshCw,
   Kanban,
   History,
+  Calculator,
 } from 'lucide-react';
 import Link from 'next/link';
 import AdminProfileSelector, {
@@ -152,6 +153,7 @@ export default function AdminProtectedLayout({
       items: [
         { href: '/admin/billetterie', icon: Ticket, label: 'Billetterie' },
         { href: '/admin/activite', icon: Briefcase, label: 'Prestation' },
+        { href: '/admin/prestations', icon: Calculator, label: 'Prestations' },
         { href: '/admin/clients', icon: Users, label: 'Client' },
         { href: '/admin/taches', icon: Kanban, label: 'Liste de tâches' },
         ...(activeProfile?.id === 'grass'
