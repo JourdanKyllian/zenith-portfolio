@@ -1080,44 +1080,43 @@ export default function AdminActivitePage() {
             )}
           </div>
 
-          <div
-            className="hidden xl:inline-flex items-center bg-z-card border border-z-border rounded-lg p-0.5"
-            role="group"
-            aria-label="Disposition des montants"
+          <button
+            type="button"
+            onClick={() => {
+              const next = kpiLayout === 'sidebar' ? 'top' : 'sidebar';
+              const profileId = window.localStorage.getItem(ACTIVE_PROFILE_STORAGE_KEY) || 'default';
+              window.localStorage.setItem(`zenith_activite_layout_${profileId}`, next);
+              setKpiLayout(next);
+            }}
+            aria-label="Basculer la disposition des montants"
+            title={
+              kpiLayout === 'sidebar'
+                ? 'Disposition : Montants à gauche (cliquer pour mettre en haut)'
+                : 'Disposition : Montants en haut (cliquer pour mettre à gauche)'
+            }
+            className="hidden xl:inline-flex relative items-center bg-z-card border border-z-border hover:border-z-blue/50 rounded-lg p-1 cursor-pointer transition-colors"
           >
-            <button
-              type="button"
-              onClick={() => {
-                const profileId = window.localStorage.getItem(ACTIVE_PROFILE_STORAGE_KEY) || 'default';
-                window.localStorage.setItem(`zenith_activite_layout_${profileId}`, 'sidebar');
-                setKpiLayout('sidebar');
-              }}
-              title="Montants à gauche (idéal petit écran)"
-              className={`px-2.5 py-2 rounded-md text-[10px] font-bold uppercase tracking-wider inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
-                kpiLayout === 'sidebar'
-                  ? 'bg-z-blue text-white shadow'
-                  : 'text-z-muted hover:text-white'
+            <span
+              aria-hidden="true"
+              className={`absolute top-1 bottom-1 w-8 rounded-md bg-z-blue shadow transition-transform duration-200 ${
+                kpiLayout === 'top' ? 'translate-x-8' : 'translate-x-0'
+              }`}
+            />
+            <span
+              className={`relative z-10 w-8 h-7 inline-flex items-center justify-center transition-colors ${
+                kpiLayout === 'sidebar' ? 'text-white' : 'text-z-muted'
               }`}
             >
               <Columns2 size={13} />
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                const profileId = window.localStorage.getItem(ACTIVE_PROFILE_STORAGE_KEY) || 'default';
-                window.localStorage.setItem(`zenith_activite_layout_${profileId}`, 'top');
-                setKpiLayout('top');
-              }}
-              title="Montants en haut (idéal grand écran)"
-              className={`px-2.5 py-2 rounded-md text-[10px] font-bold uppercase tracking-wider inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
-                kpiLayout === 'top'
-                  ? 'bg-z-blue text-white shadow'
-                  : 'text-z-muted hover:text-white'
+            </span>
+            <span
+              className={`relative z-10 w-8 h-7 inline-flex items-center justify-center transition-colors ${
+                kpiLayout === 'top' ? 'text-white' : 'text-z-muted'
               }`}
             >
               <Rows2 size={13} />
-            </button>
-          </div>
+            </span>
+          </button>
 
           <button
             type="button"
