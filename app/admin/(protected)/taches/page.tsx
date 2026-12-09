@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useMemo, useCallback } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import {
   Kanban,
   Plus,
@@ -100,7 +100,6 @@ export default function AdminTasksPage() {
   const [tasks, setTasks] = useState<AdminTask[]>([]);
   const [missingTable, setMissingTable] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
-  const [assigneeFilter, setAssigneeFilter] = useState<'ALL' | TaskAssignee>('ALL');
   const [activeActor, setActiveActor] = useState<string>('Équipe');
   const [feedback, setFeedback] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
 
@@ -171,20 +170,13 @@ export default function AdminTasksPage() {
     };
   }, []);
 
-  const filteredTasks = useMemo(() => {
-    if (assigneeFilter === 'ALL') return tasks;
-    return tasks.filter((t) => t.assignee === assigneeFilter);
-  }, [tasks, assigneeFilter]);
-
   function openNewTaskModal(defaultStatus: TaskStatus = 'todo') {
     setEditingTask(null);
     setTitle('');
     setDescriptionHtml('');
     setStatus(defaultStatus);
     const defaultAssignee: TaskAssignee =
-      assigneeFilter !== 'ALL'
-        ? assigneeFilter
-        : activeActor === 'Morgan' || activeActor === 'Axel' || activeActor === 'Gabin'
+      activeActor === 'Morgan' || activeActor === 'Axel' || activeActor === 'Gabin'
         ? activeActor
         : 'Morgan';
     setAssignee(defaultAssignee);
@@ -329,46 +321,10 @@ export default function AdminTasksPage() {
         </div>
       )}
 
-      {/* Filtres par profil (Morgan / Axel / Gabin) */}
-      <div className="flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          onClick={() => setAssigneeFilter('ALL')}
-          className={`px-3 py-1.5 rounded-xl border text-xs font-bold uppercase tracking-wider inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
-            assigneeFilter === 'ALL'
-              ? 'bg-z-blue text-white border-z-blue shadow'
-              : 'bg-z-card border-z-border text-z-muted hover:text-white'
-          }`}
-        >
-          <Users size={13} />
-          Tous ({tasks.length})
-        </button>
-
-        {ASSIGNEES.filter((a) => a.id !== 'Équipe').map((member) => {
-          const count = tasks.filter((t) => t.assignee === member.id).length;
-          const isSelected = assigneeFilter === member.id;
-          return (
-            <button
-              key={member.id}
-              type="button"
-              onClick={() => setAssigneeFilter(member.id)}
-              className={`px-3 py-1.5 rounded-xl border text-xs font-bold uppercase tracking-wider inline-flex items-center gap-1.5 cursor-pointer transition-all ${
-                isSelected
-                  ? `${member.badgeClass} shadow`
-                  : 'bg-z-card border-z-border text-z-muted hover:text-white'
-              }`}
-            >
-              <AssigneeIcon assignee={member.id} size={13} />
-              {member.id} ({count})
-            </button>
-          );
-        })}
-      </div>
-
       {/* 3 Colonnes Kanban (À faire / En cours / Fait) */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
         {COLUMNS.map((col, colIdx) => {
-          const colTasks = filteredTasks.filter((t) => t.status === col.id);
+          const colTasks = tasks.filter((t) => t.status === col.id);
           const isDropTarget = dragOverCol === col.id;
 
           return (
