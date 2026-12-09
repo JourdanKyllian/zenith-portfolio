@@ -30,7 +30,9 @@ import ConfirmModal from '@/components/ui/ConfirmModal';
 import {
   ACTIVE_PROFILE_STORAGE_KEY,
   getActiveActorName,
+  type StarterTheme,
 } from '@/components/admin/AdminProfileSelector';
+import { saveProfileActiviteLayout } from '@/app/actions/teamProfiles';
 import {
   getAdminActivityLogs,
   type AdminActivityLog,
@@ -442,6 +444,7 @@ export default function AdminActivitePage() {
     let active = true;
     const userId = process.env.NEXT_PUBLIC_PORTFOLIO_USER_ID;
     if (!supabase || !userId) return;
+    const profileId = window.localStorage.getItem(ACTIVE_PROFILE_STORAGE_KEY) || 'default';
 
     Promise.all([
       supabase
@@ -454,8 +457,28 @@ export default function AdminActivitePage() {
         .from('client_missions')
         .select('status, budget_cents, deposit_cents')
         .eq('user_id', userId),
-    ]).then(([listRes, statsRes]) => {
+      profileId !== 'default'
+        ? supabase
+            .from('team_profiles')
+            .select('activite_layout')
+            .eq('user_id', userId)
+            .eq('profile_id', profileId)
+            .maybeSingle()
+        : Promise.resolve({ data: null }),
+    ]).then(([listRes, statsRes, layoutRes]) => {
       if (!active) return;
+      const remoteLayout = (layoutRes.data as { activite_layout?: string } | null)?.activite_layout;
+      if (remoteLayout === 'top' || remoteLayout === 'sidebar') {
+        setKpiLayout(remoteLayout);
+        window.localStorage.setItem(`zenith_activite_layout_${profileId}`, remoteLayout);
+      } else {
+        const savedLayout = window.localStorage.getItem(`zenith_activite_layout_${profileId}`);
+        if (savedLayout === 'top' || savedLayout === 'sidebar') {
+          setKpiLayout(savedLayout);
+        } else if (window.innerWidth >= 1440) {
+          setKpiLayout('top');
+        }
+      }
       if (listRes.error) {
         const isMissing =
           listRes.error.code === '42P01' || listRes.error.message.toLowerCase().includes('client_missions');
@@ -482,13 +505,6 @@ export default function AdminActivitePage() {
             []
         )
       );
-      const profileId = window.localStorage.getItem(ACTIVE_PROFILE_STORAGE_KEY) || 'default';
-      const savedLayout = window.localStorage.getItem(`zenith_activite_layout_${profileId}`);
-      if (savedLayout === 'top' || savedLayout === 'sidebar') {
-        setKpiLayout(savedLayout);
-      } else if (window.innerWidth >= 1440) {
-        setKpiLayout('top');
-      }
       setIsLoading(false);
     });
 
@@ -1087,6 +1103,15 @@ export default function AdminActivitePage() {
               const profileId = window.localStorage.getItem(ACTIVE_PROFILE_STORAGE_KEY) || 'default';
               window.localStorage.setItem(`zenith_activite_layout_${profileId}`, next);
               setKpiLayout(next);
+              if (profileId === 'fire' || profileId === 'water' || profileId === 'grass') {
+                void supabase.auth.getSession().then(({ data: { session } }) => {
+                  void saveProfileActiviteLayout(
+                    profileId as StarterTheme,
+                    next,
+                    session?.access_token
+                  );
+                });
+              }
             }}
             aria-label="Basculer la disposition des montants"
             title={

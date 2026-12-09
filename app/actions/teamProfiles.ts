@@ -29,7 +29,10 @@ function getAdminDb(accessToken?: string | null) {
  */
 export async function getAdminTeamProfiles(
   accessToken?: string | null
-): Promise<{ profiles: Partial<Record<StarterTheme, { firstName: string; photoUrl: string }>>; missingTable: boolean }> {
+): Promise<{
+  profiles: Partial<Record<StarterTheme, { firstName: string; photoUrl: string; activiteLayout?: 'sidebar' | 'top' }>>;
+  missingTable: boolean;
+}> {
   const isAdmin = await verifyAdminAccessToken(accessToken);
   const userId = process.env.NEXT_PUBLIC_PORTFOLIO_USER_ID;
   const db = getAdminDb(accessToken);
@@ -40,7 +43,7 @@ export async function getAdminTeamProfiles(
 
   const { data, error } = await db
     .from('team_profiles')
-    .select('profile_id, first_name, photo_url')
+    .select('profile_id, first_name, photo_url, activite_layout')
     .eq('user_id', userId);
 
   if (error) {
@@ -49,15 +52,41 @@ export async function getAdminTeamProfiles(
     return { profiles: {}, missingTable: isMissing };
   }
 
-  const map: Partial<Record<StarterTheme, { firstName: string; photoUrl: string }>> = {};
-  for (const row of (data as { profile_id: StarterTheme; first_name: string; photo_url: string | null }[] | null) || []) {
+  const map: Partial<Record<StarterTheme, { firstName: string; photoUrl: string; activiteLayout?: 'sidebar' | 'top' }>> = {};
+  for (const row of (data as { profile_id: StarterTheme; first_name: string; photo_url: string | null; activite_layout?: string | null }[] | null) || []) {
     map[row.profile_id] = {
       firstName: row.first_name,
       photoUrl: row.photo_url ?? '',
+      activiteLayout: row.activite_layout === 'top' ? 'top' : 'sidebar',
     };
   }
 
   return { profiles: map, missingTable: false };
+}
+
+/**
+ * Met à jour uniquement la préférence d'affichage Prestation d'un profil dans Supabase.
+ */
+export async function saveProfileActiviteLayout(
+  profileId: StarterTheme,
+  layout: 'sidebar' | 'top',
+  accessToken?: string | null
+): Promise<{ success: boolean; error?: string }> {
+  const isAdmin = await verifyAdminAccessToken(accessToken);
+  if (!isAdmin) return { success: false, error: 'Accès non autorisé.' };
+
+  const userId = process.env.NEXT_PUBLIC_PORTFOLIO_USER_ID;
+  const db = getAdminDb(accessToken);
+  if (!db || !userId) return { success: false, error: 'Configuration manquante.' };
+
+  const { error } = await db
+    .from('team_profiles')
+    .update({ activite_layout: layout, updated_at: new Date().toISOString() })
+    .eq('user_id', userId)
+    .eq('profile_id', profileId);
+
+  if (error) return { success: false, error: error.message };
+  return { success: true };
 }
 
 /**
