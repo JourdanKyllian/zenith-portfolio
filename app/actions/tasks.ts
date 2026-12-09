@@ -23,6 +23,7 @@ export interface AdminTask {
   assignee: TaskAssignee;
   created_by: string;
   history: TaskHistoryEntry[];
+  done_at?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -62,7 +63,37 @@ const STATUS_LABELS: Record<TaskStatus, string> = {
 };
 
 const TASK_COLUMNS =
-  'id, title, description_html, status, assignee, created_by, history, created_at, updated_at';
+  'id, title, description_html, status, assignee, created_by, history, done_at, created_at, updated_at';
+
+const DONE_RETENTION_MS = 4 * 24 * 60 * 60 * 1000;
+
+export async function purgeExpiredDoneTasks(
+  accessToken?: string | null
+): Promise<{ deletedCount: number }> {
+  const isAdmin = await verifyAdminAccessToken(accessToken);
+  const userId = process.env.NEXT_PUBLIC_PORTFOLIO_USER_ID;
+  const db = getAdminDb(accessToken);
+
+  if (!isAdmin || !db || !userId) {
+    return { deletedCount: 0 };
+  }
+
+  const cutoffIso = new Date(Date.now() - DONE_RETENTION_MS).toISOString();
+  const { data, error } = await db
+    .from('tasks')
+    .delete()
+    .eq('user_id', userId)
+    .eq('status', 'done')
+    .not('done_at', 'is', null)
+    .lte('done_at', cutoffIso)
+    .select('id');
+
+  if (error) {
+    return { deletedCount: 0 };
+  }
+
+  return { deletedCount: Array.isArray(data) ? data.length : 0 };
+}
 
 export async function getAdminTasks(accessToken?: string | null): Promise<{
   tasks: AdminTask[];
@@ -75,6 +106,8 @@ export async function getAdminTasks(accessToken?: string | null): Promise<{
   if (!isAdmin || !db || !userId) {
     return { tasks: [], missingTable: false };
   }
+
+  await purgeExpiredDoneTasks(accessToken);
 
   const { data, error } = await db
     .from('tasks')
@@ -114,7 +147,7 @@ export async function upsertAdminTask(
   if (input.id) {
     const { data: existing } = await db
       .from('tasks')
-      .select('history, status, assignee')
+      .select('history, status, assignee, done_at')
       .eq('id', input.id)
       .eq('user_id', userId)
       .single();
@@ -135,6 +168,13 @@ export async function upsertAdminTask(
       ...prevHistory,
     ].slice(0, 40);
 
+    const nextDoneAt =
+      input.status === 'done'
+        ? existing?.status === 'done'
+          ? (existing.done_at ?? now)
+          : now
+        : null;
+
     const { error } = await db
       .from('tasks')
       .update({
@@ -143,6 +183,7 @@ export async function upsertAdminTask(
         status: input.status,
         assignee: input.assignee,
         history: nextHistory,
+        done_at: nextDoneAt,
         updated_at: now,
       })
       .eq('id', input.id)
@@ -178,6 +219,7 @@ export async function upsertAdminTask(
       assignee: input.assignee,
       created_by: actor,
       history: initialHistory,
+      done_at: input.status === 'done' ? now : null,
       updated_at: now,
     },
   ]);
@@ -239,6 +281,7 @@ export async function moveAdminTask(
     .update({
       status: nextStatus,
       history: nextHistory,
+      done_at: nextStatus === 'done' ? now : null,
       updated_at: now,
     })
     .eq('id', taskId)

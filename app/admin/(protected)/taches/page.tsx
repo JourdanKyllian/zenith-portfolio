@@ -32,13 +32,28 @@ import {
   upsertAdminTask,
   moveAdminTask,
   deleteAdminTask,
+  purgeExpiredDoneTasks,
   type AdminTask,
   type TaskAssignee,
   type TaskStatus,
 } from '@/app/actions/tasks';
 
 const TASK_COLUMNS =
-  'id, title, description_html, status, assignee, created_by, history, created_at, updated_at';
+  'id, title, description_html, status, assignee, created_by, history, done_at, created_at, updated_at';
+
+function formatDoneCountdown(doneAt: string | null | undefined): string | null {
+  if (!doneAt) return null;
+  const elapsed = Date.now() - new Date(doneAt).getTime();
+  if (Number.isNaN(elapsed)) return null;
+  const remainingMs = 4 * 24 * 60 * 60 * 1000 - elapsed;
+  if (remainingMs <= 0) return 'Suppression imminente';
+  if (remainingMs < 24 * 60 * 60 * 1000) {
+    const hours = Math.max(1, Math.ceil(remainingMs / (60 * 60 * 1000)));
+    return `Suppr. dans ${hours}h`;
+  }
+  const days = Math.ceil(remainingMs / (24 * 60 * 60 * 1000));
+  return `Suppr. dans ${days}j`;
+}
 
 const COLUMNS: { id: TaskStatus; title: string; subtitle: string; accent: string }[] = [
   { id: 'todo', title: 'À faire', subtitle: 'Boîte d’idées & missions ouvertes', accent: 'border-z-blue/40 text-z-blue' },
@@ -155,26 +170,36 @@ export default function AdminTasksPage() {
     const currentProfile = profiles.find((p) => p.id === savedId);
 
     if (!supabase || !userId) return;
-    supabase
-      .from('tasks')
-      .select(TASK_COLUMNS)
-      .eq('user_id', userId)
-      .order('updated_at', { ascending: false })
-      .then(({ data, error }) => {
-        if (!active) return;
-        if (currentProfile) {
-          setActiveActor(currentProfile.firstName);
-        }
-        if (error) {
-          const isMissing =
-            error.code === '42P01' || error.message.toLowerCase().includes('tasks');
-          setMissingTable(isMissing);
-        } else {
-          setTasks((data as AdminTask[] | null) || []);
-          setMissingTable(false);
-        }
-        setIsLoading(false);
-      });
+
+    void (async () => {
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+      if (!active) return;
+
+      await purgeExpiredDoneTasks(session?.access_token);
+      if (!active) return;
+
+      const { data, error } = await supabase
+        .from('tasks')
+        .select(TASK_COLUMNS)
+        .eq('user_id', userId)
+        .order('updated_at', { ascending: false });
+
+      if (!active) return;
+      if (currentProfile) {
+        setActiveActor(currentProfile.firstName);
+      }
+      if (error) {
+        const isMissing =
+          error.code === '42P01' || error.message.toLowerCase().includes('tasks');
+        setMissingTable(isMissing);
+      } else {
+        setTasks((data as AdminTask[] | null) || []);
+        setMissingTable(false);
+      }
+      setIsLoading(false);
+    })();
 
     return () => {
       active = false;
@@ -249,6 +274,7 @@ export default function AdminTasksPage() {
           ? {
               ...t,
               status: targetStatus,
+              done_at: targetStatus === 'done' ? now : null,
               updated_at: now,
               history: [
                 {
@@ -504,6 +530,11 @@ export default function AdminTasksPage() {
                             <Clock size={10} className="shrink-0" />
                             {lastHistory ? `${lastHistory.actor} · ${formatDateTime(lastHistory.timestamp)}` : formatDateTime(task.updated_at)}
                           </span>
+                          {task.status === 'done' && task.done_at && (
+                            <span className="shrink-0 px-1.5 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/25 text-emerald-300/90 font-mono text-[9px]">
+                              {formatDoneCountdown(task.done_at)}
+                            </span>
+                          )}
                         </div>
                       </article>
                     );
