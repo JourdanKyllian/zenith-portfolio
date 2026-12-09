@@ -15,6 +15,7 @@ export interface ClientProfile {
   siret: string | null;
   address: string | null;
   tiime_client_ref: string | null;
+  instagram: string | null;
   photo_url: string | null;
   notes: string | null;
   to_recontact?: boolean;
@@ -30,7 +31,8 @@ export interface UpsertClientInput {
   phone: string;
   siret: string;
   address: string;
-  tiime_client_ref: string;
+  tiime_client_ref?: string;
+  instagram?: string;
   photo_url: string;
   notes: string;
   to_recontact?: boolean;
@@ -57,7 +59,7 @@ function getAdminDb(accessToken?: string | null) {
 }
 
 const CLIENT_PUBLIC_COLUMNS =
-  'id, name, company, email, phone, siret, address, tiime_client_ref, photo_url, notes, to_recontact, created_at, updated_at';
+  'id, name, company, email, phone, siret, address, instagram, photo_url, notes, to_recontact, created_at, updated_at';
 
 export interface GetClientsOptions {
   search?: string;
@@ -93,7 +95,7 @@ export async function getAdminClients(
 
   if (rawSearch) {
     query = query.or(
-      `name.ilike.%${rawSearch}%,company.ilike.%${rawSearch}%,email.ilike.%${rawSearch}%,siret.ilike.%${rawSearch}%,tiime_client_ref.ilike.%${rawSearch}%`
+      `name.ilike.%${rawSearch}%,company.ilike.%${rawSearch}%,email.ilike.%${rawSearch}%,siret.ilike.%${rawSearch}%,instagram.ilike.%${rawSearch}%`
     );
   }
 
@@ -142,7 +144,7 @@ export async function upsertAdminClient(
     phone: input.phone.trim() || null,
     siret: input.siret.trim() || null,
     address: input.address.trim() || null,
-    tiime_client_ref: input.tiime_client_ref.trim() || null,
+    instagram: input.instagram?.trim() || null,
     photo_url: input.photo_url.trim() || null,
     notes: input.notes.trim() || null,
     to_recontact: Boolean(input.to_recontact),

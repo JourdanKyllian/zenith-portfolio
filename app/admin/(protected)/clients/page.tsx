@@ -24,6 +24,7 @@ import {
 import { supabase } from '@/lib/supabase';
 import Toast from '@/components/ui/Toast';
 import ConfirmModal from '@/components/ui/ConfirmModal';
+import { InstagramIcon } from '@/components/SocialIcons';
 import { getActiveActorName } from '@/components/admin/AdminProfileSelector';
 import {
   upsertAdminClient,
@@ -32,7 +33,7 @@ import {
 } from '@/app/actions/clients';
 
 const CLIENT_PUBLIC_COLUMNS =
-  'id, name, company, email, phone, siret, address, tiime_client_ref, photo_url, notes, to_recontact, created_at, updated_at';
+  'id, name, company, email, phone, siret, address, instagram, photo_url, notes, to_recontact, created_at, updated_at';
 
 /**
  * Résout une URL Google Drive (ou un ID de fichier Drive) vers une miniature exploitable.
@@ -106,7 +107,7 @@ export default function AdminClientsPage() {
   const [isFiltering, setIsFiltering] = useState(false);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-  const [recontactFilter, setRecontactFilter] = useState<'all' | 'regular' | 'recontact'>('all');
+  const [recontactFilter, setRecontactFilter] = useState<'regular' | 'recontact'>('regular');
   const [viewMode, setViewMode] = useState<'collection' | 'list'>('collection');
   const [feedback, setFeedback] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -119,7 +120,7 @@ export default function AdminClientsPage() {
   const [phone, setPhone] = useState('');
   const [siret, setSiret] = useState('');
   const [address, setAddress] = useState('');
-  const [tiimeClientRef, setTiimeClientRef] = useState('');
+  const [instagram, setInstagram] = useState('');
   const [photoUrl, setPhotoUrl] = useState('');
   const [notes, setNotes] = useState('');
   const [toRecontact, setToRecontact] = useState(false);
@@ -133,7 +134,7 @@ export default function AdminClientsPage() {
   const loadClientsPage = useCallback(
     async (
       search: string,
-      filter: 'all' | 'regular' | 'recontact',
+      filter: 'regular' | 'recontact',
       offset: number,
       limit: number,
       append: boolean
@@ -145,17 +146,12 @@ export default function AdminClientsPage() {
       let query = supabase
         .from('clients')
         .select(CLIENT_PUBLIC_COLUMNS, { count: 'exact' })
-        .eq('user_id', userId);
-
-      if (filter === 'recontact') {
-        query = query.eq('to_recontact', true);
-      } else if (filter === 'regular') {
-        query = query.eq('to_recontact', false);
-      }
+        .eq('user_id', userId)
+        .eq('to_recontact', filter === 'recontact');
 
       if (rawSearch) {
         query = query.or(
-          `name.ilike.%${rawSearch}%,company.ilike.%${rawSearch}%,email.ilike.%${rawSearch}%,siret.ilike.%${rawSearch}%,tiime_client_ref.ilike.%${rawSearch}%`
+          `name.ilike.%${rawSearch}%,company.ilike.%${rawSearch}%,email.ilike.%${rawSearch}%,siret.ilike.%${rawSearch}%,instagram.ilike.%${rawSearch}%`
         );
       }
 
@@ -193,6 +189,7 @@ export default function AdminClientsPage() {
       .from('clients')
       .select(CLIENT_PUBLIC_COLUMNS, { count: 'exact' })
       .eq('user_id', userId)
+      .eq('to_recontact', false)
       .order('name', { ascending: true })
       .range(0, 11)
       .then(({ data, count, error }) => {
@@ -268,7 +265,7 @@ export default function AdminClientsPage() {
     setPhone('');
     setSiret('');
     setAddress('');
-    setTiimeClientRef('');
+    setInstagram('');
     setPhotoUrl('');
     setNotes('');
     setToRecontact(recontactFilter === 'recontact');
@@ -283,7 +280,7 @@ export default function AdminClientsPage() {
     setPhone(c.phone ?? '');
     setSiret(c.siret ?? '');
     setAddress(c.address ?? '');
-    setTiimeClientRef(c.tiime_client_ref ?? '');
+    setInstagram(c.instagram ?? '');
     setPhotoUrl(c.photo_url ?? '');
     setNotes(c.notes ?? '');
     setToRecontact(Boolean(c.to_recontact));
@@ -307,7 +304,7 @@ export default function AdminClientsPage() {
         phone,
         siret,
         address,
-        tiime_client_ref: tiimeClientRef,
+        instagram,
         photo_url: photoUrl,
         notes,
         to_recontact: toRecontact,
@@ -319,7 +316,6 @@ export default function AdminClientsPage() {
     if (res.success && res.client) {
       const savedClient = res.client;
       const matchesFilter =
-        recontactFilter === 'all' ||
         (recontactFilter === 'recontact' && Boolean(savedClient.to_recontact)) ||
         (recontactFilter === 'regular' && !savedClient.to_recontact);
 
@@ -398,7 +394,7 @@ export default function AdminClientsPage() {
             Fiches Clients
           </h1>
           <p className="text-xs text-z-muted mt-0.5">
-            Cartes d&apos;identité clients Zenith Production, coordonnées de facturation et références Tiime.
+            Cartes d&apos;identité clients Zenith Production et contacts à recontacter.
           </p>
         </div>
 
@@ -412,43 +408,45 @@ export default function AdminClientsPage() {
               type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Nom, société, SIRET..."
+              placeholder="Nom, société, Instagram..."
               className="w-full bg-z-card border border-z-border rounded-lg py-2 pl-8 pr-3 text-xs text-white placeholder:text-z-muted/50 focus:border-z-blue focus:outline-none"
             />
           </div>
 
-          <div
-            className="inline-flex items-center bg-z-card border border-z-border rounded-lg p-0.5"
-            role="group"
-            aria-label="Mode d'affichage"
-          >
-            <button
-              type="button"
-              onClick={() => setViewMode('collection')}
-              title="Vue Collection (cartes)"
-              className={`px-2.5 py-1.5 rounded-md text-[11px] font-bold uppercase tracking-wider inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
-                viewMode === 'collection'
-                  ? 'bg-z-blue text-white shadow'
-                  : 'text-z-muted hover:text-white'
-              }`}
+          {recontactFilter !== 'recontact' && (
+            <div
+              className="inline-flex items-center bg-z-card border border-z-border rounded-lg p-0.5"
+              role="group"
+              aria-label="Mode d'affichage"
             >
-              <LayoutGrid size={13} />
-              <span className="hidden sm:inline">Cartes</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode('list')}
-              title="Vue Liste"
-              className={`px-2.5 py-1.5 rounded-md text-[11px] font-bold uppercase tracking-wider inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
-                viewMode === 'list'
-                  ? 'bg-z-blue text-white shadow'
-                  : 'text-z-muted hover:text-white'
-              }`}
-            >
-              <List size={13} />
-              <span className="hidden sm:inline">Liste</span>
-            </button>
-          </div>
+              <button
+                type="button"
+                onClick={() => setViewMode('collection')}
+                title="Vue Collection (cartes)"
+                className={`px-2.5 py-1.5 rounded-md text-[11px] font-bold uppercase tracking-wider inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+                  viewMode === 'collection'
+                    ? 'bg-z-blue text-white shadow'
+                    : 'text-z-muted hover:text-white'
+                }`}
+              >
+                <LayoutGrid size={13} />
+                <span className="hidden sm:inline">Cartes</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('list')}
+                title="Vue Liste"
+                className={`px-2.5 py-1.5 rounded-md text-[11px] font-bold uppercase tracking-wider inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+                  viewMode === 'list'
+                    ? 'bg-z-blue text-white shadow'
+                    : 'text-z-muted hover:text-white'
+                }`}
+              >
+                <List size={13} />
+                <span className="hidden sm:inline">Liste</span>
+              </button>
+            </div>
+          )}
 
           <button
             type="button"
@@ -489,7 +487,6 @@ export default function AdminClientsPage() {
         >
           {(
             [
-              { id: 'all', label: 'Tous' },
               { id: 'regular', label: 'Clients' },
               { id: 'recontact', label: 'À recontacter' },
             ] as const
@@ -525,8 +522,8 @@ export default function AdminClientsPage() {
         </span>
       </div>
 
-      {/* VUE COLLECTION STYLE KIARA */}
-      {viewMode === 'collection' ? (
+      {/* VUE COLLECTION STYLE KIARA (uniquement pour Clients) */}
+      {recontactFilter !== 'recontact' && viewMode === 'collection' ? (
         <section className="space-y-4">
           {isLoading || isFiltering ? (
             <div className="flex flex-wrap gap-4">
@@ -541,11 +538,9 @@ export default function AdminClientsPage() {
             <div className="bg-z-card border border-z-border rounded-xl p-12 text-center text-z-muted">
               <Users size={40} className="mx-auto text-z-muted/30 mb-3" />
               <p className="text-xs">
-                {recontactFilter === 'recontact'
-                  ? 'Aucun client à recontacter pour le moment.'
-                  : searchQuery.trim()
-                    ? 'Aucun client ne correspond à cette recherche.'
-                    : 'Aucun client enregistré pour le moment.'}
+                {searchQuery.trim()
+                  ? 'Aucun client ne correspond à cette recherche.'
+                  : 'Aucun client enregistré pour le moment.'}
               </p>
             </div>
           ) : (
@@ -648,7 +643,7 @@ export default function AdminClientsPage() {
                         )}
                         {!c.email && !c.phone && (
                           <span className="text-[10px] font-mono text-z-muted/65 px-1 truncate">
-                            {c.tiime_client_ref ? `Tiime · ${c.tiime_client_ref}` : 'Aucun contact'}
+                            {c.instagram ? `@${c.instagram.replace(/^@/, '')}` : 'Aucun contact'}
                           </span>
                         )}
                       </div>
@@ -682,79 +677,61 @@ export default function AdminClientsPage() {
         /* VUE LISTE (TABLEAU FIXE) */
         <section className="bg-z-card border border-z-border rounded-xl overflow-hidden shadow-2xl">
           <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse table-fixed min-w-[740px]">
-              <thead>
-                <tr className="bg-white/5 border-b border-z-border font-sub text-[10px] uppercase tracking-widest text-z-muted">
-                  <th className="p-4 font-bold w-[28%]">Client / Société</th>
-                  <th className="p-4 font-bold w-[30%]">Coordonnées</th>
-                  <th className="p-4 font-bold w-[20%]">SIRET &amp; Tiime</th>
-                  <th className="p-4 font-bold w-[12%]">Adresse</th>
-                  <th className="p-4 font-bold w-[10%] text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-z-border text-xs">
-                {isLoading || isFiltering ? (
-                  Array.from({ length: 6 }).map((_, idx) => (
-                    <tr key={idx} className="animate-pulse">
-                      <td className="p-4">
-                        <div className="h-4 w-36 bg-z-blue/15 rounded mb-1.5" />
-                        <div className="h-3 w-28 bg-white/10 rounded" />
-                      </td>
-                      <td className="p-4">
-                        <div className="h-3 w-44 bg-white/10 rounded mb-1.5" />
-                        <div className="h-3 w-28 bg-white/10 rounded" />
-                      </td>
-                      <td className="p-4">
-                        <div className="h-3 w-32 bg-white/10 rounded" />
-                      </td>
-                      <td className="p-4">
-                        <div className="h-3 w-20 bg-white/10 rounded" />
-                      </td>
-                      <td className="p-4 text-right">
-                        <div className="inline-flex gap-1.5">
-                          <div className="h-8 w-8 bg-white/10 rounded-lg" />
-                          <div className="h-8 w-8 bg-red-500/10 rounded-lg" />
-                        </div>
+            {recontactFilter === 'recontact' ? (
+              <table className="w-full text-left border-collapse table-fixed min-w-[640px]">
+                <thead>
+                  <tr className="bg-white/5 border-b border-z-border font-sub text-[10px] uppercase tracking-widest text-z-muted">
+                    <th className="p-4 font-bold w-[30%]">Nom &amp; Société</th>
+                    <th className="p-4 font-bold w-[34%]">Coordonnées</th>
+                    <th className="p-4 font-bold w-[24%]">Instagram</th>
+                    <th className="p-4 font-bold w-[12%] text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-z-border text-xs">
+                  {isLoading || isFiltering ? (
+                    Array.from({ length: 6 }).map((_, idx) => (
+                      <tr key={idx} className="animate-pulse">
+                        <td className="p-4">
+                          <div className="h-4 w-36 bg-amber-500/15 rounded mb-1.5" />
+                          <div className="h-3 w-28 bg-white/10 rounded" />
+                        </td>
+                        <td className="p-4">
+                          <div className="h-3 w-44 bg-white/10 rounded mb-1.5" />
+                          <div className="h-3 w-28 bg-white/10 rounded" />
+                        </td>
+                        <td className="p-4">
+                          <div className="h-3 w-28 bg-white/10 rounded" />
+                        </td>
+                        <td className="p-4 text-right">
+                          <div className="inline-flex gap-1.5">
+                            <div className="h-8 w-8 bg-white/10 rounded-lg" />
+                            <div className="h-8 w-8 bg-red-500/10 rounded-lg" />
+                          </div>
+                        </td>
+                      </tr>
+                    ))
+                  ) : clients.length === 0 ? (
+                    <tr>
+                      <td colSpan={4} className="p-12 text-center text-z-muted">
+                        <PhoneCall size={36} className="mx-auto text-z-muted/30 mb-3" />
+                        {searchQuery.trim()
+                          ? 'Aucun contact à recontacter ne correspond à cette recherche.'
+                          : 'Aucun client à recontacter pour le moment.'}
                       </td>
                     </tr>
-                  ))
-                ) : clients.length === 0 ? (
-                  <tr>
-                    <td colSpan={5} className="p-12 text-center text-z-muted">
-                      <Users size={40} className="mx-auto text-z-muted/30 mb-3" />
-                      Aucun client enregistré pour le moment.
-                    </td>
-                  </tr>
-                ) : (
-                  <>
-                    {clients.map((c) => {
-                      const imgSrc = resolveDriveImageUrl(c.photo_url);
+                  ) : (
+                    clients.map((c) => {
+                      const instaHandle = c.instagram?.trim().replace(/^@/, '') || '';
                       return (
                         <tr key={c.id} className="hover:bg-white/[0.02] transition-colors">
                           <td className="p-4">
-                            <div className="flex items-center gap-3 min-w-0">
-                              <div className="w-9 h-9 rounded-lg overflow-hidden bg-z-bg border border-z-border shrink-0 flex items-center justify-center">
-                                {imgSrc ? (
-                                  <img src={imgSrc} alt={c.name} className="w-full h-full object-cover" />
-                                ) : (
-                                  <span className="font-martyric text-sm text-z-blue">Z</span>
-                                )}
-                              </div>
-                              <div className="min-w-0">
-                                <div className="flex items-center gap-1.5 min-w-0">
-                                  <p className="font-bold text-white truncate" title={c.name}>
-                                    {c.name}
-                                  </p>
-                                  {c.to_recontact && (
-                                    <span className="shrink-0 inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-500/15 border border-amber-500/40 text-amber-300 font-bold text-[9px] uppercase tracking-wider">
-                                      À recontacter
-                                    </span>
-                                  )}
-                                </div>
-                                <p className="text-z-muted truncate mt-0.5" title={c.company || ''}>
-                                  {c.company || 'Particulier'}
-                                </p>
-                              </div>
+                            <div className="min-w-0">
+                              <p className="font-bold text-white truncate" title={c.name}>
+                                {c.name}
+                              </p>
+                              <p className="text-z-muted truncate mt-0.5" title={c.company || ''}>
+                                {c.company || 'Particulier'}
+                              </p>
                             </div>
                           </td>
                           <td className="p-4 space-y-1">
@@ -785,33 +762,20 @@ export default function AdminClientsPage() {
                             )}
                           </td>
                           <td className="p-4">
-                            {c.siret ? (
-                              <button
-                                type="button"
-                                onClick={() => handleCopy(`siret-${c.id}`, c.siret!)}
-                                title="Copier le SIRET"
-                                className="inline-flex items-center gap-1.5 font-mono text-[11px] text-z-text/85 hover:text-z-blue cursor-pointer truncate max-w-full"
+                            {instaHandle ? (
+                              <a
+                                href={`https://instagram.com/${encodeURIComponent(instaHandle)}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1.5 text-pink-300 hover:text-pink-200 truncate max-w-full"
+                                title={`@${instaHandle}`}
                               >
-                                {copiedId === `siret-${c.id}` ? (
-                                  <Check size={12} className="text-emerald-400 shrink-0" />
-                                ) : (
-                                  <Copy size={12} className="text-z-muted shrink-0" />
-                                )}
-                                <span className="truncate">{c.siret}</span>
-                              </button>
+                                <InstagramIcon size={13} className="shrink-0" />
+                                <span className="truncate">@{instaHandle}</span>
+                              </a>
                             ) : (
                               <span className="text-z-muted/50">—</span>
                             )}
-                            {c.tiime_client_ref && (
-                              <p className="text-[10px] font-mono text-z-blue mt-0.5 truncate">
-                                Tiime : {c.tiime_client_ref}
-                              </p>
-                            )}
-                          </td>
-                          <td className="p-4">
-                            <p className="text-z-muted truncate" title={c.address || ''}>
-                              {c.address || '—'}
-                            </p>
                           </td>
                           <td className="p-4 text-right whitespace-nowrap">
                             <div className="inline-flex items-center gap-1.5">
@@ -835,11 +799,172 @@ export default function AdminClientsPage() {
                           </td>
                         </tr>
                       );
-                    })}
-                  </>
-                )}
-              </tbody>
-            </table>
+                    })
+                  )}
+                </tbody>
+              </table>
+            ) : (
+              <table className="w-full text-left border-collapse table-fixed min-w-[740px]">
+                <thead>
+                  <tr className="bg-white/5 border-b border-z-border font-sub text-[10px] uppercase tracking-widest text-z-muted">
+                    <th className="p-4 font-bold w-[28%]">Client / Société</th>
+                    <th className="p-4 font-bold w-[30%]">Coordonnées</th>
+                    <th className="p-4 font-bold w-[18%]">SIRET</th>
+                    <th className="p-4 font-bold w-[14%]">Adresse</th>
+                    <th className="p-4 font-bold w-[10%] text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-z-border text-xs">
+                  {isLoading || isFiltering ? (
+                    Array.from({ length: 6 }).map((_, idx) => (
+                      <tr key={idx} className="animate-pulse">
+                        <td className="p-4">
+                          <div className="h-4 w-36 bg-z-blue/15 rounded mb-1.5" />
+                          <div className="h-3 w-28 bg-white/10 rounded" />
+                        </td>
+                        <td className="p-4">
+                          <div className="h-3 w-44 bg-white/10 rounded mb-1.5" />
+                          <div className="h-3 w-28 bg-white/10 rounded" />
+                        </td>
+                        <td className="p-4">
+                          <div className="h-3 w-32 bg-white/10 rounded" />
+                        </td>
+                        <td className="p-4">
+                          <div className="h-3 w-20 bg-white/10 rounded" />
+                        </td>
+                        <td className="p-4 text-right">
+                          <div className="inline-flex gap-1.5">
+                            <div className="h-8 w-8 bg-white/10 rounded-lg" />
+                            <div className="h-8 w-8 bg-red-500/10 rounded-lg" />
+                          </div>
+                        </td>
+                      </tr>
+                    ))
+                  ) : clients.length === 0 ? (
+                    <tr>
+                      <td colSpan={5} className="p-12 text-center text-z-muted">
+                        <Users size={40} className="mx-auto text-z-muted/30 mb-3" />
+                        Aucun client enregistré pour le moment.
+                      </td>
+                    </tr>
+                  ) : (
+                    <>
+                      {clients.map((c) => {
+                        const imgSrc = resolveDriveImageUrl(c.photo_url);
+                        const instaHandle = c.instagram?.trim().replace(/^@/, '') || '';
+                        return (
+                          <tr key={c.id} className="hover:bg-white/[0.02] transition-colors">
+                            <td className="p-4">
+                              <div className="flex items-center gap-3 min-w-0">
+                                <div className="w-9 h-9 rounded-lg overflow-hidden bg-z-bg border border-z-border shrink-0 flex items-center justify-center">
+                                  {imgSrc ? (
+                                    <img src={imgSrc} alt={c.name} className="w-full h-full object-cover" />
+                                  ) : (
+                                    <span className="font-martyric text-sm text-z-blue">Z</span>
+                                  )}
+                                </div>
+                                <div className="min-w-0">
+                                  <p className="font-bold text-white truncate" title={c.name}>
+                                    {c.name}
+                                  </p>
+                                  <p className="text-z-muted truncate mt-0.5" title={c.company || ''}>
+                                    {c.company || 'Particulier'}
+                                  </p>
+                                </div>
+                              </div>
+                            </td>
+                            <td className="p-4 space-y-1">
+                              {c.email ? (
+                                <div className="flex items-center gap-1.5 min-w-0">
+                                  <Mail size={12} className="text-z-blue shrink-0" />
+                                  <a
+                                    href={`mailto:${c.email}`}
+                                    className="text-z-text/85 hover:text-z-blue truncate"
+                                    title={c.email}
+                                  >
+                                    {c.email}
+                                  </a>
+                                </div>
+                              ) : (
+                                <span className="text-z-muted/50">—</span>
+                              )}
+                              {c.phone && (
+                                <div className="flex items-center gap-1.5">
+                                  <Phone size={12} className="text-z-blue shrink-0" />
+                                  <a
+                                    href={`tel:${c.phone.replace(/\s+/g, '')}`}
+                                    className="text-z-muted hover:text-white tabular-nums"
+                                  >
+                                    {c.phone}
+                                  </a>
+                                </div>
+                              )}
+                              {instaHandle && (
+                                <div className="flex items-center gap-1.5 min-w-0">
+                                  <InstagramIcon size={12} className="text-pink-400 shrink-0" />
+                                  <a
+                                    href={`https://instagram.com/${encodeURIComponent(instaHandle)}`}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="text-pink-300/90 hover:text-pink-200 truncate"
+                                  >
+                                    @{instaHandle}
+                                  </a>
+                                </div>
+                              )}
+                            </td>
+                            <td className="p-4">
+                              {c.siret ? (
+                                <button
+                                  type="button"
+                                  onClick={() => handleCopy(`siret-${c.id}`, c.siret!)}
+                                  title="Copier le SIRET"
+                                  className="inline-flex items-center gap-1.5 font-mono text-[11px] text-z-text/85 hover:text-z-blue cursor-pointer truncate max-w-full"
+                                >
+                                  {copiedId === `siret-${c.id}` ? (
+                                    <Check size={12} className="text-emerald-400 shrink-0" />
+                                  ) : (
+                                    <Copy size={12} className="text-z-muted shrink-0" />
+                                  )}
+                                  <span className="truncate">{c.siret}</span>
+                                </button>
+                              ) : (
+                                <span className="text-z-muted/50">—</span>
+                              )}
+                            </td>
+                            <td className="p-4">
+                              <p className="text-z-muted truncate" title={c.address || ''}>
+                                {c.address || '—'}
+                              </p>
+                            </td>
+                            <td className="p-4 text-right whitespace-nowrap">
+                              <div className="inline-flex items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => openEditForm(c)}
+                                  title="Modifier"
+                                  className="p-2 rounded-lg border border-z-border bg-z-bg text-z-muted hover:text-white hover:border-z-blue/40 cursor-pointer transition-colors"
+                                >
+                                  <Edit3 size={14} />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setDeleteTarget(c)}
+                                  title="Supprimer"
+                                  className="p-2 rounded-lg border border-z-border bg-z-bg text-red-400 hover:bg-red-500/10 cursor-pointer transition-colors"
+                                >
+                                  <Trash2 size={14} />
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </>
+                  )}
+                </tbody>
+              </table>
+            )}
           </div>
         </section>
       )}
@@ -911,198 +1036,281 @@ export default function AdminClientsPage() {
                 </button>
               </div>
 
-              {/* Corps de la Carte d'Identité */}
-              <div className="p-5 sm:p-6 grid grid-cols-1 md:grid-cols-12 gap-6 relative z-10">
-                {/* Colonne Gauche : Photo d'identité Google Drive */}
-                <div className="md:col-span-4 flex flex-col gap-3">
-                  <div className="relative aspect-[3/4] rounded-xl overflow-hidden border border-white/15 bg-[#070A12] shadow-inner group">
-                    {previewPhotoUrl ? (
-                      <img
-                        src={previewPhotoUrl}
-                        alt={name || 'Aperçu photo client'}
-                        className="w-full h-full object-cover"
-                      />
-                    ) : (
-                      <div className="w-full h-full flex flex-col items-center justify-center text-center p-4 bg-[radial-gradient(circle_at_50%_40%,rgba(45,127,249,0.18),transparent_70%)]">
-                        <span className="font-martyric text-6xl text-white/15 leading-none select-none">
-                          Z
-                        </span>
-                        <ImageIcon size={22} className="text-z-blue/60 mt-3 mb-1.5" />
-                        <p className="text-[11px] text-z-muted">
-                          Photo d&apos;identité Drive
-                        </p>
+              {/* Corps de la fiche */}
+              <div className="p-5 sm:p-6 space-y-5 relative z-10">
+                {/* Catégorie tout en haut pour être saisie en premier */}
+                <div className="space-y-1.5">
+                  <label className="text-[10px] uppercase font-bold tracking-widest text-z-muted ml-0.5 block">
+                    Catégorie / Suivi
+                  </label>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setToRecontact(false)}
+                      className={`px-3 py-2 rounded-lg border text-xs font-bold uppercase tracking-wider cursor-pointer transition-colors focus:outline-none ${
+                        !toRecontact
+                          ? 'bg-z-blue/15 border-z-blue text-white'
+                          : 'bg-z-bg border-z-border text-z-muted hover:text-white'
+                      }`}
+                    >
+                      Client actif
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setToRecontact(true)}
+                      className={`px-3 py-2 rounded-lg border text-xs font-bold uppercase tracking-wider inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors focus:outline-none ${
+                        toRecontact
+                          ? 'bg-amber-500/20 border-amber-500 text-amber-300'
+                          : 'bg-z-bg border-z-border text-z-muted hover:text-white'
+                      }`}
+                    >
+                      <PhoneCall size={13} />
+                      À recontacter
+                    </button>
+                  </div>
+                </div>
+
+                {toRecontact ? (
+                  /* Formulaire simplifié pour les clients à recontacter (sans photo, adresse, SIRET ni notes) */
+                  <div className="space-y-3.5">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                      <div className="space-y-1">
+                        <label className="text-[10px] uppercase font-bold tracking-widest text-z-muted ml-0.5">
+                          Nom &amp; Prénom *
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          value={name}
+                          onChange={(e) => setName(e.target.value)}
+                          placeholder="Ex : Jean Dupont"
+                          className="w-full bg-z-bg border border-z-border rounded-lg px-3 py-2 text-sm font-semibold text-white placeholder:text-z-muted/40 focus:border-z-blue focus:outline-none"
+                        />
                       </div>
-                    )}
 
-                    {/* Badge Z incrusté sur la photo */}
-                    <div className="absolute top-2.5 right-2.5 w-7 h-7 rounded-full bg-z-blue/90 border border-white/30 flex items-center justify-center shadow">
-                      <span className="font-martyric text-sm text-white leading-none">Z</span>
-                    </div>
-                  </div>
-
-                  <div className="space-y-1">
-                    <label className="text-[10px] uppercase font-bold tracking-widest text-z-muted ml-0.5 flex items-center gap-1.5">
-                      <ImageIcon size={11} className="text-z-blue" />
-                      Image Google Drive / URL
-                    </label>
-                    <input
-                      type="text"
-                      value={photoUrl}
-                      onChange={(e) => setPhotoUrl(e.target.value)}
-                      placeholder="https://drive.google.com/file/d/..."
-                      className="w-full bg-z-bg border border-z-border rounded-lg px-2.5 py-2 text-xs text-white placeholder:text-z-muted/40 focus:border-z-blue focus:outline-none"
-                    />
-                  </div>
-                </div>
-
-                {/* Colonne Droite : État civil & Coordonnées */}
-                <div className="md:col-span-8 space-y-3.5">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                    <div className="space-y-1">
-                      <label className="text-[10px] uppercase font-bold tracking-widest text-z-muted ml-0.5">
-                        Nom &amp; Prénom *
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        value={name}
-                        onChange={(e) => setName(e.target.value)}
-                        placeholder="Ex : Jean Dupont"
-                        className="w-full bg-z-bg border border-z-border rounded-lg px-3 py-2 text-sm font-semibold text-white placeholder:text-z-muted/40 focus:border-z-blue focus:outline-none"
-                      />
+                      <div className="space-y-1">
+                        <label className="text-[10px] uppercase font-bold tracking-widest text-z-muted ml-0.5 flex items-center gap-1">
+                          <Building2 size={11} className="text-z-blue" />
+                          Société / Club / Association
+                        </label>
+                        <input
+                          type="text"
+                          value={company}
+                          onChange={(e) => setCompany(e.target.value)}
+                          placeholder="Ex : Châlons Bowling"
+                          className="w-full bg-z-bg border border-z-border rounded-lg px-3 py-2 text-sm text-white placeholder:text-z-muted/40 focus:border-z-blue focus:outline-none"
+                        />
+                      </div>
                     </div>
 
-                    <div className="space-y-1">
-                      <label className="text-[10px] uppercase font-bold tracking-widest text-z-muted ml-0.5 flex items-center gap-1">
-                        <Building2 size={11} className="text-z-blue" />
-                        Société / Club / Association
-                      </label>
-                      <input
-                        type="text"
-                        value={company}
-                        onChange={(e) => setCompany(e.target.value)}
-                        placeholder="Ex : Châlons Bowling"
-                        className="w-full bg-z-bg border border-z-border rounded-lg px-3 py-2 text-sm text-white placeholder:text-z-muted/40 focus:border-z-blue focus:outline-none"
-                      />
-                    </div>
-                  </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                      <div className="space-y-1">
+                        <label className="text-[10px] uppercase font-bold tracking-widest text-z-muted ml-0.5 flex items-center gap-1">
+                          <Mail size={11} className="text-z-blue" />
+                          E-mail
+                        </label>
+                        <input
+                          type="email"
+                          value={email}
+                          onChange={(e) => setEmail(e.target.value)}
+                          placeholder="contact@client.fr"
+                          className="w-full bg-z-bg border border-z-border rounded-lg px-3 py-2 text-sm text-white placeholder:text-z-muted/40 focus:border-z-blue focus:outline-none"
+                        />
+                      </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                    <div className="space-y-1">
-                      <label className="text-[10px] uppercase font-bold tracking-widest text-z-muted ml-0.5 flex items-center gap-1">
-                        <Mail size={11} className="text-z-blue" />
-                        E-mail
-                      </label>
-                      <input
-                        type="email"
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        placeholder="contact@client.fr"
-                        className="w-full bg-z-bg border border-z-border rounded-lg px-3 py-2 text-sm text-white placeholder:text-z-muted/40 focus:border-z-blue focus:outline-none"
-                      />
+                      <div className="space-y-1">
+                        <label className="text-[10px] uppercase font-bold tracking-widest text-z-muted ml-0.5 flex items-center gap-1">
+                          <Phone size={11} className="text-z-blue" />
+                          Téléphone
+                        </label>
+                        <input
+                          type="tel"
+                          value={phone}
+                          onChange={(e) => setPhone(e.target.value)}
+                          placeholder="06 12 34 56 78"
+                          className="w-full bg-z-bg border border-z-border rounded-lg px-3 py-2 text-sm text-white placeholder:text-z-muted/40 focus:border-z-blue focus:outline-none"
+                        />
+                      </div>
                     </div>
 
                     <div className="space-y-1">
                       <label className="text-[10px] uppercase font-bold tracking-widest text-z-muted ml-0.5 flex items-center gap-1">
-                        <Phone size={11} className="text-z-blue" />
-                        Téléphone
+                        <InstagramIcon size={11} className="text-pink-400" />
+                        Instagram
                       </label>
                       <input
-                        type="tel"
-                        value={phone}
-                        onChange={(e) => setPhone(e.target.value)}
-                        placeholder="06 12 34 56 78"
+                        type="text"
+                        value={instagram}
+                        onChange={(e) => setInstagram(e.target.value)}
+                        placeholder="@pseudo_instagram"
                         className="w-full bg-z-bg border border-z-border rounded-lg px-3 py-2 text-sm text-white placeholder:text-z-muted/40 focus:border-z-blue focus:outline-none"
                       />
                     </div>
                   </div>
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
+                    {/* Colonne Gauche : Photo d'identité Google Drive */}
+                    <div className="md:col-span-4 flex flex-col gap-3">
+                      <div className="relative aspect-[3/4] rounded-xl overflow-hidden border border-white/15 bg-[#070A12] shadow-inner group">
+                        {previewPhotoUrl ? (
+                          <img
+                            src={previewPhotoUrl}
+                            alt={name || 'Aperçu photo client'}
+                            className="w-full h-full object-cover"
+                          />
+                        ) : (
+                          <div className="w-full h-full flex flex-col items-center justify-center text-center p-4 bg-[radial-gradient(circle_at_50%_40%,rgba(45,127,249,0.18),transparent_70%)]">
+                            <span className="font-martyric text-6xl text-white/15 leading-none select-none">
+                              Z
+                            </span>
+                            <ImageIcon size={22} className="text-z-blue/60 mt-3 mb-1.5" />
+                            <p className="text-[11px] text-z-muted">
+                              Photo d&apos;identité Drive
+                            </p>
+                          </div>
+                        )}
 
-                  <div className="space-y-1">
-                    <label className="text-[10px] uppercase font-bold tracking-widest text-z-muted ml-0.5 flex items-center gap-1">
-                      <MapPin size={11} className="text-z-blue" />
-                      Adresse de facturation
-                    </label>
-                    <input
-                      type="text"
-                      value={address}
-                      onChange={(e) => setAddress(e.target.value)}
-                      placeholder="12 rue de la Paix, 51000 Châlons-en-Champagne"
-                      className="w-full bg-z-bg border border-z-border rounded-lg px-3 py-2 text-sm text-white placeholder:text-z-muted/40 focus:border-z-blue focus:outline-none"
-                    />
-                  </div>
+                        {/* Badge Z incrusté sur la photo */}
+                        <div className="absolute top-2.5 right-2.5 w-7 h-7 rounded-full bg-z-blue/90 border border-white/30 flex items-center justify-center shadow">
+                          <span className="font-martyric text-sm text-white leading-none">Z</span>
+                        </div>
+                      </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                    <div className="space-y-1">
-                      <label className="text-[10px] uppercase font-bold tracking-widest text-z-muted ml-0.5">
-                        SIRET / N° TVA
-                      </label>
-                      <input
-                        type="text"
-                        value={siret}
-                        onChange={(e) => setSiret(e.target.value)}
-                        placeholder="123 456 789 00012"
-                        className="w-full bg-z-bg border border-z-border rounded-lg px-3 py-2 text-sm font-mono text-white placeholder:text-z-muted/40 focus:border-z-blue focus:outline-none"
-                      />
+                      <div className="space-y-1">
+                        <label className="text-[10px] uppercase font-bold tracking-widest text-z-muted ml-0.5 flex items-center gap-1.5">
+                          <ImageIcon size={11} className="text-z-blue" />
+                          Image Google Drive / URL
+                        </label>
+                        <input
+                          type="text"
+                          value={photoUrl}
+                          onChange={(e) => setPhotoUrl(e.target.value)}
+                          placeholder="https://drive.google.com/file/d/..."
+                          className="w-full bg-z-bg border border-z-border rounded-lg px-2.5 py-2 text-xs text-white placeholder:text-z-muted/40 focus:border-z-blue focus:outline-none"
+                        />
+                      </div>
                     </div>
 
-                    <div className="space-y-1">
-                      <label className="text-[10px] uppercase font-bold tracking-widest text-z-muted ml-0.5">
-                        Réf. Client Tiime
-                      </label>
-                      <input
-                        type="text"
-                        value={tiimeClientRef}
-                        onChange={(e) => setTiimeClientRef(e.target.value)}
-                        placeholder="Ex : CLI-042"
-                        className="w-full bg-z-bg border border-z-border rounded-lg px-3 py-2 text-sm font-mono text-white placeholder:text-z-muted/40 focus:border-z-blue focus:outline-none"
-                      />
+                    {/* Colonne Droite : État civil & Coordonnées */}
+                    <div className="md:col-span-8 space-y-3.5">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                        <div className="space-y-1">
+                          <label className="text-[10px] uppercase font-bold tracking-widest text-z-muted ml-0.5">
+                            Nom &amp; Prénom *
+                          </label>
+                          <input
+                            type="text"
+                            required
+                            value={name}
+                            onChange={(e) => setName(e.target.value)}
+                            placeholder="Ex : Jean Dupont"
+                            className="w-full bg-z-bg border border-z-border rounded-lg px-3 py-2 text-sm font-semibold text-white placeholder:text-z-muted/40 focus:border-z-blue focus:outline-none"
+                          />
+                        </div>
+
+                        <div className="space-y-1">
+                          <label className="text-[10px] uppercase font-bold tracking-widest text-z-muted ml-0.5 flex items-center gap-1">
+                            <Building2 size={11} className="text-z-blue" />
+                            Société / Club / Association
+                          </label>
+                          <input
+                            type="text"
+                            value={company}
+                            onChange={(e) => setCompany(e.target.value)}
+                            placeholder="Ex : Châlons Bowling"
+                            className="w-full bg-z-bg border border-z-border rounded-lg px-3 py-2 text-sm text-white placeholder:text-z-muted/40 focus:border-z-blue focus:outline-none"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                        <div className="space-y-1">
+                          <label className="text-[10px] uppercase font-bold tracking-widest text-z-muted ml-0.5 flex items-center gap-1">
+                            <Mail size={11} className="text-z-blue" />
+                            E-mail
+                          </label>
+                          <input
+                            type="email"
+                            value={email}
+                            onChange={(e) => setEmail(e.target.value)}
+                            placeholder="contact@client.fr"
+                            className="w-full bg-z-bg border border-z-border rounded-lg px-3 py-2 text-sm text-white placeholder:text-z-muted/40 focus:border-z-blue focus:outline-none"
+                          />
+                        </div>
+
+                        <div className="space-y-1">
+                          <label className="text-[10px] uppercase font-bold tracking-widest text-z-muted ml-0.5 flex items-center gap-1">
+                            <Phone size={11} className="text-z-blue" />
+                            Téléphone
+                          </label>
+                          <input
+                            type="tel"
+                            value={phone}
+                            onChange={(e) => setPhone(e.target.value)}
+                            placeholder="06 12 34 56 78"
+                            className="w-full bg-z-bg border border-z-border rounded-lg px-3 py-2 text-sm text-white placeholder:text-z-muted/40 focus:border-z-blue focus:outline-none"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                        <div className="space-y-1">
+                          <label className="text-[10px] uppercase font-bold tracking-widest text-z-muted ml-0.5 flex items-center gap-1">
+                            <InstagramIcon size={11} className="text-pink-400" />
+                            Instagram
+                          </label>
+                          <input
+                            type="text"
+                            value={instagram}
+                            onChange={(e) => setInstagram(e.target.value)}
+                            placeholder="@pseudo_instagram"
+                            className="w-full bg-z-bg border border-z-border rounded-lg px-3 py-2 text-sm text-white placeholder:text-z-muted/40 focus:border-z-blue focus:outline-none"
+                          />
+                        </div>
+
+                        <div className="space-y-1">
+                          <label className="text-[10px] uppercase font-bold tracking-widest text-z-muted ml-0.5">
+                            SIRET / N° TVA
+                          </label>
+                          <input
+                            type="text"
+                            value={siret}
+                            onChange={(e) => setSiret(e.target.value)}
+                            placeholder="123 456 789 00012"
+                            className="w-full bg-z-bg border border-z-border rounded-lg px-3 py-2 text-sm font-mono text-white placeholder:text-z-muted/40 focus:border-z-blue focus:outline-none"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="space-y-1">
+                        <label className="text-[10px] uppercase font-bold tracking-widest text-z-muted ml-0.5 flex items-center gap-1">
+                          <MapPin size={11} className="text-z-blue" />
+                          Adresse
+                        </label>
+                        <input
+                          type="text"
+                          value={address}
+                          onChange={(e) => setAddress(e.target.value)}
+                          placeholder="12 rue de la Paix, 51000 Châlons-en-Champagne"
+                          className="w-full bg-z-bg border border-z-border rounded-lg px-3 py-2 text-sm text-white placeholder:text-z-muted/40 focus:border-z-blue focus:outline-none"
+                        />
+                      </div>
+
+                      <div className="space-y-1">
+                        <label className="text-[10px] uppercase font-bold tracking-widest text-z-muted ml-0.5">
+                          Notes / Préférences
+                        </label>
+                        <input
+                          type="text"
+                          value={notes}
+                          onChange={(e) => setNotes(e.target.value)}
+                          placeholder="Paiement 30j, formats préférés..."
+                          className="w-full bg-z-bg border border-z-border rounded-lg px-3 py-2 text-sm text-white placeholder:text-z-muted/40 focus:border-z-blue focus:outline-none"
+                        />
+                      </div>
                     </div>
                   </div>
-
-                  <div className="space-y-1.5">
-                    <label className="text-[10px] uppercase font-bold tracking-widest text-z-muted ml-0.5 block">
-                      Catégorie / Suivi
-                    </label>
-                    <div className="grid grid-cols-2 gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setToRecontact(false)}
-                        className={`px-3 py-2 rounded-lg border text-xs font-bold uppercase tracking-wider cursor-pointer transition-colors ${
-                          !toRecontact
-                            ? 'bg-z-blue/15 border-z-blue text-white'
-                            : 'bg-z-bg border-z-border text-z-muted hover:text-white'
-                        }`}
-                      >
-                        Client actif
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setToRecontact(true)}
-                        className={`px-3 py-2 rounded-lg border text-xs font-bold uppercase tracking-wider inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
-                          toRecontact
-                            ? 'bg-amber-500/20 border-amber-500 text-amber-300'
-                            : 'bg-z-bg border-z-border text-z-muted hover:text-white'
-                        }`}
-                      >
-                        <PhoneCall size={13} />
-                        À recontacter
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="space-y-1">
-                    <label className="text-[10px] uppercase font-bold tracking-widest text-z-muted ml-0.5">
-                      Notes / Préférences
-                    </label>
-                    <input
-                      type="text"
-                      value={notes}
-                      onChange={(e) => setNotes(e.target.value)}
-                      placeholder="Paiement 30j, formats préférés..."
-                      className="w-full bg-z-bg border border-z-border rounded-lg px-3 py-2 text-sm text-white placeholder:text-z-muted/40 focus:border-z-blue focus:outline-none"
-                    />
-                  </div>
-                </div>
+                )}
               </div>
 
               {/* Bande MRZ + Actions de validation */}
