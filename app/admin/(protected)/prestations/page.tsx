@@ -190,6 +190,7 @@ function clampNonNegativeFloat(raw: string, max = 9999): number {
 interface DecimalInputProps {
   value: number;
   max?: number;
+  integerOnly?: boolean;
   onChangeValue: (next: number) => void;
   className?: string;
   ariaLabel?: string;
@@ -198,6 +199,7 @@ interface DecimalInputProps {
 function DecimalInput({
   value,
   max = 9999,
+  integerOnly = false,
   onChangeValue,
   className = '',
   ariaLabel,
@@ -210,7 +212,7 @@ function DecimalInput({
   return (
     <input
       type="text"
-      inputMode="decimal"
+      inputMode={integerOnly ? 'numeric' : 'decimal'}
       aria-label={ariaLabel}
       value={displayValue}
       onFocus={(e) => {
@@ -219,13 +221,17 @@ function DecimalInput({
         requestAnimationFrame(() => e.target.select());
       }}
       onChange={(e) => {
-        const cleaned = e.target.value.replace(/[^0-9.,]/g, '');
+        const cleaned = integerOnly
+          ? e.target.value.replace(/\D/g, '')
+          : e.target.value.replace(/[^0-9.,]/g, '');
         setDraft(cleaned);
         if (cleaned === '') {
           onChangeValue(0);
           return;
         }
-        const parsed = Number.parseFloat(cleaned.replace(',', '.'));
+        const parsed = integerOnly
+          ? Number.parseInt(cleaned, 10)
+          : Number.parseFloat(cleaned.replace(',', '.'));
         if (!Number.isNaN(parsed) && parsed >= 0) {
           onChangeValue(Math.min(parsed, max));
         }
@@ -235,7 +241,11 @@ function DecimalInput({
         if (draft.trim() === '') {
           onChangeValue(0);
         } else {
-          onChangeValue(clampNonNegativeFloat(draft, max));
+          onChangeValue(
+            integerOnly
+              ? Math.min(clampNonNegativeInt(draft), max)
+              : clampNonNegativeFloat(draft, max)
+          );
         }
       }}
       className={className}
@@ -281,17 +291,13 @@ function QuantityStepper({
           <Minus size={12} />
         </button>
 
-        <input
-          type="number"
-          min={0}
-          max={999}
-          step={1}
-          inputMode="numeric"
+        <DecimalInput
           value={value}
-          aria-label={label}
-          onChange={(e) => onChange(clampNonNegativeInt(e.target.value))}
-          onFocus={(e) => e.currentTarget.select()}
-          className="w-10 bg-transparent text-center font-mono text-xs sm:text-sm font-bold text-white focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+          max={999}
+          integerOnly
+          ariaLabel={label}
+          onChangeValue={onChange}
+          className="w-10 bg-transparent text-center font-mono text-xs sm:text-sm font-bold text-white focus:outline-none"
         />
 
         <button
