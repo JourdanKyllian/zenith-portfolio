@@ -947,18 +947,18 @@ export default function AdminActivitePage() {
   }
 
   return (
-    <div className="max-w-7xl mx-auto p-2 sm:p-6 space-y-8">
-      <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-z-border pb-6">
+    <div className="max-w-7xl mx-auto p-2 sm:p-4 space-y-4">
+      <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-z-border pb-3.5">
         <div>
           <span className="font-sub text-[10px] font-bold uppercase tracking-[0.3em] text-z-blue">
-            Pilotage &amp; Tiime
+            Activité &amp; Suivi
           </span>
-          <h1 className="font-display font-bold text-3xl uppercase tracking-tight text-white mt-1 flex items-center gap-3">
-            <Briefcase className="text-z-blue" size={28} />
+          <h1 className="font-display font-bold text-2xl sm:text-3xl uppercase tracking-tight text-white mt-0.5 flex items-center gap-3">
+            <Briefcase className="text-z-blue" size={26} />
             Suivi des Prestations
           </h1>
-          <p className="text-xs text-z-muted mt-1">
-            Centralisez vos devis, budgets potentiels, acomptes, annulations et références Tiime.
+          <p className="text-xs text-z-muted mt-0.5">
+            Centralisez vos devis, budgets potentiels, acomptes et annulations.
           </p>
         </div>
 
@@ -1077,397 +1077,146 @@ export default function AdminActivitePage() {
         </div>
       )}
 
-      {/* KPIs financiers */}
-      <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        <div className="p-5 rounded-xl bg-z-card border border-z-border space-y-2">
-          <div className="flex items-center justify-between text-z-blue">
-            <span className="font-sub text-[10px] font-bold uppercase tracking-[0.2em]">
-              Budget potentiel
-            </span>
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => exportKpiPdf('potential')}
-                title="Télécharger / Imprimer en PDF"
-                aria-label="Télécharger Budget potentiel en PDF"
-                className="p-1.5 rounded-lg bg-z-blue/10 hover:bg-z-blue text-z-blue hover:text-white transition-colors cursor-pointer"
-              >
-                <Download size={13} />
-              </button>
-              <Clock size={16} />
-            </div>
-          </div>
-          {isLoading ? (
-            <div className="h-8 sm:h-9 w-28 bg-z-blue/15 rounded-lg animate-pulse my-0.5" />
-          ) : (
-            <p className="font-display font-bold text-2xl sm:text-3xl text-white tabular-nums">
-              {formatEuros(stats.potentialCents)}
-            </p>
-          )}
-          <p className="text-[11px] text-z-muted">Devis en attente / prospects</p>
-        </div>
-
-        <div className="p-5 rounded-xl bg-z-card border border-z-border space-y-2">
-          <div className="flex items-center justify-between text-amber-300">
-            <span className="font-sub text-[10px] font-bold uppercase tracking-[0.2em]">
-              En cours (reste dû)
-            </span>
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => exportKpiPdf('active')}
-                title="Télécharger / Imprimer en PDF"
-                aria-label="Télécharger En cours en PDF"
-                className="p-1.5 rounded-lg bg-amber-500/10 hover:bg-amber-400 text-amber-300 hover:text-black transition-colors cursor-pointer"
-              >
-                <Download size={13} />
-              </button>
-              <TrendingUp size={16} />
-            </div>
-          </div>
-          {isLoading ? (
-            <>
-              <div className="h-8 sm:h-9 w-28 bg-amber-400/15 rounded-lg animate-pulse my-0.5" />
-              <div className="h-3.5 w-40 bg-white/10 rounded animate-pulse" />
-            </>
-          ) : (
-            <>
-              <p className="font-display font-bold text-2xl sm:text-3xl text-white tabular-nums">
-                {formatEuros(stats.activeTotalCents)}
-              </p>
-              <p className="text-[11px] text-z-muted tabular-nums">
-                Reste à encaisser : <strong className="text-amber-300">{formatEuros(stats.remainingToCollectCents)}</strong>
-              </p>
-            </>
-          )}
-        </div>
-
-        <div className="p-5 rounded-xl bg-z-card border border-z-border space-y-2">
-          <div className="flex items-center justify-between text-emerald-400">
-            <span className="font-sub text-[10px] font-bold uppercase tracking-[0.2em]">
-              Encaissé / Facturé
-            </span>
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => exportKpiPdf('collected')}
-                title="Télécharger / Imprimer en PDF"
-                aria-label="Télécharger Encaissé / Facturé en PDF"
-                className="p-1.5 rounded-lg bg-emerald-500/10 hover:bg-emerald-400 text-emerald-400 hover:text-black transition-colors cursor-pointer"
-              >
-                <Download size={13} />
-              </button>
-              <CheckCircle2 size={16} />
-            </div>
-          </div>
-          {isLoading ? (
-            <div className="h-8 sm:h-9 w-28 bg-emerald-400/15 rounded-lg animate-pulse my-0.5" />
-          ) : (
-            <p className="font-display font-bold text-2xl sm:text-3xl text-white tabular-nums">
-              {formatEuros(stats.collectedCents)}
-            </p>
-          )}
-          <p className="text-[11px] text-z-muted">Factures payées + acomptes</p>
-        </div>
-
-        <div className="p-5 rounded-xl bg-z-card border border-z-border space-y-2">
-          <div className="flex items-center justify-between text-red-400">
-            <span className="font-sub text-[10px] font-bold uppercase tracking-[0.2em]">
-              Annulations
-            </span>
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => exportKpiPdf('canceled')}
-                title="Télécharger / Imprimer en PDF"
-                aria-label="Télécharger Annulations en PDF"
-                className="p-1.5 rounded-lg bg-red-500/10 hover:bg-red-400 text-red-400 hover:text-black transition-colors cursor-pointer"
-              >
-                <Download size={13} />
-              </button>
-              <Ban size={16} />
-            </div>
-          </div>
-          {isLoading ? (
-            <>
-              <div className="h-8 sm:h-9 w-24 bg-red-400/15 rounded-lg animate-pulse my-0.5" />
-              <div className="h-3.5 w-28 bg-white/10 rounded animate-pulse" />
-            </>
-          ) : (
-            <>
-              <p className="font-display font-bold text-2xl sm:text-3xl text-white tabular-nums">
-                {formatEuros(stats.canceledCents)}
-              </p>
-              <p className="text-[11px] text-z-muted tabular-nums">
-                {stats.canceledCount} annulée{stats.canceledCount > 1 ? 's' : ''} ({stats.cancelRate}%)
-              </p>
-            </>
-          )}
-        </div>
-      </section>
-
-      {/* MODALE IMMERSIVE BON DE PRESTATION — ZENITH PRODUCTION */}
-      {showForm && (
-        <div
-          className="fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-3 sm:p-6 overflow-y-auto"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Bon de prestation Zenith Production"
-        >
-          <form
-            onSubmit={handleSubmit}
-            className="relative w-full max-w-3xl rounded-2xl p-[2px] bg-gradient-to-br from-z-blue/75 via-cyan-400/35 to-amber-400/45 shadow-[0_30px_90px_rgba(0,0,0,0.85)] my-auto"
-          >
-            <div className="rounded-[14px] bg-[#0B101B] overflow-hidden relative">
-              {/* Bandeau officiel Zenith Production */}
-              <div className="px-5 py-3.5 bg-gradient-to-r from-z-blue/20 via-[#101828] to-z-blue/10 border-b border-white/10 flex items-center justify-between gap-3">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-z-blue/20 border border-z-blue/50 flex items-center justify-center shadow-inner shrink-0 overflow-hidden">
-                    <img
-                      src="/zenith-logo.webp"
-                      alt="Logo Zenith Production"
-                      className="w-7 h-7 object-contain"
-                    />
-                  </div>
-                  <div>
-                    <span className="font-martyric text-lg tracking-wider text-white leading-none block">
-                      ZENITH PRODUCTION
-                    </span>
-                    <p className="text-[10px] font-sub uppercase tracking-[0.24em] text-z-muted mt-0.5">
-                      {editingId ? 'Modifier la prestation' : 'Nouveau bon de prestation'}
-                    </p>
-                  </div>
-                </div>
-
+      {/* Vue côte à côte : Finances à gauche + Liste/Calendrier/Journal à droite */}
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+        {/* Colonne Gauche : KPIs financiers */}
+        <aside className="xl:col-span-4 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-1 gap-3">
+          <div className="p-4 rounded-xl bg-z-card border border-z-border space-y-1.5">
+            <div className="flex items-center justify-between text-z-blue">
+              <span className="font-sub text-[10px] font-bold uppercase tracking-[0.2em]">
+                Budget potentiel
+              </span>
+              <div className="flex items-center gap-1.5">
                 <button
                   type="button"
-                  onClick={() => setShowForm(false)}
-                  aria-label="Fermer la modale"
-                  className="p-2 rounded-lg bg-white/5 hover:bg-white/10 text-z-muted hover:text-white cursor-pointer transition-colors"
+                  onClick={() => exportKpiPdf('potential')}
+                  title="Télécharger / Imprimer en PDF"
+                  aria-label="Télécharger Budget potentiel en PDF"
+                  className="p-1.5 rounded-lg bg-z-blue/10 hover:bg-z-blue text-z-blue hover:text-white transition-colors cursor-pointer"
                 >
-                  <X size={16} />
+                  <Download size={13} />
                 </button>
-              </div>
-
-              <div className="p-5 sm:p-6 space-y-5 max-h-[78vh] overflow-y-auto custom-scrollbar">
-                {/* Sélecteur visuel du statut */}
-                <div className="space-y-1.5">
-                  <label className="text-[10px] uppercase font-bold tracking-widest text-z-muted ml-0.5">
-                    Avancement de la prestation
-                  </label>
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                    {(
-                      [
-                        ['prospect', 'Devis / Potentiel', Clock],
-                        ['en_cours', 'En cours', TrendingUp],
-                        ['facturee', 'Facturée', CheckCircle2],
-                        ['annulee', 'Annulée', Ban],
-                      ] as const
-                    ).map(([key, label, Icon]) => {
-                      const active = status === key;
-                      const meta = STATUS_META[key];
-                      return (
-                        <button
-                          key={key}
-                          type="button"
-                          onClick={() => setStatus(key)}
-                          className={`px-3 py-2.5 rounded-xl border text-xs font-bold flex items-center justify-center gap-2 cursor-pointer transition-all ${
-                            active
-                              ? `${meta.badgeClass} shadow-lg scale-[1.01]`
-                              : 'bg-z-bg border-z-border text-z-muted hover:text-white'
-                          }`}
-                        >
-                          <Icon size={14} />
-                          <span className="truncate">{label}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* Client & Intitulé */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="space-y-1.5">
-                    <label className="text-[10px] uppercase font-bold tracking-widest text-z-muted ml-0.5">
-                      Client / Marque *
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      value={clientName}
-                      onChange={(e) => setClientName(e.target.value)}
-                      placeholder="Ex : Club Triathlon Châlons"
-                      className="w-full bg-z-bg border border-z-border rounded-lg px-3.5 py-2.5 text-sm font-semibold text-white focus:border-z-blue focus:outline-none"
-                    />
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <label className="text-[10px] uppercase font-bold tracking-widest text-z-muted ml-0.5">
-                      Intitulé de la prestation *
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      value={title}
-                      onChange={(e) => setTitle(e.target.value)}
-                      placeholder="Ex : Aftermovie + 5 Reels"
-                      className="w-full bg-z-bg border border-z-border rounded-lg px-3.5 py-2.5 text-sm font-semibold text-white focus:border-z-blue focus:outline-none"
-                    />
-                  </div>
-                </div>
-
-                {/* Catégorie en puces cliquables */}
-                <div className="space-y-1.5">
-                  <label className="text-[10px] uppercase font-bold tracking-widest text-z-muted ml-0.5">
-                    Catégorie
-                  </label>
-                  <div className="flex flex-wrap gap-2">
-                    {CATEGORIES.map((c) => (
-                      <button
-                        key={c}
-                        type="button"
-                        onClick={() => setCategory(c)}
-                        className={`px-3 py-1.5 rounded-lg border text-xs font-bold cursor-pointer transition-colors ${
-                          category === c
-                            ? 'bg-z-blue/20 border-z-blue text-z-blue'
-                            : 'bg-z-bg border-z-border text-z-muted hover:text-white'
-                        }`}
-                      >
-                        {c}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Bloc financier visuel avec calcul temps réel */}
-                <div className="p-4 rounded-xl bg-[#070A12] border border-white/10 space-y-3">
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
-                    <div className="space-y-1">
-                      <label className="text-[10px] uppercase font-bold tracking-widest text-z-muted">
-                        Budget total (€) *
-                      </label>
-                      <input
-                        type="number"
-                        step="0.01"
-                        min="0"
-                        required
-                        value={budgetEuros}
-                        onChange={(e) => setBudgetEuros(e.target.value)}
-                        placeholder="850"
-                        className="w-full bg-z-bg border border-z-border rounded-lg px-3 py-2 text-base font-display font-bold text-white tabular-nums focus:border-z-blue focus:outline-none"
-                      />
-                    </div>
-
-                    <div className="space-y-1">
-                      <div className="flex items-center justify-between gap-2">
-                        <label className="text-[10px] uppercase font-bold tracking-widest text-z-muted">
-                          Acompte (€)
-                        </label>
-                        <div className="flex items-center gap-1">
-                          {[0, 30, 50, 100].map((pct) => (
-                            <button
-                              key={pct}
-                              type="button"
-                              onClick={() => {
-                                const b = Number(budgetEuros) || 0;
-                                setDepositEuros(String(Math.round(b * (pct / 100) * 100) / 100));
-                              }}
-                              className="px-1.5 py-0.5 rounded bg-white/5 hover:bg-z-blue/20 text-[9px] font-mono text-z-muted hover:text-z-blue cursor-pointer"
-                            >
-                              {pct}%
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                      <input
-                        type="number"
-                        step="0.01"
-                        min="0"
-                        value={depositEuros}
-                        onChange={(e) => setDepositEuros(e.target.value)}
-                        placeholder="0"
-                        className="w-full bg-z-bg border border-z-border rounded-lg px-3 py-2 text-base font-display font-bold text-emerald-300 tabular-nums focus:border-z-blue focus:outline-none"
-                      />
-                    </div>
-
-                    <div className="p-2.5 rounded-lg bg-white/[0.03] border border-white/10">
-                      <span className="block text-[9px] uppercase font-bold tracking-widest text-z-muted">
-                        Reste à encaisser
-                      </span>
-                      <span className="font-display font-bold text-lg text-amber-300 tabular-nums">
-                        {formatEuros(
-                          status === 'annulee' || status === 'facturee'
-                            ? 0
-                            : Math.max(
-                                0,
-                                Math.round(((Number(budgetEuros) || 0) - (Number(depositEuros) || 0)) * 100)
-                              )
-                        )}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-
-                {status === 'annulee' && (
-                  <div className="space-y-1.5">
-                    <label className="text-[10px] uppercase font-bold tracking-widest text-red-400 ml-0.5">
-                      Motif d&apos;annulation
-                    </label>
-                    <input
-                      type="text"
-                      value={cancelReason}
-                      onChange={(e) => setCancelReason(e.target.value)}
-                      placeholder="Ex : Budget client reporté / météo"
-                      className="w-full bg-z-bg border border-red-500/40 rounded-lg px-3.5 py-2.5 text-sm text-white focus:border-red-400 focus:outline-none"
-                    />
-                  </div>
-                )}
-
-                <div className="space-y-1.5">
-                  <label className="text-[10px] uppercase font-bold tracking-widest text-z-muted ml-0.5">
-                    Notes internes
-                  </label>
-                  <textarea
-                    rows={2}
-                    value={notes}
-                    onChange={(e) => setNotes(e.target.value)}
-                    placeholder="Livrables, matériel prévu, contact..."
-                    className="w-full bg-z-bg border border-z-border rounded-lg px-3.5 py-2.5 text-sm text-white focus:border-z-blue focus:outline-none resize-none"
-                  />
-                </div>
-              </div>
-
-              <div className="px-5 py-3.5 bg-[#070A12] border-t border-white/10 flex items-center justify-end gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => setShowForm(false)}
-                  className="px-4 py-2 rounded-lg bg-white/5 text-xs font-bold uppercase tracking-widest text-z-muted hover:text-white cursor-pointer"
-                >
-                  Annuler
-                </button>
-                <button
-                  type="submit"
-                  disabled={isSaving}
-                  className="btn-blue px-5 py-2 rounded-lg text-xs font-bold uppercase tracking-widest inline-flex items-center gap-2 cursor-pointer disabled:opacity-60"
-                >
-                  {isSaving && <Loader2 size={14} className="animate-spin" />}
-                  {editingId ? 'Mettre à jour' : 'Enregistrer la prestation'}
-                </button>
+                <Clock size={15} />
               </div>
             </div>
-          </form>
-        </div>
-      )}
+            {isLoading ? (
+              <div className="h-8 w-28 bg-z-blue/15 rounded-lg animate-pulse my-0.5" />
+            ) : (
+              <p className="font-display font-bold text-2xl text-white tabular-nums">
+                {formatEuros(stats.potentialCents)}
+              </p>
+            )}
+            <p className="text-[11px] text-z-muted">Devis en attente / prospects</p>
+          </div>
 
-      {/* Liste / Calendrier & filtres */}
-      <section className="bg-z-card border border-z-border rounded-xl p-6 space-y-5 shadow-xl">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="flex bg-z-bg p-1 rounded-lg border border-z-border mr-2">
+          <div className="p-4 rounded-xl bg-z-card border border-z-border space-y-1.5">
+            <div className="flex items-center justify-between text-amber-300">
+              <span className="font-sub text-[10px] font-bold uppercase tracking-[0.2em]">
+                En cours (reste dû)
+              </span>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => exportKpiPdf('active')}
+                  title="Télécharger / Imprimer en PDF"
+                  aria-label="Télécharger En cours en PDF"
+                  className="p-1.5 rounded-lg bg-amber-500/10 hover:bg-amber-400 text-amber-300 hover:text-black transition-colors cursor-pointer"
+                >
+                  <Download size={13} />
+                </button>
+                <TrendingUp size={15} />
+              </div>
+            </div>
+            {isLoading ? (
+              <>
+                <div className="h-8 w-28 bg-amber-400/15 rounded-lg animate-pulse my-0.5" />
+                <div className="h-3.5 w-36 bg-white/10 rounded animate-pulse" />
+              </>
+            ) : (
+              <>
+                <p className="font-display font-bold text-2xl text-white tabular-nums">
+                  {formatEuros(stats.activeTotalCents)}
+                </p>
+                <p className="text-[11px] text-z-muted tabular-nums">
+                  Reste à encaisser : <strong className="text-amber-300">{formatEuros(stats.remainingToCollectCents)}</strong>
+                </p>
+              </>
+            )}
+          </div>
+
+          <div className="p-4 rounded-xl bg-z-card border border-z-border space-y-1.5">
+            <div className="flex items-center justify-between text-emerald-400">
+              <span className="font-sub text-[10px] font-bold uppercase tracking-[0.2em]">
+                Encaissé / Facturé
+              </span>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => exportKpiPdf('collected')}
+                  title="Télécharger / Imprimer en PDF"
+                  aria-label="Télécharger Encaissé / Facturé en PDF"
+                  className="p-1.5 rounded-lg bg-emerald-500/10 hover:bg-emerald-400 text-emerald-400 hover:text-black transition-colors cursor-pointer"
+                >
+                  <Download size={13} />
+                </button>
+                <CheckCircle2 size={15} />
+              </div>
+            </div>
+            {isLoading ? (
+              <div className="h-8 w-28 bg-emerald-400/15 rounded-lg animate-pulse my-0.5" />
+            ) : (
+              <p className="font-display font-bold text-2xl text-white tabular-nums">
+                {formatEuros(stats.collectedCents)}
+              </p>
+            )}
+            <p className="text-[11px] text-z-muted">Factures payées + acomptes</p>
+          </div>
+
+          <div className="p-4 rounded-xl bg-z-card border border-z-border space-y-1.5">
+            <div className="flex items-center justify-between text-red-400">
+              <span className="font-sub text-[10px] font-bold uppercase tracking-[0.2em]">
+                Annulations
+              </span>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => exportKpiPdf('canceled')}
+                  title="Télécharger / Imprimer en PDF"
+                  aria-label="Télécharger Annulations en PDF"
+                  className="p-1.5 rounded-lg bg-red-500/10 hover:bg-red-400 text-red-400 hover:text-black transition-colors cursor-pointer"
+                >
+                  <Download size={13} />
+                </button>
+                <Ban size={15} />
+              </div>
+            </div>
+            {isLoading ? (
+              <>
+                <div className="h-8 w-24 bg-red-400/15 rounded-lg animate-pulse my-0.5" />
+                <div className="h-3.5 w-28 bg-white/10 rounded animate-pulse" />
+              </>
+            ) : (
+              <>
+                <p className="font-display font-bold text-2xl text-white tabular-nums">
+                  {formatEuros(stats.canceledCents)}
+                </p>
+                <p className="text-[11px] text-z-muted tabular-nums">
+                  {stats.canceledCount} annulée{stats.canceledCount > 1 ? 's' : ''} ({stats.cancelRate}%)
+                </p>
+              </>
+            )}
+          </div>
+        </aside>
+
+      {/* Colonne Droite : Liste / Calendrier / Journal */}
+      <section className="xl:col-span-8 bg-z-card border border-z-border rounded-xl p-5 space-y-4 shadow-xl xl:h-[calc(100vh-11.5rem)] flex flex-col">
+        <div className="flex flex-wrap items-center justify-between gap-2.5 shrink-0">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <div className="flex bg-z-bg p-1 rounded-lg border border-z-border mr-1">
               <button
                 type="button"
                 onClick={() => setViewMode('list')}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-[10px] font-sub font-bold uppercase tracking-wider cursor-pointer transition-colors ${
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-[10px] font-sub font-bold uppercase tracking-wider cursor-pointer transition-colors ${
                   viewMode === 'list' ? 'bg-z-blue text-white' : 'text-z-muted hover:text-white'
                 }`}
               >
@@ -1476,7 +1225,7 @@ export default function AdminActivitePage() {
               <button
                 type="button"
                 onClick={() => setViewMode('calendar')}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-[10px] font-sub font-bold uppercase tracking-wider cursor-pointer transition-colors ${
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-[10px] font-sub font-bold uppercase tracking-wider cursor-pointer transition-colors ${
                   viewMode === 'calendar' ? 'bg-z-blue text-white' : 'text-z-muted hover:text-white'
                 }`}
               >
@@ -1489,7 +1238,7 @@ export default function AdminActivitePage() {
                     setViewMode('logs');
                     void fetchLogs();
                   }}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-[10px] font-sub font-bold uppercase tracking-wider cursor-pointer transition-colors ${
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-[10px] font-sub font-bold uppercase tracking-wider cursor-pointer transition-colors ${
                     viewMode === 'logs' ? 'bg-z-blue text-white' : 'text-z-muted hover:text-white'
                   }`}
                 >
@@ -1500,7 +1249,7 @@ export default function AdminActivitePage() {
             {(
               [
                 ['all', 'Toutes'],
-                ['prospect', 'Devis / Potentiel'],
+                ['prospect', 'Devis'],
                 ['en_cours', 'En cours'],
                 ['facturee', 'Facturées'],
                 ['annulee', 'Annulées'],
@@ -1510,7 +1259,7 @@ export default function AdminActivitePage() {
                 key={key}
                 type="button"
                 onClick={() => setStatusFilter(key)}
-                className={`px-3.5 py-2 rounded-lg text-[10px] font-sub font-bold uppercase tracking-wider border cursor-pointer transition-colors ${
+                className={`px-2.5 py-1.5 rounded-lg text-[10px] font-sub font-bold uppercase tracking-wider border cursor-pointer transition-colors whitespace-nowrap ${
                   statusFilter === key
                     ? 'bg-z-blue text-white border-z-blue'
                     : 'bg-z-bg border-z-border text-z-muted hover:text-white'
@@ -1521,17 +1270,17 @@ export default function AdminActivitePage() {
             ))}
           </div>
 
-          <div className="relative w-full lg:w-72">
+          <div className="relative w-full sm:w-52">
             <Search
               size={14}
-              className="absolute left-3.5 top-1/2 -translate-y-1/2 text-z-muted pointer-events-none"
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-z-muted pointer-events-none"
             />
             <input
               type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Client, prestation, réf. Tiime..."
-              className="w-full bg-z-bg border border-z-border rounded-lg py-2 pl-9 pr-3 text-xs text-white placeholder:text-z-muted/50 focus:border-z-blue focus:outline-none"
+              placeholder="Client, prestation..."
+              className="w-full bg-z-bg border border-z-border rounded-lg py-1.5 pl-8 pr-3 text-xs text-white placeholder:text-z-muted/50 focus:border-z-blue focus:outline-none"
             />
           </div>
         </div>
@@ -1868,10 +1617,10 @@ export default function AdminActivitePage() {
             Aucune prestation enregistrée pour ce filtre.
           </p>
         ) : (
-          <div>
+          <div className="flex-1 min-h-0 flex flex-col">
             <div
               ref={tableContainerRef}
-              className="overflow-x-auto max-h-[520px] overflow-y-auto custom-scrollbar"
+              className="flex-1 min-h-0 overflow-x-auto overflow-y-auto custom-scrollbar"
             >
               <table className="w-full text-left border-collapse table-fixed min-w-[620px]">
               <thead className="sticky top-0 bg-z-card z-10">
@@ -1952,7 +1701,7 @@ export default function AdminActivitePage() {
               )}
             </div>
 
-            <div className="pt-3 mt-2 border-t border-z-border flex items-center justify-between gap-4 text-xs text-z-muted">
+            <div className="pt-3 mt-2 border-t border-z-border flex items-center justify-between gap-4 text-xs text-z-muted shrink-0">
               <span className="tabular-nums">
                 {filteredMissions.length} / {totalCount} prestation{totalCount > 1 ? 's' : ''}
               </span>
@@ -1960,6 +1709,255 @@ export default function AdminActivitePage() {
           </div>
         )}
       </section>
+      </div>
+
+      {/* MODALE IMMERSIVE BON DE PRESTATION — ZENITH PRODUCTION */}
+      {showForm && (
+        <div
+          className="fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-3 sm:p-6 overflow-y-auto"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Bon de prestation Zenith Production"
+        >
+          <form
+            onSubmit={handleSubmit}
+            className="relative w-full max-w-3xl rounded-2xl p-[2px] bg-gradient-to-br from-z-blue/75 via-cyan-400/35 to-amber-400/45 shadow-[0_30px_90px_rgba(0,0,0,0.85)] my-auto"
+          >
+            <div className="rounded-[14px] bg-[#0B101B] overflow-hidden relative">
+              <div className="px-5 py-3.5 bg-gradient-to-r from-z-blue/20 via-[#101828] to-z-blue/10 border-b border-white/10 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-z-blue/20 border border-z-blue/50 flex items-center justify-center shadow-inner shrink-0 overflow-hidden">
+                    <img
+                      src="/zenith-logo.webp"
+                      alt="Logo Zenith Production"
+                      className="w-7 h-7 object-contain"
+                    />
+                  </div>
+                  <div>
+                    <span className="font-martyric text-lg tracking-wider text-white leading-none block">
+                      ZENITH PRODUCTION
+                    </span>
+                    <p className="text-[10px] font-sub uppercase tracking-[0.24em] text-z-muted mt-0.5">
+                      {editingId ? 'Modifier la prestation' : 'Nouveau bon de prestation'}
+                    </p>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setShowForm(false)}
+                  aria-label="Fermer la modale"
+                  className="p-2 rounded-lg bg-white/5 hover:bg-white/10 text-z-muted hover:text-white cursor-pointer transition-colors"
+                >
+                  <X size={16} />
+                </button>
+              </div>
+
+              <div className="p-5 sm:p-6 space-y-5 max-h-[78vh] overflow-y-auto custom-scrollbar">
+                <div className="space-y-1.5">
+                  <label className="text-[10px] uppercase font-bold tracking-widest text-z-muted ml-0.5">
+                    Avancement de la prestation
+                  </label>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    {(
+                      [
+                        ['prospect', 'Devis / Potentiel', Clock],
+                        ['en_cours', 'En cours', TrendingUp],
+                        ['facturee', 'Facturée', CheckCircle2],
+                        ['annulee', 'Annulée', Ban],
+                      ] as const
+                    ).map(([key, label, Icon]) => {
+                      const active = status === key;
+                      const meta = STATUS_META[key];
+                      return (
+                        <button
+                          key={key}
+                          type="button"
+                          onClick={() => setStatus(key)}
+                          className={`px-3 py-2.5 rounded-xl border text-xs font-bold flex items-center justify-center gap-2 cursor-pointer transition-all ${
+                            active
+                              ? `${meta.badgeClass} shadow-lg scale-[1.01]`
+                              : 'bg-z-bg border-z-border text-z-muted hover:text-white'
+                          }`}
+                        >
+                          <Icon size={14} />
+                          <span className="truncate">{label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="space-y-1.5">
+                    <label className="text-[10px] uppercase font-bold tracking-widest text-z-muted ml-0.5">
+                      Client / Marque *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={clientName}
+                      onChange={(e) => setClientName(e.target.value)}
+                      placeholder="Ex : Club Triathlon Châlons"
+                      className="w-full bg-z-bg border border-z-border rounded-lg px-3.5 py-2.5 text-sm font-semibold text-white focus:border-z-blue focus:outline-none"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="text-[10px] uppercase font-bold tracking-widest text-z-muted ml-0.5">
+                      Intitulé de la prestation *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={title}
+                      onChange={(e) => setTitle(e.target.value)}
+                      placeholder="Ex : Aftermovie + 5 Reels"
+                      className="w-full bg-z-bg border border-z-border rounded-lg px-3.5 py-2.5 text-sm font-semibold text-white focus:border-z-blue focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-[10px] uppercase font-bold tracking-widest text-z-muted ml-0.5">
+                    Catégorie
+                  </label>
+                  <div className="flex flex-wrap gap-2">
+                    {CATEGORIES.map((c) => (
+                      <button
+                        key={c}
+                        type="button"
+                        onClick={() => setCategory(c)}
+                        className={`px-3 py-1.5 rounded-lg border text-xs font-bold cursor-pointer transition-colors ${
+                          category === c
+                            ? 'bg-z-blue/20 border-z-blue text-z-blue'
+                            : 'bg-z-bg border-z-border text-z-muted hover:text-white'
+                        }`}
+                      >
+                        {c}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="p-4 rounded-xl bg-[#070A12] border border-white/10 space-y-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+                    <div className="space-y-1">
+                      <label className="text-[10px] uppercase font-bold tracking-widest text-z-muted">
+                        Budget total (€) *
+                      </label>
+                      <input
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        required
+                        value={budgetEuros}
+                        onChange={(e) => setBudgetEuros(e.target.value)}
+                        placeholder="850"
+                        className="w-full bg-z-bg border border-z-border rounded-lg px-3 py-2 text-base font-display font-bold text-white tabular-nums focus:border-z-blue focus:outline-none"
+                      />
+                    </div>
+
+                    <div className="space-y-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <label className="text-[10px] uppercase font-bold tracking-widest text-z-muted">
+                          Acompte (€)
+                        </label>
+                        <div className="flex items-center gap-1">
+                          {[0, 30, 50, 100].map((pct) => (
+                            <button
+                              key={pct}
+                              type="button"
+                              onClick={() => {
+                                const b = Number(budgetEuros) || 0;
+                                setDepositEuros(String(Math.round(b * (pct / 100) * 100) / 100));
+                              }}
+                              className="px-1.5 py-0.5 rounded bg-white/5 hover:bg-z-blue/20 text-[9px] font-mono text-z-muted hover:text-z-blue cursor-pointer"
+                            >
+                              {pct}%
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                      <input
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        value={depositEuros}
+                        onChange={(e) => setDepositEuros(e.target.value)}
+                        placeholder="0"
+                        className="w-full bg-z-bg border border-z-border rounded-lg px-3 py-2 text-base font-display font-bold text-emerald-300 tabular-nums focus:border-z-blue focus:outline-none"
+                      />
+                    </div>
+
+                    <div className="p-2.5 rounded-lg bg-white/[0.03] border border-white/10">
+                      <span className="block text-[9px] uppercase font-bold tracking-widest text-z-muted">
+                        Reste à encaisser
+                      </span>
+                      <span className="font-display font-bold text-lg text-amber-300 tabular-nums">
+                        {formatEuros(
+                          status === 'annulee' || status === 'facturee'
+                            ? 0
+                            : Math.max(
+                                0,
+                                Math.round(((Number(budgetEuros) || 0) - (Number(depositEuros) || 0)) * 100)
+                              )
+                        )}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {status === 'annulee' && (
+                  <div className="space-y-1.5">
+                    <label className="text-[10px] uppercase font-bold tracking-widest text-red-400 ml-0.5">
+                      Motif d&apos;annulation
+                    </label>
+                    <input
+                      type="text"
+                      value={cancelReason}
+                      onChange={(e) => setCancelReason(e.target.value)}
+                      placeholder="Ex : Budget client reporté / météo"
+                      className="w-full bg-z-bg border border-red-500/40 rounded-lg px-3.5 py-2.5 text-sm text-white focus:border-red-400 focus:outline-none"
+                    />
+                  </div>
+                )}
+
+                <div className="space-y-1.5">
+                  <label className="text-[10px] uppercase font-bold tracking-widest text-z-muted ml-0.5">
+                    Notes internes
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={notes}
+                    onChange={(e) => setNotes(e.target.value)}
+                    placeholder="Livrables, matériel prévu, contact..."
+                    className="w-full bg-z-bg border border-z-border rounded-lg px-3.5 py-2.5 text-sm text-white focus:border-z-blue focus:outline-none resize-none"
+                  />
+                </div>
+              </div>
+
+              <div className="px-5 py-3.5 bg-[#070A12] border-t border-white/10 flex items-center justify-end gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setShowForm(false)}
+                  className="px-4 py-2 rounded-lg bg-white/5 text-xs font-bold uppercase tracking-widest text-z-muted hover:text-white cursor-pointer"
+                >
+                  Annuler
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSaving}
+                  className="btn-blue px-5 py-2 rounded-lg text-xs font-bold uppercase tracking-widest inline-flex items-center gap-2 cursor-pointer disabled:opacity-60"
+                >
+                  {isSaving && <Loader2 size={14} className="animate-spin" />}
+                  {editingId ? 'Mettre à jour' : 'Enregistrer la prestation'}
+                </button>
+              </div>
+            </div>
+          </form>
+        </div>
+      )}
 
       <ConfirmModal
         isOpen={Boolean(deleteTarget)}
