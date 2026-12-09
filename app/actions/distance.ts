@@ -8,6 +8,7 @@ export interface DistanceResult {
   durationMinutes?: number;
   originLabel?: string;
   destinationLabel?: string;
+  originCoords?: { lat: number; lon: number };
   destinationCoords?: { lat: number; lon: number };
   error?: string;
 }
@@ -110,6 +111,10 @@ export async function calculateDrivingDistance(
       durationMinutes,
       originLabel: originGeo.display_name,
       destinationLabel: destGeo.display_name,
+      originCoords: {
+        lat: Number.parseFloat(originGeo.lat),
+        lon: Number.parseFloat(originGeo.lon),
+      },
       destinationCoords: {
         lat: Number.parseFloat(destGeo.lat),
         lon: Number.parseFloat(destGeo.lon),

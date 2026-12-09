@@ -330,6 +330,10 @@ export default function AdminPrestationsCalculatorPage() {
   const [destinationAddress, setDestinationAddress] = useState('');
   const [distanceKm, setDistanceKm] = useState(0);
   const [durationMinutes, setDurationMinutes] = useState<number | null>(null);
+  const [routeCoords, setRouteCoords] = useState<{
+    origin: { lat: number; lon: number };
+    dest: { lat: number; lon: number };
+  } | null>(null);
   const [tripType, setTripType] = useState<TripType>('round_trip');
   const [tollsEuros, setTollsEuros] = useState(0);
   const [vehicleSettings, setVehicleSettings] = useState<VehicleSettings>(DEFAULT_VEHICLE_SETTINGS);
@@ -454,6 +458,9 @@ export default function AdminPrestationsCalculatorPage() {
     if (res.success && typeof res.distanceKm === 'number') {
       setDistanceKm(res.distanceKm);
       setDurationMinutes(res.durationMinutes ?? null);
+      if (res.originCoords && res.destinationCoords) {
+        setRouteCoords({ origin: res.originCoords, dest: res.destinationCoords });
+      }
       setToast({
         text: `Itinéraire calculé : ${res.distanceKm} km (aller simple).`,
         type: 'success',
@@ -471,6 +478,7 @@ export default function AdminPrestationsCalculatorPage() {
     setDestinationAddress('');
     setDistanceKm(0);
     setDurationMinutes(null);
+    setRouteCoords(null);
     setTollsEuros(0);
     setDiscountValue(0);
     setCopied(false);
@@ -592,9 +600,20 @@ export default function AdminPrestationsCalculatorPage() {
     router.push('/admin/activite');
   };
 
-  const wazeUrl = destinationAddress.trim()
-    ? `https://waze.com/ul?q=${encodeURIComponent(destinationAddress.trim())}&navigate=yes`
-    : 'https://www.waze.com/live-map';
+  const wazeUrl = routeCoords
+    ? `https://www.waze.com/fr/live-map/directions?from=ll.${routeCoords.origin.lat}%2C${routeCoords.origin.lon}&to=ll.${routeCoords.dest.lat}%2C${routeCoords.dest.lon}&navigate=yes`
+    : 'https://www.waze.com/fr/live-map';
+
+  const googleMapsUrl =
+    originAddress.trim() && destinationAddress.trim()
+      ? `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(
+          originAddress.trim()
+        )}&destination=${encodeURIComponent(destinationAddress.trim())}`
+      : destinationAddress.trim()
+        ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+            destinationAddress.trim()
+          )}`
+        : 'https://www.google.com/maps';
 
   const handleCopySummary = async () => {
     if (selectedItems.length === 0 && travelCost <= 0) {
@@ -841,10 +860,21 @@ export default function AdminPrestationsCalculatorPage() {
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-z-border bg-z-bg hover:border-cyan-400/50 text-[11px] font-medium text-cyan-300 hover:text-cyan-200 transition-colors"
-                  title="Vérifier l'itinéraire sur Waze"
+                  title="Ouvrir la carte web Waze Live Map"
                 >
                   <ExternalLink size={12} />
                   Waze
+                </a>
+
+                <a
+                  href={googleMapsUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-z-border bg-z-bg hover:border-emerald-400/50 text-[11px] font-medium text-emerald-300 hover:text-emerald-200 transition-colors"
+                  title="Voir l'itinéraire et les péages sur Google Maps"
+                >
+                  <ExternalLink size={12} />
+                  Maps
                 </a>
               </div>
             </div>
