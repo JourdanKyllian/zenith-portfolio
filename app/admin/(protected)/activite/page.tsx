@@ -314,7 +314,7 @@ export default function AdminActivitePage() {
   const [editingId, setEditingId] = useState<number | undefined>(undefined);
   const [clientName, setClientName] = useState('');
   const [title, setTitle] = useState('');
-  const [category, setCategory] = useState(CATEGORIES[0]);
+  const [selectedCategories, setSelectedCategories] = useState<string[]>([CATEGORIES[0]]);
   const [status, setStatus] = useState<MissionStatus>('prospect');
   const [budgetEuros, setBudgetEuros] = useState('');
   const [depositEuros, setDepositEuros] = useState('0');
@@ -537,7 +537,7 @@ export default function AdminActivitePage() {
     setEditingId(undefined);
     setClientName('');
     setTitle('');
-    setCategory(CATEGORIES[0]);
+    setSelectedCategories([CATEGORIES[0]]);
     setStatus('prospect');
     setBudgetEuros('');
     setDepositEuros('0');
@@ -552,7 +552,11 @@ export default function AdminActivitePage() {
     setEditingId(m.id);
     setClientName(m.client_name);
     setTitle(m.title);
-    setCategory(m.category);
+    const parsedCats = m.category
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    setSelectedCategories(parsedCats.length > 0 ? parsedCats : [CATEGORIES[0]]);
     setStatus(m.status);
     setBudgetEuros((m.budget_cents / 100).toString());
     setDepositEuros((m.deposit_cents / 100).toString());
@@ -576,7 +580,7 @@ export default function AdminActivitePage() {
         id: editingId,
         client_name: clientName,
         title,
-        category,
+        category: selectedCategories.join(', '),
         status,
         budget_euros: Number(budgetEuros) || 0,
         deposit_euros: Number(depositEuros) || 0,
@@ -1813,23 +1817,33 @@ export default function AdminActivitePage() {
 
                 <div className="space-y-1.5">
                   <label className="text-[10px] uppercase font-bold tracking-widest text-z-muted ml-0.5">
-                    Catégorie
+                    Catégories (multi-sélection)
                   </label>
                   <div className="flex flex-wrap gap-2">
-                    {CATEGORIES.map((c) => (
-                      <button
-                        key={c}
-                        type="button"
-                        onClick={() => setCategory(c)}
-                        className={`px-3 py-1.5 rounded-lg border text-xs font-bold cursor-pointer transition-colors ${
-                          category === c
-                            ? 'bg-z-blue/20 border-z-blue text-z-blue'
-                            : 'bg-z-bg border-z-border text-z-muted hover:text-white'
-                        }`}
-                      >
-                        {c}
-                      </button>
-                    ))}
+                    {CATEGORIES.map((c) => {
+                      const isSelected = selectedCategories.includes(c);
+                      return (
+                        <button
+                          key={c}
+                          type="button"
+                          onClick={() => {
+                            setSelectedCategories((prev) => {
+                              if (prev.includes(c)) {
+                                return prev.length > 1 ? prev.filter((item) => item !== c) : prev;
+                              }
+                              return [...prev, c];
+                            });
+                          }}
+                          className={`px-3 py-1.5 rounded-lg border text-xs font-bold cursor-pointer transition-colors ${
+                            isSelected
+                              ? 'bg-z-blue/20 border-z-blue text-z-blue'
+                              : 'bg-z-bg border-z-border text-z-muted hover:text-white'
+                          }`}
+                        >
+                          {c}
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
 
