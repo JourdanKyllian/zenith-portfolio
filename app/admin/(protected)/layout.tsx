@@ -148,7 +148,7 @@ export default function AdminProtectedLayout({
         { href: '/admin/billetterie', icon: Ticket, label: 'Billetterie' },
         { href: '/admin/activite', icon: Briefcase, label: 'Prestation' },
         { href: '/admin/clients', icon: Users, label: 'Client' },
-        { href: '/admin/taches', icon: Kanban, label: 'Tableau Kanban' },
+        { href: '/admin/taches', icon: Kanban, label: 'Liste de tâches' },
         ...(activeProfile?.id === 'grass'
           ? [{ href: '/admin/logs', icon: History, label: 'Logs' }]
           : []),

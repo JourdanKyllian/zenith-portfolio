@@ -300,7 +300,7 @@ export default function AdminTasksPage() {
             Table tasks manquante dans Supabase
           </p>
           <p className="text-xs text-z-text/80">
-            Exécutez le script SQL de création de <code className="text-white">tasks</code> dans Supabase SQL Editor pour activer le tableau Kanban.
+            Exécutez le script SQL de création de <code className="text-white">tasks</code> dans Supabase SQL Editor pour activer le tableau de taches.
           </p>
         </div>
       )}
