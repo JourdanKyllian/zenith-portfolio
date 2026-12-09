@@ -184,7 +184,63 @@ function clampNonNegativeFloat(raw: string, max = 9999): number {
   const normalized = raw.replace(',', '.');
   const parsed = Number.parseFloat(normalized);
   if (Number.isNaN(parsed) || parsed < 0) return 0;
-  return Math.min(Math.round(parsed * 100) / 100, max);
+  return Math.min(Math.round(parsed * 1000) / 1000, max);
+}
+
+interface DecimalInputProps {
+  value: number;
+  max?: number;
+  onChangeValue: (next: number) => void;
+  className?: string;
+  ariaLabel?: string;
+}
+
+function DecimalInput({
+  value,
+  max = 9999,
+  onChangeValue,
+  className = '',
+  ariaLabel,
+}: DecimalInputProps) {
+  const [focused, setFocused] = useState(false);
+  const [draft, setDraft] = useState('');
+
+  const displayValue = focused ? draft : String(value).replace('.', ',');
+
+  return (
+    <input
+      type="text"
+      inputMode="decimal"
+      aria-label={ariaLabel}
+      value={displayValue}
+      onFocus={(e) => {
+        setFocused(true);
+        setDraft(value === 0 ? '' : String(value).replace('.', ','));
+        requestAnimationFrame(() => e.target.select());
+      }}
+      onChange={(e) => {
+        const cleaned = e.target.value.replace(/[^0-9.,]/g, '');
+        setDraft(cleaned);
+        if (cleaned === '') {
+          onChangeValue(0);
+          return;
+        }
+        const parsed = Number.parseFloat(cleaned.replace(',', '.'));
+        if (!Number.isNaN(parsed) && parsed >= 0) {
+          onChangeValue(Math.min(parsed, max));
+        }
+      }}
+      onBlur={() => {
+        setFocused(false);
+        if (draft.trim() === '') {
+          onChangeValue(0);
+        } else {
+          onChangeValue(clampNonNegativeFloat(draft, max));
+        }
+      }}
+      className={className}
+    />
+  );
 }
 
 interface QuantityStepperProps {
@@ -735,82 +791,43 @@ export default function AdminPrestationsCalculatorPage() {
                     Frais de déplacement
                   </h2>
                   <p className="text-[11px] text-z-muted">
-                    {vehicleSettings.vehicleName.trim()
-                      ? `${vehicleSettings.vehicleName.trim()} · ${vehicleSettings.consumptionPer100} ${
-                          vehicleSettings.fuelType === 'electrique' ? 'kWh' : 'L'
-                        }/100 km`
-                      : `Conso réglée : ${vehicleSettings.consumptionPer100} ${
-                          vehicleSettings.fuelType === 'electrique' ? 'kWh' : 'L'
-                        }/100 km`}
+                    Conso réglée :{' '}
+                    <span className="text-white/90 font-medium">
+                      {vehicleSettings.consumptionPer100} {vehicleSettings.fuelType === 'electrique' ? 'kWh' : 'L'}/100 km
+                    </span>{' '}
+                    ·{' '}
+                    <span className="text-z-blue font-medium">
+                      {vehicleSettings.fuelType === 'essence'
+                        ? 'Essence'
+                        : vehicleSettings.fuelType === 'diesel'
+                          ? 'Diesel'
+                          : 'Électrique'}
+                    </span>{' '}
+                    (
+                    {getEffectiveFuelUnitPrice(vehicleSettings, fuelPrices)
+                      .toFixed(2)
+                      .replace('.', ',')}{' '}
+                    {vehicleSettings.fuelType === 'electrique' ? '€/kWh' : '€/L'}
+                    {vehicleSettings.manualFuelPrice !== null
+                      ? ' manuel'
+                      : fuelPrices.source === 'gouv'
+                        ? ' moy. FR'
+                        : ' réf.'}
+                    )
                   </p>
                 </div>
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
-                {/* Sélecteur motorisation avec prix moyen FR du jour */}
-                <div
-                  className="inline-flex items-center bg-z-bg border border-z-border rounded-lg p-0.5"
-                  role="group"
-                  aria-label="Motorisation du véhicule"
-                >
-                  {(
-                    [
-                      { id: 'essence', label: 'Essence', icon: Fuel },
-                      { id: 'diesel', label: 'Diesel', icon: Fuel },
-                      { id: 'electrique', label: 'Électrique', icon: Zap },
-                    ] as const
-                  ).map((opt) => {
-                    const active = vehicleSettings.fuelType === opt.id;
-                    const Icon = opt.icon;
-                    return (
-                      <button
-                        key={opt.id}
-                        type="button"
-                        onClick={() => updateVehicleSettings({ fuelType: opt.id })}
-                        className={`px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider inline-flex items-center gap-1 cursor-pointer transition-colors ${
-                          active
-                            ? opt.id === 'electrique'
-                              ? 'bg-emerald-500 text-[#090D16] shadow'
-                              : 'bg-z-blue text-white shadow'
-                            : 'text-z-muted hover:text-white'
-                        }`}
-                      >
-                        <Icon size={11} />
-                        {opt.label}
-                      </button>
-                    );
-                  })}
-                </div>
-
-                <span
-                  className="text-[10px] font-mono text-z-muted px-2 py-1 rounded-md bg-z-bg border border-z-border"
-                  title={
-                    vehicleSettings.manualFuelPrice !== null
-                      ? 'Prix manuel défini dans les paramètres véhicule'
-                      : fuelPrices.source === 'gouv'
-                        ? `Prix moyen France du ${fuelPrices.updatedDate} (API data.economie.gouv.fr)`
-                        : 'Tarif moyen de référence'
-                  }
-                >
-                  {getEffectiveFuelUnitPrice(vehicleSettings, fuelPrices)
-                    .toFixed(2)
-                    .replace('.', ',')}{' '}
-                  {vehicleSettings.fuelType === 'electrique' ? '€/kWh' : '€/L'}
-                  {vehicleSettings.manualFuelPrice !== null
-                    ? ' · Manuel'
-                    : fuelPrices.source === 'gouv'
-                      ? ' · Moy. FR'
-                      : ''}
-                </span>
-
                 <button
                   type="button"
                   onClick={() => setShowVehicleModal(true)}
-                  title="Paramètres véhicule, conso L/100 km & prix carburant"
-                  aria-label="Paramètres véhicule et carburant"
-                  className="p-1.5 rounded-lg border border-z-border bg-z-bg hover:border-z-blue/50 text-z-muted hover:text-white cursor-pointer transition-colors"
+                  title="Régler carburant, consommation moyenne et prix à la pompe"
+                  aria-label="Paramètres carburant et consommation"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-z-border bg-z-bg hover:border-z-blue/50 text-[11px] font-medium text-z-muted hover:text-white cursor-pointer transition-colors"
                 >
-                  <Settings size={14} />
+                  <Settings size={13} className="text-z-blue" />
+                  Carburant &amp; Conso
                 </button>
 
                 <a
@@ -886,13 +903,11 @@ export default function AdminPrestationsCalculatorPage() {
                     <span className="font-mono text-z-blue normal-case">~{durationMinutes} min</span>
                   )}
                 </label>
-                <input
-                  type="number"
-                  min={0}
-                  step="0.5"
+                <DecimalInput
                   value={distanceKm}
-                  onChange={(e) => setDistanceKm(clampNonNegativeFloat(e.target.value))}
-                  onFocus={(e) => e.currentTarget.select()}
+                  max={9999}
+                  ariaLabel="Distance aller en kilomètres"
+                  onChangeValue={setDistanceKm}
                   className="w-full bg-z-bg border border-z-border rounded-lg px-3 py-2 text-xs font-mono font-bold text-white focus:border-z-blue focus:outline-none"
                 />
               </div>
@@ -935,13 +950,11 @@ export default function AdminPrestationsCalculatorPage() {
                 <label className="text-[10px] uppercase font-bold tracking-widest text-z-muted ml-0.5 block">
                   Tarif / km (€)
                 </label>
-                <input
-                  type="number"
-                  min={0}
-                  step="0.05"
+                <DecimalInput
                   value={ratePerKm}
-                  onChange={(e) => handleRatePerKmChange(clampNonNegativeFloat(e.target.value, 50))}
-                  onFocus={(e) => e.currentTarget.select()}
+                  max={50}
+                  ariaLabel="Tarif au kilomètre en euros"
+                  onChangeValue={handleRatePerKmChange}
                   className="w-full bg-z-bg border border-z-border rounded-lg px-3 py-2 text-xs font-mono font-bold text-white focus:border-z-blue focus:outline-none"
                 />
               </div>
@@ -950,13 +963,11 @@ export default function AdminPrestationsCalculatorPage() {
                 <label className="text-[10px] uppercase font-bold tracking-widest text-z-muted ml-0.5 block">
                   Péages / frais (€)
                 </label>
-                <input
-                  type="number"
-                  min={0}
-                  step="0.5"
+                <DecimalInput
                   value={tollsEuros}
-                  onChange={(e) => setTollsEuros(clampNonNegativeFloat(e.target.value, 5000))}
-                  onFocus={(e) => e.currentTarget.select()}
+                  max={5000}
+                  ariaLabel="Péages et frais annexes en euros"
+                  onChangeValue={setTollsEuros}
                   className="w-full bg-z-bg border border-z-border rounded-lg px-3 py-2 text-xs font-mono font-bold text-white focus:border-z-blue focus:outline-none"
                 />
               </div>
@@ -1033,22 +1044,11 @@ export default function AdminPrestationsCalculatorPage() {
                     €
                   </button>
                 </div>
-                <input
-                  type="number"
-                  min={0}
-                  max={discountType === 'percent' ? 100 : 99999}
-                  step={discountType === 'percent' ? '1' : '5'}
+                <DecimalInput
                   value={discountValue}
-                  onChange={(e) =>
-                    setDiscountValue(
-                      clampNonNegativeFloat(
-                        e.target.value,
-                        discountType === 'percent' ? 100 : 99999
-                      )
-                    )
-                  }
-                  onFocus={(e) => e.currentTarget.select()}
-                  aria-label="Montant de la remise"
+                  max={discountType === 'percent' ? 100 : 99999}
+                  ariaLabel="Montant de la remise"
+                  onChangeValue={setDiscountValue}
                   className="w-16 bg-z-card border border-z-border rounded-md px-2 py-1 text-right text-xs font-mono font-bold text-white focus:border-z-blue focus:outline-none"
                 />
               </div>
@@ -1175,17 +1175,43 @@ export default function AdminPrestationsCalculatorPage() {
             </div>
 
             <div className="p-5 space-y-4">
-              <div className="space-y-1">
+              <div className="space-y-1.5">
                 <label className="text-[10px] uppercase font-bold tracking-widest text-z-muted ml-0.5 block">
-                  Modèle du véhicule (optionnel)
+                  Carburant / Motorisation
                 </label>
-                <input
-                  type="text"
-                  value={vehicleSettings.vehicleName}
-                  onChange={(e) => updateVehicleSettings({ vehicleName: e.target.value })}
-                  placeholder="Ex : Citroën C3 Phase 2"
-                  className="w-full bg-z-bg border border-z-border rounded-lg px-3 py-2 text-sm text-white placeholder:text-z-muted/40 focus:border-z-blue focus:outline-none"
-                />
+                <div
+                  className="grid grid-cols-3 gap-2 bg-z-bg border border-z-border rounded-xl p-1"
+                  role="group"
+                  aria-label="Motorisation du véhicule"
+                >
+                  {(
+                    [
+                      { id: 'essence', label: 'Essence', icon: Fuel },
+                      { id: 'diesel', label: 'Diesel', icon: Fuel },
+                      { id: 'electrique', label: 'Électrique', icon: Zap },
+                    ] as const
+                  ).map((opt) => {
+                    const active = vehicleSettings.fuelType === opt.id;
+                    const Icon = opt.icon;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => updateVehicleSettings({ fuelType: opt.id })}
+                        className={`py-2 px-3 rounded-lg text-xs font-bold uppercase tracking-wider inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
+                          active
+                            ? opt.id === 'electrique'
+                              ? 'bg-emerald-500 text-[#090D16] shadow'
+                              : 'bg-z-blue text-white shadow'
+                            : 'text-z-muted hover:text-white'
+                        }`}
+                      >
+                        <Icon size={13} />
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
@@ -1193,21 +1219,15 @@ export default function AdminPrestationsCalculatorPage() {
                   <label className="text-[10px] uppercase font-bold tracking-widest text-z-muted ml-0.5 block">
                     Consommation réelle ({vehicleSettings.fuelType === 'electrique' ? 'kWh' : 'L'}/100 km)
                   </label>
-                  <input
-                    type="number"
-                    min={0}
-                    max={50}
-                    step="0.1"
+                  <DecimalInput
                     value={vehicleSettings.consumptionPer100}
-                    onChange={(e) =>
-                      updateVehicleSettings({
-                        consumptionPer100: clampNonNegativeFloat(e.target.value, 50),
-                      })
-                    }
+                    max={50}
+                    ariaLabel="Consommation réelle aux 100 kilomètres"
+                    onChangeValue={(val) => updateVehicleSettings({ consumptionPer100: val })}
                     className="w-full bg-z-bg border border-z-border rounded-lg px-3 py-2 text-sm font-mono font-bold text-white focus:border-z-blue focus:outline-none"
                   />
                   <p className="text-[10px] text-z-muted/75">
-                    Moyenne affichée au compteur (ex : 5,0 L/100).
+                    Moyenne affichée au compteur (ex : 5 L/100).
                   </p>
                 </div>
 
@@ -1215,17 +1235,11 @@ export default function AdminPrestationsCalculatorPage() {
                   <label className="text-[10px] uppercase font-bold tracking-widest text-z-muted ml-0.5 block">
                     Usure / entretien (€/km)
                   </label>
-                  <input
-                    type="number"
-                    min={0}
-                    max={5}
-                    step="0.01"
+                  <DecimalInput
                     value={vehicleSettings.wearPerKm}
-                    onChange={(e) =>
-                      updateVehicleSettings({
-                        wearPerKm: clampNonNegativeFloat(e.target.value, 5),
-                      })
-                    }
+                    max={5}
+                    ariaLabel="Usure et entretien en euros par kilomètre"
+                    onChangeValue={(val) => updateVehicleSettings({ wearPerKm: val })}
                     className="w-full bg-z-bg border border-z-border rounded-lg px-3 py-2 text-sm font-mono font-bold text-white focus:border-z-blue focus:outline-none"
                   />
                   <p className="text-[10px] text-z-muted/75">
@@ -1285,17 +1299,11 @@ export default function AdminPrestationsCalculatorPage() {
                 </div>
 
                 {vehicleSettings.manualFuelPrice !== null && (
-                  <input
-                    type="number"
-                    min={0}
-                    max={10}
-                    step="0.01"
+                  <DecimalInput
                     value={vehicleSettings.manualFuelPrice}
-                    onChange={(e) =>
-                      updateVehicleSettings({
-                        manualFuelPrice: clampNonNegativeFloat(e.target.value, 10),
-                      })
-                    }
+                    max={10}
+                    ariaLabel="Prix manuel du carburant"
+                    onChangeValue={(val) => updateVehicleSettings({ manualFuelPrice: val })}
                     className="w-full bg-z-card border border-z-border rounded-lg px-3 py-2 text-sm font-mono font-bold text-white focus:border-z-blue focus:outline-none"
                   />
                 )}
