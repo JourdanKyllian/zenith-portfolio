@@ -18,7 +18,6 @@ import {
   Video,
   Megaphone,
   Layers,
-  ArrowRight,
 } from 'lucide-react';
 import { sendEmail, getContactChallenge, type ContactChallenge } from '@/app/actions/sendEmail';
 import StudioLightBackdrop from '@/components/StudioLightBackdrop';
@@ -261,9 +260,9 @@ function ContactPageContent() {
                         <button
                           type="button"
                           onClick={() => handleSelectPrestation(presta.missionType)}
-                          className="inline-flex items-center gap-2 font-sub text-[10px] font-bold uppercase tracking-[0.2em] text-z-blue hover:text-white transition-colors cursor-pointer"
+                          className="inline-flex items-center font-sub text-[10px] font-bold uppercase tracking-[0.2em] text-z-blue hover:text-white transition-colors cursor-pointer"
                         >
-                          Demander un devis <ArrowRight size={13} />
+                          Demander un devis
                         </button>
                       </div>
                     </article>

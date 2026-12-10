@@ -1,6 +1,6 @@
 "use client";
 
-import { Eye, ArrowRight } from 'lucide-react';
+import { Eye } from 'lucide-react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useMemo } from 'react';
@@ -86,13 +86,9 @@ export default function Hero({ categoriesCount, marqueeProjects = [] }: HeroProp
       <div className="diag-lines z-0 opacity-40"></div>
       <StudioLightBackdrop variant="hero" />
 
-      <div className="animate-fade-in relative z-10 flex items-center gap-2.5 px-4 py-2 rounded-md border border-z-blue/20 bg-z-blue/5 mb-8 overflow-hidden shadow-lg backdrop-blur-sm">
-        <div className="relative w-2 h-2">
-          <span className="absolute inset-0 rounded-full bg-z-blue ping-dot"></span>
-          <span className="relative block w-2 h-2 rounded-full bg-z-blue"></span>
-        </div>
-        <span className="font-sub text-z-blue text-[10px] font-bold uppercase tracking-[0.2em]">
-          Disponible · 24h/24 et 7J/7
+      <div className="animate-fade-in relative z-10 mb-8">
+        <span className="font-sub text-z-blue/90 text-[10px] font-bold uppercase tracking-[0.32em] border-b border-z-blue/30 pb-1.5">
+          Disponible 24h/24 — 7J/7
         </span>
       </div>
 
@@ -111,16 +107,23 @@ export default function Hero({ categoriesCount, marqueeProjects = [] }: HeroProp
         Studio Créatif &amp; Audiovisuel
       </p>
 
-      <p className="relative z-10 animate-fade-up font-body font-light text-z-text/70 text-sm sm:text-base max-w-lg mx-auto mb-10 leading-relaxed">
-        Graphiste · Cadreur · Monteur Vidéo & Photo · Marketing
-      </p>
+      <div className="relative z-10 animate-fade-up flex flex-wrap items-center justify-center gap-2 max-w-xl mx-auto mb-10">
+        {['Graphiste', 'Cadreur', 'Monteur Vidéo & Photo', 'Marketing'].map((role) => (
+          <span
+            key={role}
+            className="px-3 py-1 rounded-md border border-white/10 bg-white/[0.03] font-body text-xs sm:text-sm text-z-text/80"
+          >
+            {role}
+          </span>
+        ))}
+      </div>
 
       <div className="relative z-10 animate-fade-up flex flex-wrap items-center justify-center gap-4">
         <Link href="/projet" className="btn-blue px-6 py-3 rounded-md flex items-center gap-3 text-xs sm:text-sm transition-transform hover:scale-105">
           <Eye size={16} /> Explorer la galerie
         </Link>
         <Link href="/contact" className="btn-outline px-6 py-3 rounded-md flex items-center gap-3 text-xs sm:text-sm bg-z-bg/50 backdrop-blur-md">
-           Démarrer un projet <ArrowRight size={14} />
+          Démarrer un projet
         </Link>
       </div>
 

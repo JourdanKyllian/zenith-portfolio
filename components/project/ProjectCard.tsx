@@ -93,7 +93,7 @@ export default function ProjectCard({ project }: { project: ProjetSummary }) {
           <div className="w-12 h-12 bg-white/10 backdrop-blur-md rounded-full flex items-center justify-center border border-white/20 scale-75 group-hover:scale-100 transition-transform">
             <FolderOpen size={20} className="text-white" />
           </div>
-          <span className="text-white font-sub text-[10px] font-bold uppercase tracking-widest">Ouvrir l'artiste</span>
+          <span className="text-white font-sub text-[10px] font-bold uppercase tracking-widest">Ouvrir le projet</span>
         </div>
       </div>
 

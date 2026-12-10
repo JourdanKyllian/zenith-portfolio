@@ -6,7 +6,6 @@ import {
   Film,
   Palette,
   Target,
-  ArrowRight,
   Layers,
 } from 'lucide-react';
 import EquipmentCarousel from '@/components/EquipmentCarousel';
@@ -223,10 +222,9 @@ export default function AboutPage() {
           </div>
           <Link
             href="/contact?tab=prestations"
-            className="btn-blue px-7 py-4 rounded-xl text-[10px] font-bold uppercase tracking-[0.2em] inline-flex items-center gap-2.5 shrink-0 hover:scale-105 transition-transform"
+            className="btn-blue px-7 py-4 rounded-xl text-[10px] font-bold uppercase tracking-[0.2em] inline-flex items-center justify-center shrink-0 hover:scale-105 transition-transform"
           >
             Voir les prestations
-            <ArrowRight size={14} />
           </Link>
         </div>
       </section>
@@ -297,10 +295,9 @@ export default function AboutPage() {
           </p>
           <Link
             href="/contact"
-            className="btn-blue px-8 py-4 rounded-xl text-[10px] font-bold uppercase tracking-[0.2em] inline-flex items-center gap-2 hover:scale-105 transition-transform"
+            className="btn-blue px-8 py-4 rounded-xl text-[10px] font-bold uppercase tracking-[0.2em] inline-flex items-center justify-center hover:scale-105 transition-transform"
           >
             Lancer la production
-            <ArrowRight size={14} />
           </Link>
         </div>
       </section>
