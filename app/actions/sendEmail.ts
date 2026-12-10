@@ -10,6 +10,19 @@ const resend = new Resend(process.env.RESEND_API_KEY);
 const POW_DIFFICULTY = 3;
 const MIN_SUBMIT_DELAY_MS = 3000;
 const MAX_CHALLENGE_AGE_MS = 2 * 60 * 60 * 1000; // 2 heures
+const consumedChallengeSalts = new Map<string, number>();
+
+function registerConsumedSalt(salt: string): boolean {
+  const now = Date.now();
+  for (const [k, ts] of consumedChallengeSalts.entries()) {
+    if (now - ts > MAX_CHALLENGE_AGE_MS) {
+      consumedChallengeSalts.delete(k);
+    }
+  }
+  if (consumedChallengeSalts.has(salt)) return false;
+  consumedChallengeSalts.set(salt, now);
+  return true;
+}
 
 const ALLOWED_MISSION_TYPES = new Set<string>([
   'Montage Vidéo / Post-prod',
@@ -151,6 +164,14 @@ export async function sendEmail(formData: FormData) {
     return {
       success: false,
       error: "Vérification de sécurité échouée. Veuillez réessayer."
+    };
+  }
+
+  // Empêche qu'un même défi PoW soit rejoué deux fois (ex: double-clic rapide)
+  if (!registerConsumedSalt(powSalt)) {
+    return {
+      success: false,
+      error: "Ce message est déjà en cours d'envoi ou a déjà été transmis."
     };
   }
 

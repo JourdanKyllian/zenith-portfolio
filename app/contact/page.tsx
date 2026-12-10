@@ -105,6 +105,7 @@ function ContactPageContent() {
 
   const challengeRef = useRef<ContactChallenge | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
+  const submittingRef = useRef(false);
 
   useEffect(() => {
     let active = true;
@@ -139,36 +140,50 @@ function ContactPageContent() {
 
   /**
    * Orchestre la soumission asynchrone des données du formulaire vers l'API.
-   * Résout le Proof-of-Work et joint le jeton HMAC signé côté serveur (100 % cookieless).
+   * Verrou synchrone anti-double-envoi + résolution du Proof-of-Work HMAC (100 % cookieless).
    */
-  async function handleAction(formData: FormData) {
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (submittingRef.current || status === 'loading' || status === 'success') return;
+    submittingRef.current = true;
     setStatus('loading');
     setFeedbackMessage(null);
 
-    let challenge = challengeRef.current;
-    if (!challenge) {
-      challenge = await getContactChallenge();
-      challengeRef.current = challenge;
-    }
+    const formEl = e.currentTarget;
+    const formData = new FormData(formEl);
 
-    const nonce = await solveProofOfWork(challenge.salt, challenge.ts, challenge.difficulty);
-    formData.set('pow_salt', challenge.salt);
-    formData.set('pow_ts', challenge.ts.toString());
-    formData.set('pow_difficulty', challenge.difficulty.toString());
-    formData.set('pow_sig', challenge.sig);
-    formData.set('pow_nonce', nonce);
+    try {
+      let challenge = challengeRef.current;
+      challengeRef.current = null;
+      if (!challenge) {
+        challenge = await getContactChallenge();
+      }
 
-    const result = await sendEmail(formData);
+      const nonce = await solveProofOfWork(challenge.salt, challenge.ts, challenge.difficulty);
+      formData.set('pow_salt', challenge.salt);
+      formData.set('pow_ts', challenge.ts.toString());
+      formData.set('pow_difficulty', challenge.difficulty.toString());
+      formData.set('pow_sig', challenge.sig);
+      formData.set('pow_nonce', nonce);
 
-    if (result.success) {
-      setStatus('success');
-      formRef.current?.reset();
-      challengeRef.current = await getContactChallenge();
-      setTimeout(() => setStatus('idle'), 5000);
-    } else {
+      const result = await sendEmail(formData);
+
+      if (result.success) {
+        setStatus('success');
+        formRef.current?.reset();
+        challengeRef.current = await getContactChallenge();
+        setTimeout(() => setStatus('idle'), 5000);
+      } else {
+        setStatus('error');
+        setFeedbackMessage(result.error || "Une erreur est survenue lors du traitement du message.");
+        challengeRef.current = await getContactChallenge();
+      }
+    } catch {
       setStatus('error');
-      setFeedbackMessage(result.error || "Une erreur est survenue lors du traitement du message.");
+      setFeedbackMessage("Une erreur est survenue lors de l'envoi. Veuillez réessayer.");
       challengeRef.current = await getContactChallenge();
+    } finally {
+      submittingRef.current = false;
     }
   }
 
@@ -367,7 +382,7 @@ function ContactPageContent() {
               </div>
 
               <div className="lg:col-span-3 p-6 sm:p-7 rounded-2xl bg-z-card border border-z-border shadow-2xl">
-                <form action={handleAction} ref={formRef} className="space-y-4">
+                <form onSubmit={handleSubmit} ref={formRef} className="space-y-4">
                   <div className="absolute -left-[9999px] top-auto w-px h-px overflow-hidden">
                     <label htmlFor="company_tax_id">Identifiant légal de l&apos;entreprise :</label>
                     <input
