@@ -1,4 +1,4 @@
-import { Star, ExternalLink, Quote, MessageSquareHeart } from 'lucide-react';
+import { Star, Quote, MessageSquareHeart } from 'lucide-react';
 import { getGoogleReviews } from '@/lib/googleReviews';
 
 const DEFAULT_GOOGLE_REVIEW_LINK = 'https://g.page/r/CVeLgrtv_yDKEBM/review';
@@ -96,18 +96,18 @@ export default async function GoogleReviewsSection() {
         </div>
       )}
 
-      {/* Bandeau CTA pour inciter les clients satisfaits à noter */}
-      <div className="p-6 sm:p-8 rounded-2xl bg-z-card/70 border border-z-blue/20 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-        <div className="flex items-start gap-4">
-          <div className="w-11 h-11 rounded-xl bg-z-blue/10 border border-z-blue/20 flex items-center justify-center text-z-blue shrink-0">
+      {/* Bandeau CTA compact et marquant pour laisser un avis Google */}
+      <div className="max-w-3xl mx-auto p-5 sm:p-6 rounded-2xl bg-gradient-to-r from-z-card via-[#0E1626] to-z-card border border-z-blue/30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-xl">
+        <div className="flex items-center gap-3.5">
+          <div className="w-11 h-11 rounded-xl bg-z-blue/15 border border-z-blue/30 flex items-center justify-center text-z-blue shrink-0">
             <MessageSquareHeart size={20} />
           </div>
           <div>
-            <h3 className="font-display font-bold text-lg sm:text-xl uppercase tracking-wide text-white">
-              Satisfait de votre projet ?
+            <h3 className="font-display font-bold text-base sm:text-lg uppercase tracking-wide text-white">
+              Votre projet vous a plu ?
             </h3>
-            <p className="font-body text-xs sm:text-sm text-z-muted mt-1 leading-relaxed">
-              Votre retour est précieux pour Zenith Production. N&apos;hésitez pas à nous laisser une note et quelques mots sur Google.
+            <p className="font-body text-xs sm:text-sm text-z-muted mt-0.5">
+              Partagez votre expérience en 30 secondes sur Google.
             </p>
           </div>
         </div>
@@ -116,10 +116,10 @@ export default async function GoogleReviewsSection() {
           href={reviewLink}
           target="_blank"
           rel="noopener noreferrer"
-          className="btn-outline px-6 py-3.5 rounded-xl text-[10px] font-bold uppercase tracking-[0.2em] inline-flex items-center gap-2.5 shrink-0 hover:border-z-blue transition-colors"
+          className="btn-blue px-6 py-3.5 rounded-xl text-xs font-bold uppercase tracking-widest inline-flex items-center gap-2 shrink-0 shadow-lg hover:scale-[1.03] transition-transform"
         >
-          Laisser un avis Google
-          <ExternalLink size={14} />
+          <Star size={14} className="fill-current" />
+          Laisser votre avis
         </a>
       </div>
     </section>

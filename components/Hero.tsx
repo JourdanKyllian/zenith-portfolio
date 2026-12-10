@@ -122,7 +122,10 @@ export default function Hero({ categoriesCount, marqueeProjects = [] }: HeroProp
         <Link href="/projet" className="btn-blue px-6 py-3 rounded-md flex items-center gap-3 text-xs sm:text-sm transition-transform hover:scale-105">
           <Eye size={16} /> Explorer la galerie
         </Link>
-        <Link href="/contact" className="btn-outline px-6 py-3 rounded-md flex items-center gap-3 text-xs sm:text-sm bg-z-bg/50 backdrop-blur-md">
+        <Link
+          href="/contact"
+          className="px-6 py-3 rounded-md border border-white/25 bg-white/[0.06] hover:bg-white/[0.12] hover:border-z-blue/60 text-white font-sub font-bold uppercase tracking-wider flex items-center justify-center text-xs sm:text-sm backdrop-blur-md shadow-lg transition-all"
+        >
           Démarrer un projet
         </Link>
       </div>
