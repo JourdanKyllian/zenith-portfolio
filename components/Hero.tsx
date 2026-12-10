@@ -107,13 +107,11 @@ export default function Hero({ categoriesCount, marqueeProjects = [] }: HeroProp
         Studio Créatif &amp; Audiovisuel
       </p>
 
-      <div className="relative z-10 animate-fade-up flex flex-wrap items-center justify-center gap-2 max-w-xl mx-auto mb-10">
-        {['Graphiste', 'Cadreur', 'Monteur Vidéo & Photo', 'Marketing'].map((role) => (
-          <span
-            key={role}
-            className="px-3 py-1 rounded-md border border-white/10 bg-white/[0.03] font-body text-xs sm:text-sm text-z-text/80"
-          >
-            {role}
+      <div className="relative z-10 animate-fade-up flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 max-w-2xl mx-auto mb-10 font-body font-light text-sm sm:text-base text-z-text/80">
+        {['Graphiste', 'Cadreur', 'Monteur Vidéo & Photo', 'Marketing'].map((role, idx) => (
+          <span key={role} className="inline-flex items-center gap-4">
+            {idx > 0 && <span aria-hidden="true" className="h-3.5 w-px bg-white/25" />}
+            <span>{role}</span>
           </span>
         ))}
       </div>
@@ -124,7 +122,7 @@ export default function Hero({ categoriesCount, marqueeProjects = [] }: HeroProp
         </Link>
         <Link
           href="/contact"
-          className="px-6 py-3 rounded-md border border-white/25 bg-white/[0.06] hover:bg-white/[0.12] hover:border-z-blue/60 text-white font-sub font-bold uppercase tracking-wider flex items-center justify-center text-xs sm:text-sm backdrop-blur-md shadow-lg transition-all"
+          className="px-6 py-3 rounded-md bg-z-bg border border-white/40 hover:border-white text-white font-sub font-bold uppercase tracking-wider flex items-center justify-center text-xs sm:text-sm shadow-[0_0_18px_rgba(255,255,255,0.12)] hover:shadow-[0_0_24px_rgba(255,255,255,0.22)] transition-all"
         >
           Démarrer un projet
         </Link>
