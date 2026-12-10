@@ -4,7 +4,6 @@ import { useState, useMemo, useEffect } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { Search, X, ArrowUpDown, ChevronLeft, ChevronRight } from 'lucide-react';
 import ProjectCard from '@/components/project/ProjectCard';
-import ZenithEagleWatch from '@/components/project/ZenithEagleWatch';
 import StudioLightBackdrop from '@/components/StudioLightBackdrop';
 import { CategorieSummary, ProjetSummary } from '@/types';
 import { matchesProjectSearch } from '@/lib/tags';
@@ -120,25 +119,17 @@ export default function GalleryClient({ projets, categories }: GalleryClientProp
     <main className="min-h-screen bg-z-bg text-z-text pb-24 relative overflow-hidden">
       <StudioLightBackdrop variant="warm" />
 
-      <header className="max-w-7xl mx-auto px-6 pt-32 sm:pt-36 pb-10 relative z-10">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center mb-8">
-          <div className="lg:col-span-7">
-            <span className="font-sub text-z-blue text-[10px] font-bold uppercase tracking-[0.5em] mb-4 block">
-              Archives
-            </span>
-            <h1 className="font-display font-bold text-5xl sm:text-8xl uppercase tracking-tighter mb-6">
-              La <span className="text-glow">Galerie</span>
-            </h1>
+      <header className="max-w-7xl mx-auto px-6 pt-40 pb-10 relative z-10">
+        <span className="font-sub text-z-blue text-[10px] font-bold uppercase tracking-[0.5em] mb-4 block">
+          Archives
+        </span>
+        <h1 className="font-display font-bold text-5xl sm:text-8xl uppercase tracking-tighter mb-6">
+          La <span className="text-glow">Galerie</span>
+        </h1>
 
-            <p className="font-body text-z-muted text-sm sm:text-base max-w-2xl leading-relaxed">
-              Chaque projet est le fruit d&apos;une écoute attentive et d&apos;une analyse rigoureuse de vos objectifs. Chez Zenith Production, nous décortiquons vos besoins pour concevoir des réalisations visuelles et audiovisuelles sur mesure, sans détour et avec une exigence absolue de qualité.
-            </p>
-          </div>
-
-          <div className="hidden lg:flex lg:col-span-5 justify-end">
-            <ZenithEagleWatch />
-          </div>
-        </div>
+        <p className="font-body text-z-muted text-sm sm:text-base max-w-2xl leading-relaxed mb-8">
+          Chaque projet est le fruit d&apos;une écoute attentive et d&apos;une analyse rigoureuse de vos objectifs. Chez Zenith Production, nous décortiquons vos besoins pour concevoir des réalisations visuelles et audiovisuelles sur mesure, sans détour et avec une exigence absolue de qualité.
+        </p>
 
         {/* Barre de recherche & tri */}
         <div className="flex flex-col sm:flex-row gap-4 mb-6">
