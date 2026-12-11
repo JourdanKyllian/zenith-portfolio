@@ -264,7 +264,7 @@ export async function sendEmail(formData: FormData) {
           </p>
         </div>
       `,
-    });
+    }, { idempotencyKey: `${powSalt}-admin` });
 
     if (errorAdmin) return { success: false, error: "Le serveur SMTP distant a rejeté la demande d'envoi administrateur." };
 
@@ -291,7 +291,7 @@ export async function sendEmail(formData: FormData) {
           </p>
         </div>
       `,
-    });
+    }, { idempotencyKey: `${powSalt}-client` });
 
     // 3. Enregistrement de la signature réseau pour maintien de l'historique Rate Limit
     if (supabase) {
