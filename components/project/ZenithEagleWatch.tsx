@@ -41,7 +41,7 @@ export default function ZenithEagleWatch() {
     >
       <video
         ref={videoRef}
-        src="/zenith-eagle.mp4"
+        src="/zenith-eagle.webm"
         autoPlay
         loop
         muted
