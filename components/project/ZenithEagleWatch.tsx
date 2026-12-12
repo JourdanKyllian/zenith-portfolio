@@ -34,9 +34,9 @@ export default function ZenithEagleWatch() {
       className="relative w-full max-w-[440px] xl:max-w-[500px] select-none pointer-events-none mix-blend-lighten"
       style={{
         maskImage:
-          'radial-gradient(ellipse 78% 78% at 50% 48%, rgba(0,0,0,1) 52%, rgba(0,0,0,0) 96%)',
+          'radial-gradient(ellipse 64% 66% at 50% 48%, rgba(0,0,0,1) 30%, rgba(0,0,0,0.65) 56%, rgba(0,0,0,0) 86%)',
         WebkitMaskImage:
-          'radial-gradient(ellipse 78% 78% at 50% 48%, rgba(0,0,0,1) 52%, rgba(0,0,0,0) 96%)',
+          'radial-gradient(ellipse 64% 66% at 50% 48%, rgba(0,0,0,1) 30%, rgba(0,0,0,0.65) 56%, rgba(0,0,0,0) 86%)',
       }}
     >
       <video
@@ -47,7 +47,7 @@ export default function ZenithEagleWatch() {
         muted
         playsInline
         preload="auto"
-        className="w-full h-auto block contrast-[1.12] brightness-[0.96]"
+        className="w-full h-auto block brightness-[0.86] contrast-[1.24]"
       />
     </div>
   );
