@@ -4,8 +4,9 @@ import { useEffect, useRef } from 'react';
 
 /**
  * Vidéo studio en boucle de l'aigle de Zenith Production.
- * Fond noir fondu via mix-blend-lighten + masque radial doux pour une incrustation
- * sans bordure dans l'en-tête de La Galerie.
+ * Conserve le ratio natif de la vidéo (aucun recadrage du bec/plumage),
+ * écrase le fond sombre vers le noir pur et le fusionne via mix-blend-lighten
+ * directement avec l'éclairage de la galerie.
  */
 export default function ZenithEagleWatch() {
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -30,12 +31,12 @@ export default function ZenithEagleWatch() {
   return (
     <div
       aria-hidden="true"
-      className="relative w-full max-w-[360px] xl:max-w-[420px] aspect-square select-none pointer-events-none overflow-hidden"
+      className="relative w-full max-w-[440px] xl:max-w-[500px] select-none pointer-events-none mix-blend-lighten"
       style={{
         maskImage:
-          'radial-gradient(ellipse 70% 72% at 50% 46%, rgba(0,0,0,1) 42%, rgba(0,0,0,0) 86%)',
+          'radial-gradient(ellipse 78% 78% at 50% 48%, rgba(0,0,0,1) 52%, rgba(0,0,0,0) 96%)',
         WebkitMaskImage:
-          'radial-gradient(ellipse 70% 72% at 50% 46%, rgba(0,0,0,1) 42%, rgba(0,0,0,0) 86%)',
+          'radial-gradient(ellipse 78% 78% at 50% 48%, rgba(0,0,0,1) 52%, rgba(0,0,0,0) 96%)',
       }}
     >
       <video
@@ -46,7 +47,7 @@ export default function ZenithEagleWatch() {
         muted
         playsInline
         preload="auto"
-        className="w-full h-full object-cover object-top scale-[1.06] mix-blend-lighten"
+        className="w-full h-auto block contrast-[1.12] brightness-[0.96]"
       />
     </div>
   );
