@@ -41,7 +41,12 @@ export default function GalleryClient({ projets, categories }: GalleryClientProp
     return Number.isFinite(parsed) && parsed > 0 ? parsed : 1;
   });
   const [isSearchFocused, setIsSearchFocused] = useState(false);
-  const [showMobileFilters, setShowMobileFilters] = useState(false);
+  const [showFilters, setShowFilters] = useState(false);
+
+  const activeCategoryLabel = useMemo(() => {
+    if (activeCategory === 'all') return null;
+    return categories.find((c) => c.slug === activeCategory)?.name ?? null;
+  }, [activeCategory, categories]);
 
   useEffect(() => {
     const params = new URLSearchParams();
@@ -142,8 +147,8 @@ export default function GalleryClient({ projets, categories }: GalleryClientProp
           </div>
         </div>
 
-        {/* Barre de recherche, tri & bouton filtres mobile */}
-        <div className="flex items-center gap-2 sm:gap-4 mb-5 sm:mb-6">
+        {/* Barre de recherche, tri & bouton filtres (responsive mobile + PC) */}
+        <div className="flex items-center gap-2 sm:gap-3 mb-4">
           <div className="relative flex-1 min-w-0 transition-all duration-200">
             <Search
               size={16}
@@ -178,18 +183,18 @@ export default function GalleryClient({ projets, categories }: GalleryClientProp
             )}
           </div>
 
-          {/* Tri + bouton filtres (se replient sur mobile quand la barre de recherche a le focus) */}
+          {/* Tri + bouton filtres (sur mobile, se replient au focus de la recherche) */}
           <div
-            className={`flex items-center gap-2 shrink-0 transition-all duration-200 ${
+            className={`flex items-center gap-2 sm:gap-3 shrink-0 transition-all duration-200 ${
               isSearchFocused
                 ? 'max-w-0 opacity-0 pointer-events-none overflow-hidden sm:max-w-none sm:opacity-100 sm:pointer-events-auto sm:overflow-visible'
-                : 'max-w-[260px] opacity-100'
+                : 'max-w-[320px] sm:max-w-none opacity-100'
             }`}
           >
-            <div className="relative w-[124px] sm:w-56">
+            <div className="relative w-[124px] sm:w-48">
               <ArrowUpDown
                 size={14}
-                className="absolute left-3 sm:left-4 top-1/2 -translate-y-1/2 text-z-blue pointer-events-none"
+                className="absolute left-3 sm:left-3.5 top-1/2 -translate-y-1/2 text-z-blue pointer-events-none"
               />
               <select
                 value={sortOrder}
@@ -198,7 +203,7 @@ export default function GalleryClient({ projets, categories }: GalleryClientProp
                   setCurrentPage(1);
                 }}
                 aria-label="Trier les projets"
-                className="w-full bg-z-card border border-z-border rounded-xl py-3 sm:py-3.5 pl-8 sm:pl-10 pr-3 sm:pr-4 text-[11px] sm:text-xs font-sub font-bold uppercase tracking-wider text-z-text focus:border-z-blue focus:outline-none transition-colors appearance-none cursor-pointer truncate"
+                className="w-full bg-z-card border border-z-border rounded-xl py-3 sm:py-3.5 pl-8 sm:pl-9 pr-3 sm:pr-4 text-[11px] sm:text-xs font-sub font-bold uppercase tracking-wider text-z-text focus:border-z-blue focus:outline-none transition-colors appearance-none cursor-pointer truncate"
               >
                 <option value="recent">Plus récents</option>
                 <option value="oldest">Plus anciens</option>
@@ -208,75 +213,94 @@ export default function GalleryClient({ projets, categories }: GalleryClientProp
 
             <button
               type="button"
-              onClick={() => setShowMobileFilters((prev) => !prev)}
-              aria-expanded={showMobileFilters}
+              onClick={() => setShowFilters((prev) => !prev)}
+              aria-expanded={showFilters}
               aria-label="Afficher ou masquer les filtres par catégorie"
-              className={`sm:hidden relative h-[44px] px-3 rounded-xl border inline-flex items-center justify-center gap-1.5 text-[11px] font-sub font-bold uppercase tracking-wider cursor-pointer transition-colors ${
-                showMobileFilters || activeCategory !== 'all'
+              className={`relative h-[44px] sm:h-[46px] px-3 sm:px-4 rounded-xl border inline-flex items-center justify-center gap-2 text-[11px] sm:text-xs font-sub font-bold uppercase tracking-wider cursor-pointer transition-colors ${
+                showFilters || activeCategory !== 'all'
                   ? 'bg-z-blue/15 border-z-blue text-white'
-                  : 'bg-z-card border-z-border text-z-muted hover:text-white'
+                  : 'bg-z-card border-z-border text-z-muted hover:text-white hover:border-z-blue/40'
               }`}
             >
-              <SlidersHorizontal size={15} />
+              <SlidersHorizontal size={15} className={activeCategory !== 'all' ? 'text-z-blue' : ''} />
+              <span className="hidden sm:inline">
+                {activeCategoryLabel ? activeCategoryLabel : 'Filtres'}
+              </span>
               {activeCategory !== 'all' && (
-                <span className="w-1.5 h-1.5 rounded-full bg-z-blue" aria-hidden="true" />
+                <span className="sm:hidden w-1.5 h-1.5 rounded-full bg-z-blue" aria-hidden="true" />
               )}
             </button>
           </div>
         </div>
 
-        {/* Filtres par catégorie (dépliables sur mobile, toujours visibles sur tablette/PC) */}
-        <nav
-          className={`${
-            showMobileFilters ? 'flex' : 'hidden sm:flex'
-          } flex-wrap gap-2.5 sm:gap-3 border-b border-z-blue/10 pb-6 sm:pb-8`}
-          aria-label="Filtrage par univers"
-        >
-          <button
-            type="button"
-            onClick={() => {
-              setActiveCategory('all');
-              setCurrentPage(1);
-              setShowMobileFilters(false);
-            }}
-            className={`px-4 sm:px-5 py-2 sm:py-2.5 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all border cursor-pointer ${
-              activeCategory === 'all'
-                ? 'bg-z-blue text-white border-z-blue shadow-lg shadow-z-blue/20'
-                : 'bg-z-card text-z-muted border-z-blue/5 hover:border-z-blue/30 hover:text-z-text'
-            }`}
+        {/* Panneau des filtres par catégorie (replié par défaut sur mobile et PC) */}
+        {showFilters && (
+          <nav
+            className="flex flex-wrap gap-2.5 sm:gap-3 p-4 rounded-2xl bg-z-card/70 border border-z-border mb-4 animate-fade-in"
+            aria-label="Filtrage par univers"
           >
-            Tous ({projets.length})
-          </button>
+            <button
+              type="button"
+              onClick={() => {
+                setActiveCategory('all');
+                setCurrentPage(1);
+                setShowFilters(false);
+              }}
+              className={`px-4 py-2 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all border cursor-pointer ${
+                activeCategory === 'all'
+                  ? 'bg-z-blue text-white border-z-blue shadow-lg shadow-z-blue/20'
+                  : 'bg-z-bg text-z-muted border-z-border hover:border-z-blue/40 hover:text-z-text'
+              }`}
+            >
+              Tous ({projets.length})
+            </button>
 
-          {categories.map((cat) => {
-            const count = projets.filter((p) => p.categorie?.slug === cat.slug).length;
-            return (
+            {categories.map((cat) => {
+              const count = projets.filter((p) => p.categorie?.slug === cat.slug).length;
+              return (
+                <button
+                  type="button"
+                  key={cat.id}
+                  onClick={() => {
+                    setActiveCategory(cat.slug);
+                    setCurrentPage(1);
+                    setShowFilters(false);
+                  }}
+                  className={`px-4 py-2 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all border cursor-pointer ${
+                    activeCategory === cat.slug
+                      ? 'bg-z-blue text-white border-z-blue shadow-lg shadow-z-blue/20'
+                      : 'bg-z-bg text-z-muted border-z-border hover:border-z-blue/40 hover:text-z-text'
+                  }`}
+                >
+                  {cat.name} ({count})
+                </button>
+              );
+            })}
+          </nav>
+        )}
+
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-z-blue/10 text-xs text-z-muted font-body">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <span>
+              {totalCount > 0
+                ? `Affichage ${startItem}–${endItem} sur ${totalCount} projet${totalCount > 1 ? 's' : ''}`
+                : 'Aucun projet trouvé'}
+            </span>
+            {activeCategoryLabel && (
               <button
                 type="button"
-                key={cat.id}
                 onClick={() => {
-                  setActiveCategory(cat.slug);
+                  setActiveCategory('all');
                   setCurrentPage(1);
-                  setShowMobileFilters(false);
                 }}
-                className={`px-4 sm:px-5 py-2 sm:py-2.5 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all border cursor-pointer ${
-                  activeCategory === cat.slug
-                    ? 'bg-z-blue text-white border-z-blue shadow-lg shadow-z-blue/20'
-                    : 'bg-z-card text-z-muted border-z-blue/5 hover:border-z-blue/30 hover:text-z-text'
-                }`}
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-z-blue/15 border border-z-blue/30 text-[10px] font-sub font-bold uppercase tracking-wider text-z-blue hover:text-white cursor-pointer transition-colors"
+                title="Retirer le filtre de catégorie"
               >
-                {cat.name} ({count})
+                {activeCategoryLabel}
+                <X size={11} />
               </button>
-            );
-          })}
-        </nav>
-
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-5 text-xs text-z-muted font-body">
-          <span>
-            {totalCount > 0
-              ? `Affichage ${startItem}–${endItem} sur ${totalCount} projet${totalCount > 1 ? 's' : ''}`
-              : 'Aucun projet trouvé'}
-          </span>
+            )}
+          </div>
 
           {totalPages > 1 && (
             <div className="inline-flex items-center gap-1.5 ml-auto" aria-label="Pagination rapide">
