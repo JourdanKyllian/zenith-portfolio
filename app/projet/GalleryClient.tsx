@@ -191,11 +191,18 @@ export default function GalleryClient({ projets, categories }: GalleryClientProp
                 : 'max-w-[320px] sm:max-w-none opacity-100'
             }`}
           >
-            <div className="relative w-[124px] sm:w-48">
+            <div className="relative h-[44px] w-[44px] sm:h-[46px] sm:w-48 bg-z-card border border-z-border hover:border-z-blue/40 rounded-xl flex items-center justify-center sm:justify-start sm:px-3.5 gap-2 transition-colors">
               <ArrowUpDown
-                size={14}
-                className="absolute left-3 sm:left-3.5 top-1/2 -translate-y-1/2 text-z-blue pointer-events-none"
+                size={15}
+                className="text-z-blue shrink-0 pointer-events-none"
               />
+              <span className="hidden sm:inline text-xs font-sub font-bold uppercase tracking-wider text-z-text truncate pointer-events-none">
+                {sortOrder === 'recent'
+                  ? 'Plus récents'
+                  : sortOrder === 'oldest'
+                    ? 'Plus anciens'
+                    : 'Ordre A → Z'}
+              </span>
               <select
                 value={sortOrder}
                 onChange={(e) => {
@@ -203,7 +210,7 @@ export default function GalleryClient({ projets, categories }: GalleryClientProp
                   setCurrentPage(1);
                 }}
                 aria-label="Trier les projets"
-                className="w-full bg-z-card border border-z-border rounded-xl py-3 sm:py-3.5 pl-8 sm:pl-9 pr-3 sm:pr-4 text-[11px] sm:text-xs font-sub font-bold uppercase tracking-wider text-z-text focus:border-z-blue focus:outline-none transition-colors appearance-none cursor-pointer truncate"
+                className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
               >
                 <option value="recent">Plus récents</option>
                 <option value="oldest">Plus anciens</option>
