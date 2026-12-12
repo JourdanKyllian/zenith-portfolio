@@ -2,7 +2,7 @@
 
 import { useState, useMemo, useEffect } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { Search, X, ArrowUpDown, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Search, X, ArrowUpDown, ChevronLeft, ChevronRight, SlidersHorizontal } from 'lucide-react';
 import ProjectCard from '@/components/project/ProjectCard';
 import ZenithEagleWatch from '@/components/project/ZenithEagleWatch';
 import StudioLightBackdrop from '@/components/StudioLightBackdrop';
@@ -40,6 +40,8 @@ export default function GalleryClient({ projets, categories }: GalleryClientProp
     const parsed = Number.parseInt(searchParams.get('page') ?? '1', 10);
     return Number.isFinite(parsed) && parsed > 0 ? parsed : 1;
   });
+  const [isSearchFocused, setIsSearchFocused] = useState(false);
+  const [showMobileFilters, setShowMobileFilters] = useState(false);
 
   useEffect(() => {
     const params = new URLSearchParams();
@@ -120,7 +122,7 @@ export default function GalleryClient({ projets, categories }: GalleryClientProp
     <main className="min-h-screen bg-z-bg text-z-text pb-24 relative overflow-hidden">
       <StudioLightBackdrop variant="warm" />
 
-      <header className="max-w-7xl mx-auto px-6 pt-32 sm:pt-36 pb-10 relative z-10">
+      <header className="max-w-7xl mx-auto px-6 pt-32 sm:pt-36 pb-10 relative">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center mb-8">
           <div className="lg:col-span-7">
             <span className="font-sub text-z-blue text-[10px] font-bold uppercase tracking-[0.5em] mb-4 block">
@@ -140,63 +142,94 @@ export default function GalleryClient({ projets, categories }: GalleryClientProp
           </div>
         </div>
 
-        {/* Barre de recherche & tri */}
-        <div className="flex flex-col sm:flex-row gap-4 mb-6">
-          <div className="relative flex-1">
+        {/* Barre de recherche, tri & bouton filtres mobile */}
+        <div className="flex items-center gap-2 sm:gap-4 mb-5 sm:mb-6">
+          <div className="relative flex-1 min-w-0 transition-all duration-200">
             <Search
               size={16}
-              className="absolute left-4 top-1/2 -translate-y-1/2 text-z-muted pointer-events-none"
+              className="absolute left-3.5 sm:left-4 top-1/2 -translate-y-1/2 text-z-muted pointer-events-none"
             />
             <input
               type="search"
               value={searchInput}
+              onFocus={() => setIsSearchFocused(true)}
+              onBlur={() => setIsSearchFocused(false)}
               onChange={(e) => {
                 setSearchInput(e.target.value);
                 setCurrentPage(1);
               }}
               placeholder="Rechercher par titre, catégorie ou #tag..."
               aria-label="Rechercher un projet"
-              className="w-full bg-z-card border border-z-border rounded-xl py-3.5 pl-11 pr-10 text-sm text-z-text placeholder:text-z-muted/60 focus:border-z-blue focus:outline-none transition-colors"
+              className="w-full bg-z-card border border-z-border rounded-xl py-3 sm:py-3.5 pl-10 sm:pl-11 pr-9 text-sm text-z-text placeholder:text-z-muted/60 focus:border-z-blue focus:outline-none transition-colors"
             />
             {searchInput && (
               <button
                 type="button"
+                onMouseDown={(e) => e.preventDefault()}
                 onClick={() => {
                   setSearchInput('');
                   setCurrentPage(1);
                 }}
                 aria-label="Effacer la recherche"
-                className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-z-muted hover:text-white transition-colors cursor-pointer"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-z-muted hover:text-white transition-colors cursor-pointer"
               >
                 <X size={16} />
               </button>
             )}
           </div>
 
-          <div className="relative sm:w-56">
-            <ArrowUpDown
-              size={14}
-              className="absolute left-4 top-1/2 -translate-y-1/2 text-z-blue pointer-events-none"
-            />
-            <select
-              value={sortOrder}
-              onChange={(e) => {
-                setSortOrder(e.target.value as GallerySort);
-                setCurrentPage(1);
-              }}
-              aria-label="Trier les projets"
-              className="w-full bg-z-card border border-z-border rounded-xl py-3.5 pl-10 pr-4 text-xs font-sub font-bold uppercase tracking-wider text-z-text focus:border-z-blue focus:outline-none transition-colors appearance-none cursor-pointer"
+          {/* Tri + bouton filtres (se replient sur mobile quand la barre de recherche a le focus) */}
+          <div
+            className={`flex items-center gap-2 shrink-0 transition-all duration-200 ${
+              isSearchFocused
+                ? 'max-w-0 opacity-0 pointer-events-none overflow-hidden sm:max-w-none sm:opacity-100 sm:pointer-events-auto sm:overflow-visible'
+                : 'max-w-[260px] opacity-100'
+            }`}
+          >
+            <div className="relative w-[124px] sm:w-56">
+              <ArrowUpDown
+                size={14}
+                className="absolute left-3 sm:left-4 top-1/2 -translate-y-1/2 text-z-blue pointer-events-none"
+              />
+              <select
+                value={sortOrder}
+                onChange={(e) => {
+                  setSortOrder(e.target.value as GallerySort);
+                  setCurrentPage(1);
+                }}
+                aria-label="Trier les projets"
+                className="w-full bg-z-card border border-z-border rounded-xl py-3 sm:py-3.5 pl-8 sm:pl-10 pr-3 sm:pr-4 text-[11px] sm:text-xs font-sub font-bold uppercase tracking-wider text-z-text focus:border-z-blue focus:outline-none transition-colors appearance-none cursor-pointer truncate"
+              >
+                <option value="recent">Plus récents</option>
+                <option value="oldest">Plus anciens</option>
+                <option value="az">Ordre A → Z</option>
+              </select>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setShowMobileFilters((prev) => !prev)}
+              aria-expanded={showMobileFilters}
+              aria-label="Afficher ou masquer les filtres par catégorie"
+              className={`sm:hidden relative h-[44px] px-3 rounded-xl border inline-flex items-center justify-center gap-1.5 text-[11px] font-sub font-bold uppercase tracking-wider cursor-pointer transition-colors ${
+                showMobileFilters || activeCategory !== 'all'
+                  ? 'bg-z-blue/15 border-z-blue text-white'
+                  : 'bg-z-card border-z-border text-z-muted hover:text-white'
+              }`}
             >
-              <option value="recent">Plus récents</option>
-              <option value="oldest">Plus anciens</option>
-              <option value="az">Ordre A → Z</option>
-            </select>
+              <SlidersHorizontal size={15} />
+              {activeCategory !== 'all' && (
+                <span className="w-1.5 h-1.5 rounded-full bg-z-blue" aria-hidden="true" />
+              )}
+            </button>
           </div>
         </div>
 
-        {/* Filtres par catégorie */}
+        {/* Filtres par catégorie (dépliables sur mobile, toujours visibles sur tablette/PC) */}
         <nav
-          className="flex flex-wrap gap-3 border-b border-z-blue/10 pb-8"
+          className={`${
+            showMobileFilters ? 'flex' : 'hidden sm:flex'
+          } flex-wrap gap-2.5 sm:gap-3 border-b border-z-blue/10 pb-6 sm:pb-8`}
           aria-label="Filtrage par univers"
         >
           <button
@@ -204,8 +237,9 @@ export default function GalleryClient({ projets, categories }: GalleryClientProp
             onClick={() => {
               setActiveCategory('all');
               setCurrentPage(1);
+              setShowMobileFilters(false);
             }}
-            className={`px-5 py-2.5 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all border cursor-pointer ${
+            className={`px-4 sm:px-5 py-2 sm:py-2.5 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all border cursor-pointer ${
               activeCategory === 'all'
                 ? 'bg-z-blue text-white border-z-blue shadow-lg shadow-z-blue/20'
                 : 'bg-z-card text-z-muted border-z-blue/5 hover:border-z-blue/30 hover:text-z-text'
@@ -223,8 +257,9 @@ export default function GalleryClient({ projets, categories }: GalleryClientProp
                 onClick={() => {
                   setActiveCategory(cat.slug);
                   setCurrentPage(1);
+                  setShowMobileFilters(false);
                 }}
-                className={`px-5 py-2.5 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all border cursor-pointer ${
+                className={`px-4 sm:px-5 py-2 sm:py-2.5 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all border cursor-pointer ${
                   activeCategory === cat.slug
                     ? 'bg-z-blue text-white border-z-blue shadow-lg shadow-z-blue/20'
                     : 'bg-z-card text-z-muted border-z-blue/5 hover:border-z-blue/30 hover:text-z-text'
