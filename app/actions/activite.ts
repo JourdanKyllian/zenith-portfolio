@@ -6,6 +6,7 @@ import { verifyAdminAccessToken } from '@/lib/adminAuth';
 import { recordAdminActivity } from '@/app/actions/auditLog';
 
 export type MissionStatus = 'prospect' | 'en_cours' | 'facturee' | 'annulee';
+export type PaymentMethod = 'especes' | 'cheque' | 'virement';
 
 export interface ClientMission {
   id: number;
@@ -16,6 +17,7 @@ export interface ClientMission {
   status: MissionStatus;
   budget_cents: number;
   deposit_cents: number;
+  payment_method?: PaymentMethod | null;
   tiime_ref: string | null;
   planned_date: string | null;
   cancel_reason: string | null;
@@ -32,6 +34,7 @@ export interface UpsertMissionInput {
   status: MissionStatus;
   budget_euros: number;
   deposit_euros: number;
+  payment_method?: PaymentMethod | null;
   tiime_ref: string;
   planned_date: string;
   cancel_reason: string;
@@ -59,7 +62,7 @@ function getAdminDb(accessToken?: string | null) {
 }
 
 const MISSION_COLUMNS =
-  'id, client_name, title, category, status, budget_cents, deposit_cents, tiime_ref, planned_date, cancel_reason, notes, created_at, updated_at';
+  'id, client_name, title, category, status, budget_cents, deposit_cents, payment_method, tiime_ref, planned_date, cancel_reason, notes, created_at, updated_at';
 
 export interface MissionKpiSummary {
   potentialCents: number;
@@ -69,6 +72,80 @@ export interface MissionKpiSummary {
   canceledCents: number;
   canceledCount: number;
   cancelRate: number;
+  activeNetCents: number;
+  collectedNetCents: number;
+  forecastNetCents: number;
+}
+
+interface StatRow {
+  status: MissionStatus;
+  budget_cents: number;
+  deposit_cents: number;
+  payment_method?: PaymentMethod | null;
+}
+
+const EMPTY_STATS: MissionKpiSummary = {
+  potentialCents: 0,
+  activeTotalCents: 0,
+  remainingToCollectCents: 0,
+  collectedCents: 0,
+  canceledCents: 0,
+  canceledCount: 0,
+  cancelRate: 0,
+  activeNetCents: 0,
+  collectedNetCents: 0,
+  forecastNetCents: 0,
+};
+
+function applyNetPaymentFactor(cents: number, method?: PaymentMethod | null): number {
+  return method === 'virement' ? Math.round(cents * 0.75) : cents;
+}
+
+function summarizeStatRows(rows: StatRow[]): MissionKpiSummary {
+  let potentialCents = 0;
+  let potentialNetCents = 0;
+  let activeTotalCents = 0;
+  let activeNetCents = 0;
+  let remainingToCollectCents = 0;
+  let remainingToCollectNetCents = 0;
+  let collectedCents = 0;
+  let collectedNetCents = 0;
+  let canceledCents = 0;
+  let canceledCount = 0;
+
+  for (const m of rows) {
+    if (m.status === 'prospect') {
+      potentialCents += m.budget_cents;
+      potentialNetCents += applyNetPaymentFactor(m.budget_cents, m.payment_method);
+    } else if (m.status === 'en_cours') {
+      const rem = Math.max(0, m.budget_cents - m.deposit_cents);
+      activeTotalCents += m.budget_cents;
+      activeNetCents += applyNetPaymentFactor(m.budget_cents, m.payment_method);
+      collectedCents += m.deposit_cents;
+      collectedNetCents += applyNetPaymentFactor(m.deposit_cents, m.payment_method);
+      remainingToCollectCents += rem;
+      remainingToCollectNetCents += applyNetPaymentFactor(rem, m.payment_method);
+    } else if (m.status === 'facturee') {
+      collectedCents += m.budget_cents;
+      collectedNetCents += applyNetPaymentFactor(m.budget_cents, m.payment_method);
+    } else if (m.status === 'annulee') {
+      canceledCents += m.budget_cents;
+      canceledCount += 1;
+    }
+  }
+
+  return {
+    potentialCents,
+    activeTotalCents,
+    remainingToCollectCents,
+    collectedCents,
+    canceledCents,
+    canceledCount,
+    cancelRate: rows.length > 0 ? Math.round((canceledCount / rows.length) * 100) : 0,
+    activeNetCents,
+    collectedNetCents,
+    forecastNetCents: potentialNetCents + remainingToCollectNetCents,
+  };
 }
 
 export interface GetMissionsOptions {
@@ -84,60 +161,18 @@ export interface GetMissionsOptions {
 export async function getAdminMissionStats(
   accessToken?: string | null
 ): Promise<MissionKpiSummary> {
-  const empty: MissionKpiSummary = {
-    potentialCents: 0,
-    activeTotalCents: 0,
-    remainingToCollectCents: 0,
-    collectedCents: 0,
-    canceledCents: 0,
-    canceledCount: 0,
-    cancelRate: 0,
-  };
-
   const isAdmin = await verifyAdminAccessToken(accessToken);
   const userId = process.env.NEXT_PUBLIC_PORTFOLIO_USER_ID;
   const db = getAdminDb(accessToken);
-  if (!isAdmin || !db || !userId) return empty;
+  if (!isAdmin || !db || !userId) return EMPTY_STATS;
 
   const { data, error } = await db
     .from('client_missions')
-    .select('status, budget_cents, deposit_cents')
+    .select('status, budget_cents, deposit_cents, payment_method')
     .eq('user_id', userId);
 
-  if (error || !data) return empty;
-
-  const rows = data as { status: MissionStatus; budget_cents: number; deposit_cents: number }[];
-  let potentialCents = 0;
-  let activeTotalCents = 0;
-  let remainingToCollectCents = 0;
-  let collectedCents = 0;
-  let canceledCents = 0;
-  let canceledCount = 0;
-
-  for (const m of rows) {
-    if (m.status === 'prospect') {
-      potentialCents += m.budget_cents;
-    } else if (m.status === 'en_cours') {
-      activeTotalCents += m.budget_cents;
-      collectedCents += m.deposit_cents;
-      remainingToCollectCents += Math.max(0, m.budget_cents - m.deposit_cents);
-    } else if (m.status === 'facturee') {
-      collectedCents += m.budget_cents;
-    } else if (m.status === 'annulee') {
-      canceledCents += m.budget_cents;
-      canceledCount += 1;
-    }
-  }
-
-  return {
-    potentialCents,
-    activeTotalCents,
-    remainingToCollectCents,
-    collectedCents,
-    canceledCents,
-    canceledCount,
-    cancelRate: rows.length > 0 ? Math.round((canceledCount / rows.length) * 100) : 0,
-  };
+  if (error || !data) return EMPTY_STATS;
+  return summarizeStatRows(data as StatRow[]);
 }
 
 /**
@@ -153,21 +188,11 @@ export async function getAdminActiviteOverview(
   missingTable: boolean;
   stats: MissionKpiSummary;
 }> {
-  const emptyStats: MissionKpiSummary = {
-    potentialCents: 0,
-    activeTotalCents: 0,
-    remainingToCollectCents: 0,
-    collectedCents: 0,
-    canceledCents: 0,
-    canceledCount: 0,
-    cancelRate: 0,
-  };
-
   const isAdmin = await verifyAdminAccessToken(accessToken);
   const userId = process.env.NEXT_PUBLIC_PORTFOLIO_USER_ID;
   const db = getAdminDb(accessToken);
   if (!isAdmin || !db || !userId) {
-    return { missions: [], totalCount: 0, hasMore: false, missingTable: false, stats: emptyStats };
+    return { missions: [], totalCount: 0, hasMore: false, missingTable: false, stats: EMPTY_STATS };
   }
 
   const offset = Math.max(0, options.offset ?? 0);
@@ -190,56 +215,28 @@ export async function getAdminActiviteOverview(
 
   const [listRes, statsRes] = await Promise.all([
     listQuery.order('created_at', { ascending: false }).range(offset, offset + limit - 1),
-    db.from('client_missions').select('status, budget_cents, deposit_cents').eq('user_id', userId),
+    db
+      .from('client_missions')
+      .select('status, budget_cents, deposit_cents, payment_method')
+      .eq('user_id', userId),
   ]);
 
   if (listRes.error) {
     const isMissing =
       listRes.error.code === '42P01' || listRes.error.message.toLowerCase().includes('client_missions');
-    return { missions: [], totalCount: 0, hasMore: false, missingTable: isMissing, stats: emptyStats };
+    return { missions: [], totalCount: 0, hasMore: false, missingTable: isMissing, stats: EMPTY_STATS };
   }
 
   const rows = (listRes.data as ClientMission[] | null) || [];
   const totalCount = listRes.count ?? rows.length;
-
-  const statRows =
-    (statsRes.data as { status: MissionStatus; budget_cents: number; deposit_cents: number }[] | null) ||
-    [];
-  let potentialCents = 0;
-  let activeTotalCents = 0;
-  let remainingToCollectCents = 0;
-  let collectedCents = 0;
-  let canceledCents = 0;
-  let canceledCount = 0;
-
-  for (const m of statRows) {
-    if (m.status === 'prospect') potentialCents += m.budget_cents;
-    else if (m.status === 'en_cours') {
-      activeTotalCents += m.budget_cents;
-      collectedCents += m.deposit_cents;
-      remainingToCollectCents += Math.max(0, m.budget_cents - m.deposit_cents);
-    } else if (m.status === 'facturee') {
-      collectedCents += m.budget_cents;
-    } else if (m.status === 'annulee') {
-      canceledCents += m.budget_cents;
-      canceledCount += 1;
-    }
-  }
+  const statRows = (statsRes.data as StatRow[] | null) || [];
 
   return {
     missions: rows,
     totalCount,
     hasMore: offset + rows.length < totalCount,
     missingTable: false,
-    stats: {
-      potentialCents,
-      activeTotalCents,
-      remainingToCollectCents,
-      collectedCents,
-      canceledCents,
-      canceledCount,
-      cancelRate: statRows.length > 0 ? Math.round((canceledCount / statRows.length) * 100) : 0,
-    },
+    stats: summarizeStatRows(statRows),
   };
 }
 
@@ -314,6 +311,12 @@ function buildMissionPayload(input: UpsertMissionInput, userId: string) {
     status: input.status,
     budget_cents: budgetCents,
     deposit_cents: input.status === 'facturee' ? budgetCents : depositCents,
+    payment_method:
+      input.payment_method === 'especes' ||
+      input.payment_method === 'cheque' ||
+      input.payment_method === 'virement'
+        ? input.payment_method
+        : null,
     tiime_ref: input.tiime_ref.trim() || null,
     planned_date: input.planned_date.trim() || null,
     cancel_reason: input.status === 'annulee' ? input.cancel_reason.trim() || null : null,

@@ -23,6 +23,9 @@ import {
   History,
   Columns2,
   Rows2,
+  Banknote,
+  ScrollText,
+  Landmark,
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import Toast from '@/components/ui/Toast';
@@ -42,31 +45,58 @@ import {
   deleteAdminMission,
   type ClientMission,
   type MissionStatus,
+  type PaymentMethod,
   type MissionKpiSummary,
   type UpsertMissionInput,
 } from '@/app/actions/activite';
 
 const MISSION_COLUMNS =
-  'id, client_name, title, category, status, budget_cents, deposit_cents, tiime_ref, planned_date, cancel_reason, notes, created_at, updated_at';
+  'id, client_name, title, category, status, budget_cents, deposit_cents, payment_method, tiime_ref, planned_date, cancel_reason, notes, created_at, updated_at';
+
+const PAYMENT_METHODS: { id: PaymentMethod; label: string; icon: typeof Banknote }[] = [
+  { id: 'especes', label: 'Espèces', icon: Banknote },
+  { id: 'cheque', label: 'Chèque', icon: ScrollText },
+  { id: 'virement', label: 'Virement', icon: Landmark },
+];
+
+function applyNetFactor(cents: number, method?: PaymentMethod | null): number {
+  return method === 'virement' ? Math.round(cents * 0.75) : cents;
+}
 
 function computeStatsFromRows(
-  rows: { status: MissionStatus; budget_cents: number; deposit_cents: number }[]
+  rows: {
+    status: MissionStatus;
+    budget_cents: number;
+    deposit_cents: number;
+    payment_method?: PaymentMethod | null;
+  }[]
 ): MissionKpiSummary {
   let potentialCents = 0;
+  let potentialNetCents = 0;
   let activeTotalCents = 0;
+  let activeNetCents = 0;
   let remainingToCollectCents = 0;
+  let remainingToCollectNetCents = 0;
   let collectedCents = 0;
+  let collectedNetCents = 0;
   let canceledCents = 0;
   let canceledCount = 0;
 
   for (const m of rows) {
-    if (m.status === 'prospect') potentialCents += m.budget_cents;
-    else if (m.status === 'en_cours') {
+    if (m.status === 'prospect') {
+      potentialCents += m.budget_cents;
+      potentialNetCents += applyNetFactor(m.budget_cents, m.payment_method);
+    } else if (m.status === 'en_cours') {
+      const rem = Math.max(0, m.budget_cents - m.deposit_cents);
       activeTotalCents += m.budget_cents;
+      activeNetCents += applyNetFactor(m.budget_cents, m.payment_method);
       collectedCents += m.deposit_cents;
-      remainingToCollectCents += Math.max(0, m.budget_cents - m.deposit_cents);
+      collectedNetCents += applyNetFactor(m.deposit_cents, m.payment_method);
+      remainingToCollectCents += rem;
+      remainingToCollectNetCents += applyNetFactor(rem, m.payment_method);
     } else if (m.status === 'facturee') {
       collectedCents += m.budget_cents;
+      collectedNetCents += applyNetFactor(m.budget_cents, m.payment_method);
     } else if (m.status === 'annulee') {
       canceledCents += m.budget_cents;
       canceledCount += 1;
@@ -81,6 +111,9 @@ function computeStatsFromRows(
     canceledCents,
     canceledCount,
     cancelRate: rows.length > 0 ? Math.round((canceledCount / rows.length) * 100) : 0,
+    activeNetCents,
+    collectedNetCents,
+    forecastNetCents: potentialNetCents + remainingToCollectNetCents,
   };
 }
 
@@ -262,6 +295,9 @@ export default function AdminActivitePage() {
     canceledCents: 0,
     canceledCount: 0,
     cancelRate: 0,
+    activeNetCents: 0,
+    collectedNetCents: 0,
+    forecastNetCents: 0,
   });
   const [missingTable, setMissingTable] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
@@ -322,6 +358,7 @@ export default function AdminActivitePage() {
   const [status, setStatus] = useState<MissionStatus>('prospect');
   const [budgetEuros, setBudgetEuros] = useState('');
   const [depositEuros, setDepositEuros] = useState('0');
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod | ''>('');
   const [tiimeRef, setTiimeRef] = useState('');
   const [plannedDate, setPlannedDate] = useState('');
   const [cancelReason, setCancelReason] = useState('');
@@ -405,7 +442,10 @@ export default function AdminActivitePage() {
 
     const [listRes, statsRes] = await Promise.all([
       listQuery.order('created_at', { ascending: false }).range(0, 11),
-      supabase.from('client_missions').select('status, budget_cents, deposit_cents').eq('user_id', userId),
+      supabase
+        .from('client_missions')
+        .select('status, budget_cents, deposit_cents, payment_method')
+        .eq('user_id', userId),
     ]);
 
     if (listRes.error) {
@@ -431,8 +471,14 @@ export default function AdminActivitePage() {
     setMissingTable(false);
     setStats(
       computeStatsFromRows(
-        (statsRes.data as { status: MissionStatus; budget_cents: number; deposit_cents: number }[] | null) ||
-          []
+        (statsRes.data as
+          | {
+              status: MissionStatus;
+              budget_cents: number;
+              deposit_cents: number;
+              payment_method?: PaymentMethod | null;
+            }[]
+          | null) || []
       )
     );
     setIsLoading(false);
@@ -452,7 +498,7 @@ export default function AdminActivitePage() {
         .range(0, 11),
       supabase
         .from('client_missions')
-        .select('status, budget_cents, deposit_cents')
+        .select('status, budget_cents, deposit_cents, payment_method')
         .eq('user_id', userId),
     ]).then(([listRes, statsRes]) => {
       if (!active) return;
@@ -484,8 +530,14 @@ export default function AdminActivitePage() {
       setMissingTable(false);
       setStats(
         computeStatsFromRows(
-          (statsRes.data as { status: MissionStatus; budget_cents: number; deposit_cents: number }[] | null) ||
-            []
+          (statsRes.data as
+            | {
+                status: MissionStatus;
+                budget_cents: number;
+                deposit_cents: number;
+                payment_method?: PaymentMethod | null;
+              }[]
+            | null) || []
         )
       );
       setIsLoading(false);
@@ -516,6 +568,7 @@ export default function AdminActivitePage() {
               : ''
           );
           setDepositEuros('0');
+          setPaymentMethod('');
           setTiimeRef('');
           setPlannedDate('');
           setCancelReason('');
@@ -605,6 +658,7 @@ export default function AdminActivitePage() {
     setStatus('prospect');
     setBudgetEuros('');
     setDepositEuros('0');
+    setPaymentMethod('');
     setTiimeRef('');
     setPlannedDate('');
     setCancelReason('');
@@ -624,6 +678,7 @@ export default function AdminActivitePage() {
     setStatus(m.status);
     setBudgetEuros((m.budget_cents / 100).toString());
     setDepositEuros((m.deposit_cents / 100).toString());
+    setPaymentMethod(m.payment_method ?? '');
     setTiimeRef(m.tiime_ref ?? '');
     setPlannedDate(m.planned_date ?? '');
     setCancelReason(m.cancel_reason ?? '');
@@ -648,6 +703,7 @@ export default function AdminActivitePage() {
         status,
         budget_euros: Number(budgetEuros) || 0,
         deposit_euros: Number(depositEuros) || 0,
+        payment_method: paymentMethod || null,
         tiime_ref: tiimeRef,
         planned_date: plannedDate,
         cancel_reason: cancelReason,
@@ -1251,9 +1307,17 @@ export default function AdminActivitePage() {
               </>
             ) : (
               <>
-                <p className="font-display font-bold text-2xl text-white tabular-nums">
-                  {formatEuros(stats.activeTotalCents)}
-                </p>
+                <div className="flex items-baseline justify-between gap-2">
+                  <p className="font-display font-bold text-2xl text-white tabular-nums">
+                    {formatEuros(stats.activeTotalCents)}
+                  </p>
+                  <span
+                    className="text-xs font-mono text-z-muted/75 tabular-nums shrink-0"
+                    title="Espèces + Chèques (100 %) + Virements (−25 %)"
+                  >
+                    {formatEuros(stats.activeNetCents)}
+                  </span>
+                </div>
                 <p className="text-[11px] text-z-muted tabular-nums">
                   Reste à encaisser : <strong className="text-amber-300">{formatEuros(stats.remainingToCollectCents)}</strong>
                 </p>
@@ -1282,9 +1346,17 @@ export default function AdminActivitePage() {
             {isLoading ? (
               <div className="h-8 w-28 bg-emerald-400/15 rounded-lg animate-pulse my-0.5" />
             ) : (
-              <p className="font-display font-bold text-2xl text-white tabular-nums">
-                {formatEuros(stats.collectedCents)}
-              </p>
+              <div className="flex items-baseline justify-between gap-2">
+                <p className="font-display font-bold text-2xl text-white tabular-nums">
+                  {formatEuros(stats.collectedCents)}
+                </p>
+                <span
+                  className="text-xs font-mono text-z-muted/75 tabular-nums shrink-0"
+                  title="Espèces + Chèques (100 %) + Virements (−25 %)"
+                >
+                  {formatEuros(stats.collectedNetCents)}
+                </span>
+              </div>
             )}
             <p className="text-[11px] text-z-muted">Factures payées + acomptes</p>
           </div>
@@ -1310,9 +1382,17 @@ export default function AdminActivitePage() {
             {isLoading ? (
               <div className="h-8 w-28 bg-cyan-400/15 rounded-lg animate-pulse my-0.5" />
             ) : (
-              <p className="font-display font-bold text-2xl text-white tabular-nums">
-                {formatEuros(stats.potentialCents + stats.remainingToCollectCents)}
-              </p>
+              <div className="flex items-baseline justify-between gap-2">
+                <p className="font-display font-bold text-2xl text-white tabular-nums">
+                  {formatEuros(stats.potentialCents + stats.remainingToCollectCents)}
+                </p>
+                <span
+                  className="text-xs font-mono text-z-muted/75 tabular-nums shrink-0"
+                  title="Espèces + Chèques (100 %) + Virements (−25 %)"
+                >
+                  {formatEuros(stats.forecastNetCents)}
+                </span>
+              </div>
             )}
             <p className="text-[11px] text-z-muted">Potentiel + reste à encaisser</p>
           </div>
@@ -1771,6 +1851,11 @@ export default function AdminActivitePage() {
                             Acompte : {formatEuros(m.deposit_cents)}
                           </p>
                         )}
+                        {m.payment_method && (
+                          <p className="text-[10px] text-z-muted mt-0.5">
+                            {PAYMENT_METHODS.find((p) => p.id === m.payment_method)?.label}
+                          </p>
+                        )}
                       </td>
                       <td className="py-3.5 text-right whitespace-nowrap">
                         <div className="inline-flex items-center gap-1.5">
@@ -2022,6 +2107,33 @@ export default function AdminActivitePage() {
                               )
                         )}
                       </span>
+                    </div>
+                  </div>
+
+                  <div className="pt-2 border-t border-white/10 space-y-1.5">
+                    <label className="text-[10px] uppercase font-bold tracking-widest text-z-muted block">
+                      Mode de règlement
+                    </label>
+                    <div className="grid grid-cols-3 gap-2">
+                      {PAYMENT_METHODS.map((pm) => {
+                        const active = paymentMethod === pm.id;
+                        const Icon = pm.icon;
+                        return (
+                          <button
+                            key={pm.id}
+                            type="button"
+                            onClick={() => setPaymentMethod(active ? '' : pm.id)}
+                            className={`px-3 py-2 rounded-lg border text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
+                              active
+                                ? 'bg-z-blue/15 border-z-blue text-white'
+                                : 'bg-z-bg border-z-border text-z-muted hover:text-white'
+                            }`}
+                          >
+                            <Icon size={13} className={active ? 'text-z-blue' : ''} />
+                            {pm.label}
+                          </button>
+                        );
+                      })}
                     </div>
                   </div>
                 </div>
