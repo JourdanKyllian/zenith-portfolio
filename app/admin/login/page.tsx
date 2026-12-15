@@ -41,7 +41,13 @@ export default function LoginPage() {
         return;
       }
       if (session && session.user.id === process.env.NEXT_PUBLIC_PORTFOLIO_USER_ID) {
-        router.replace('/admin/dashboard');
+        void fetch('/api/admin/session', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ access_token: session.access_token }),
+        }).finally(() => {
+          if (active) router.replace('/admin/dashboard');
+        });
         return;
       }
       setIsCheckingSession(false);
@@ -92,6 +98,11 @@ export default function LoginPage() {
 
       if (data.session) {
         window.localStorage.setItem('zenith_remember_device', rememberDevice ? 'true' : 'false');
+        await fetch('/api/admin/session', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ access_token: data.session.access_token }),
+        });
         router.push('/admin/dashboard');
       }
     } catch (err) {

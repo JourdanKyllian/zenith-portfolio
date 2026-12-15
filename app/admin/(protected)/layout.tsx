@@ -121,6 +121,31 @@ export default function AdminProtectedLayout({
     };
 
     verifierHabilitation();
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'SIGNED_OUT') {
+        void fetch('/api/admin/session', { method: 'DELETE' });
+        router.push('/admin/login');
+        return;
+      }
+      if (
+        (event === 'TOKEN_REFRESHED' || event === 'SIGNED_IN') &&
+        session?.access_token &&
+        session.user.id === process.env.NEXT_PUBLIC_PORTFOLIO_USER_ID
+      ) {
+        void fetch('/api/admin/session', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ access_token: session.access_token }),
+        });
+      }
+    });
+
+    return () => {
+      subscription.unsubscribe();
+    };
   }, [router]);
 
   const handleSelectProfile = (profile: AdminProfile, rememberOnDevice: boolean) => {
@@ -136,6 +161,7 @@ export default function AdminProtectedLayout({
 
   const handleLogout = async () => {
     window.localStorage.setItem('zenith_remember_device', 'false');
+    await fetch('/api/admin/session', { method: 'DELETE' });
     await supabase.auth.signOut();
     router.push('/admin/login');
   };
