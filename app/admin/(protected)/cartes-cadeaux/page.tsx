@@ -565,7 +565,10 @@ export default function AdminGiftCardsPage() {
             <Clock size={15} />
           </div>
           {isLoading ? (
-            <div className="h-8 w-28 bg-z-blue/15 rounded animate-pulse" />
+            <div className="flex items-baseline justify-between gap-2">
+              <div className="h-8 w-28 bg-z-blue/15 rounded animate-pulse" />
+              <div className="h-4 w-16 bg-white/10 rounded animate-pulse" />
+            </div>
           ) : (
             <div className="flex items-baseline justify-between gap-2">
               <p className="font-display font-bold text-2xl text-white tabular-nums">
@@ -587,7 +590,10 @@ export default function AdminGiftCardsPage() {
             <CheckCircle2 size={15} />
           </div>
           {isLoading ? (
-            <div className="h-8 w-28 bg-emerald-500/15 rounded animate-pulse" />
+            <div className="flex items-baseline justify-between gap-2">
+              <div className="h-8 w-28 bg-emerald-500/15 rounded animate-pulse" />
+              <div className="h-4 w-16 bg-white/10 rounded animate-pulse" />
+            </div>
           ) : (
             <div className="flex items-baseline justify-between gap-2">
               <p className="font-display font-bold text-2xl text-white tabular-nums">
@@ -649,7 +655,11 @@ export default function AdminGiftCardsPage() {
             />
           </div>
           <span className="font-mono text-xs text-z-muted tabular-nums shrink-0">
-            {cards.length} / {totalCount}
+            {isLoading || isFiltering ? (
+              <span className="inline-block h-4 w-12 bg-white/10 rounded animate-pulse align-middle" />
+            ) : (
+              `${cards.length} / ${totalCount}`
+            )}
           </span>
         </div>
       </div>
@@ -672,12 +682,31 @@ export default function AdminGiftCardsPage() {
               {isLoading || isFiltering ? (
                 Array.from({ length: 6 }).map((_, idx) => (
                   <tr key={idx} className="animate-pulse">
-                    <td className="p-4"><div className="h-4 w-16 bg-z-blue/15 rounded" /></td>
-                    <td className="p-4"><div className="h-6 w-20 bg-white/10 rounded" /></td>
-                    <td className="p-4"><div className="h-4 w-16 bg-white/10 rounded" /></td>
-                    <td className="p-4"><div className="h-4 w-44 bg-white/10 rounded" /></td>
-                    <td className="p-4"><div className="h-3 w-24 bg-white/10 rounded" /></td>
-                    <td className="p-4 text-right"><div className="h-8 w-20 bg-white/10 rounded ml-auto" /></td>
+                    <td className="p-4">
+                      <div className="h-4 w-14 bg-white/15 rounded" />
+                    </td>
+                    <td className="p-4">
+                      <div className="h-6 w-20 bg-white/10 rounded-md border border-white/10" />
+                    </td>
+                    <td className="p-4">
+                      <div className="h-5 w-16 bg-white/10 rounded" />
+                    </td>
+                    <td className="p-4">
+                      <div className="space-y-1.5">
+                        <div className="h-3.5 w-36 bg-white/15 rounded" />
+                        <div className="h-3 w-44 bg-white/10 rounded" />
+                      </div>
+                    </td>
+                    <td className="p-4">
+                      <div className="h-3.5 w-24 bg-white/10 rounded" />
+                    </td>
+                    <td className="p-4 text-right whitespace-nowrap">
+                      <div className="inline-flex items-center gap-1.5">
+                        <div className="h-7 w-20 bg-z-blue/15 rounded-lg" />
+                        <div className="h-[31px] w-[31px] bg-white/10 rounded-lg" />
+                        <div className="h-[31px] w-[31px] bg-red-500/10 rounded-lg" />
+                      </div>
+                    </td>
                   </tr>
                 ))
               ) : cards.length === 0 ? (
