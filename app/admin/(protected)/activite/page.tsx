@@ -128,22 +128,26 @@ const CATEGORIES = [
 
 const STATUS_META: Record<
   MissionStatus,
-  { label: string; badgeClass: string }
+  { label: string; shortLabel: string; badgeClass: string }
 > = {
   prospect: {
     label: 'Devis / Potentiel',
+    shortLabel: 'Potentiel',
     badgeClass: 'bg-z-blue/15 text-z-blue border-z-blue/30',
   },
   en_cours: {
     label: 'Validée / En cours',
+    shortLabel: 'En cours',
     badgeClass: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
   },
   facturee: {
     label: 'Facturée / Payée',
+    shortLabel: 'Payée',
     badgeClass: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30',
   },
   annulee: {
     label: 'Annulée',
+    shortLabel: 'Annulée',
     badgeClass: 'bg-red-500/15 text-red-400 border-red-500/30',
   },
 };
@@ -1486,8 +1490,9 @@ export default function AdminActivitePage() {
             <table className="w-full text-left border-collapse table-fixed min-w-[620px]">
               <thead>
                 <tr className="border-b border-z-border text-[10px] font-sub uppercase tracking-widest text-z-muted">
-                  <th className="py-3 pr-4 w-[48%]">Client &amp; Prestation</th>
-                  <th className="py-3 pr-4 w-[22%]">Statut</th>
+                  <th className="py-3 pr-4 w-[44%]">Client &amp; Prestation</th>
+                  <th className="py-3 pr-4 w-[13%]">Statut</th>
+                  <th className="py-3 pr-4 w-[13%]">Paiement</th>
                   <th className="py-3 pr-4 w-[18%]">Budget</th>
                   <th className="py-3 w-[12%] text-right">Actions</th>
                 </tr>
@@ -1500,7 +1505,10 @@ export default function AdminActivitePage() {
                       <div className="h-3 w-52 bg-white/10 rounded" />
                     </td>
                     <td className="py-3.5 pr-4">
-                      <div className="h-6 w-28 bg-white/10 rounded-md" />
+                      <div className="h-6 w-20 bg-white/10 rounded-md" />
+                    </td>
+                    <td className="py-3.5 pr-4">
+                      <div className="h-6 w-20 bg-white/10 rounded-md" />
                     </td>
                     <td className="py-3.5 pr-4">
                       <div className="h-4 w-16 bg-z-blue/15 rounded" />
@@ -1813,8 +1821,9 @@ export default function AdminActivitePage() {
               <table className="w-full text-left border-collapse table-fixed min-w-[620px]">
               <thead className="sticky top-0 bg-z-card z-10">
                 <tr className="border-b border-z-border text-[10px] font-sub uppercase tracking-widest text-z-muted">
-                  <th className="py-3 pr-4 w-[48%]">Client &amp; Prestation</th>
-                  <th className="py-3 pr-4 w-[22%]">Statut</th>
+                  <th className="py-3 pr-4 w-[44%]">Client &amp; Prestation</th>
+                  <th className="py-3 pr-4 w-[13%]">Statut</th>
+                  <th className="py-3 pr-4 w-[13%]">Paiement</th>
                   <th className="py-3 pr-4 w-[18%]">Budget</th>
                   <th className="py-3 w-[12%] text-right">Actions</th>
                 </tr>
@@ -1837,10 +1846,20 @@ export default function AdminActivitePage() {
                       </td>
                       <td className="py-3.5 pr-4">
                         <span
+                          title={meta.label}
                           className={`inline-block px-2.5 py-1 rounded-md border text-[10px] font-sub font-bold uppercase tracking-wider whitespace-nowrap ${meta.badgeClass}`}
                         >
-                          {meta.label}
+                          {meta.shortLabel}
                         </span>
+                      </td>
+                      <td className="py-3.5 pr-4">
+                        {m.payment_method ? (
+                          <span className="inline-block px-2.5 py-1 rounded-md border border-white/10 bg-white/5 text-[10px] font-sub font-bold uppercase tracking-wider text-z-text/90 whitespace-nowrap">
+                            {PAYMENT_METHODS.find((p) => p.id === m.payment_method)?.label}
+                          </span>
+                        ) : (
+                          <span className="text-z-muted/50">—</span>
+                        )}
                       </td>
                       <td className="py-3.5 pr-4 tabular-nums">
                         <p className="font-sub font-bold text-white">
@@ -1849,11 +1868,6 @@ export default function AdminActivitePage() {
                         {m.status === 'en_cours' && m.deposit_cents > 0 && (
                           <p className="text-[10px] text-emerald-400">
                             Acompte : {formatEuros(m.deposit_cents)}
-                          </p>
-                        )}
-                        {m.payment_method && (
-                          <p className="text-[10px] text-z-muted mt-0.5">
-                            {PAYMENT_METHODS.find((p) => p.id === m.payment_method)?.label}
                           </p>
                         )}
                       </td>
