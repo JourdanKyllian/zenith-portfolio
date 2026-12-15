@@ -4,6 +4,7 @@ import { createClient } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
 import { verifyAdminAccessToken } from '@/lib/adminAuth';
 import { recordAdminActivity } from '@/app/actions/auditLog';
+import type { PaymentMethod } from '@/app/actions/activite';
 
 export type GiftCardStatus = 'stock' | 'active' | 'used' | 'cancelled';
 
@@ -13,6 +14,7 @@ export interface GiftCard {
   code: string;
   status: GiftCardStatus;
   amount_cents: number;
+  payment_method: PaymentMethod | null;
   buyer_name: string | null;
   recipient_name: string | null;
   notes: string | null;
@@ -28,6 +30,7 @@ export interface UpsertGiftCardInput {
   code: string;
   status: GiftCardStatus;
   amount_euros: number;
+  payment_method?: PaymentMethod | null;
   buyer_name: string;
   recipient_name: string;
   notes: string;
@@ -36,7 +39,7 @@ export interface UpsertGiftCardInput {
 }
 
 const GIFT_CARD_COLUMNS =
-  'id, code, status, amount_cents, buyer_name, recipient_name, notes, sold_at, used_at, used_for, created_at, updated_at';
+  'id, code, status, amount_cents, payment_method, buyer_name, recipient_name, notes, sold_at, used_at, used_for, created_at, updated_at';
 
 function getAdminDb(accessToken?: string | null) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -116,6 +119,7 @@ export async function generateGiftCardBatch(
       code: formatted,
       status: 'stock',
       amount_cents: amountCents,
+      payment_method: null,
       buyer_name: null,
       recipient_name: null,
       notes: null,
@@ -157,6 +161,12 @@ export async function upsertAdminGiftCard(
   if (!code) return { success: false, error: 'Le numéro de carte (ID) est obligatoire.' };
 
   const amountCents = Math.max(0, Math.round((Number(input.amount_euros) || 0) * 100));
+  const paymentMethod: PaymentMethod | null =
+    input.payment_method === 'especes' ||
+    input.payment_method === 'cheque' ||
+    input.payment_method === 'virement'
+      ? input.payment_method
+      : null;
   const now = new Date().toISOString();
 
   if (input.id) {
@@ -180,6 +190,7 @@ export async function upsertAdminGiftCard(
         code,
         status: input.status,
         amount_cents: amountCents,
+        payment_method: paymentMethod,
         buyer_name: input.buyer_name.trim() || null,
         recipient_name: input.recipient_name.trim() || null,
         notes: input.notes.trim() || null,
@@ -216,6 +227,7 @@ export async function upsertAdminGiftCard(
         code,
         status: input.status,
         amount_cents: amountCents,
+        payment_method: paymentMethod,
         buyer_name: input.buyer_name.trim() || null,
         recipient_name: input.recipient_name.trim() || null,
         notes: input.notes.trim() || null,

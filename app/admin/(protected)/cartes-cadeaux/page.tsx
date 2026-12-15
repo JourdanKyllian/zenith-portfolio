@@ -29,9 +29,16 @@ import {
   type GiftCard,
   type GiftCardStatus,
 } from '@/app/actions/giftCards';
+import type { PaymentMethod } from '@/app/actions/activite';
 
 const GIFT_CARD_COLUMNS =
-  'id, code, status, amount_cents, buyer_name, recipient_name, notes, sold_at, used_at, used_for, created_at, updated_at';
+  'id, code, status, amount_cents, payment_method, buyer_name, recipient_name, notes, sold_at, used_at, used_for, created_at, updated_at';
+
+const PAYMENT_METHODS: { id: PaymentMethod; label: string }[] = [
+  { id: 'especes', label: 'Espèces' },
+  { id: 'cheque', label: 'Chèque' },
+  { id: 'virement', label: 'Virement' },
+];
 
 const STATUS_META: Record<
   GiftCardStatus,
@@ -95,6 +102,7 @@ export default function AdminGiftCardsPage() {
   const [code, setCode] = useState('');
   const [status, setStatus] = useState<GiftCardStatus>('active');
   const [amountEuros, setAmountEuros] = useState('50');
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod | ''>('');
   const [buyerName, setBuyerName] = useState('');
   const [recipientName, setRecipientName] = useState('');
   const [notes, setNotes] = useState('');
@@ -312,6 +320,7 @@ export default function AdminGiftCardsPage() {
     setCode(nextSuggestedCode);
     setStatus('active');
     setAmountEuros('50');
+    setPaymentMethod('');
     setBuyerName('');
     setRecipientName('');
     setNotes('');
@@ -324,6 +333,7 @@ export default function AdminGiftCardsPage() {
     setCode(c.code);
     setStatus(forceActive ? 'active' : c.status);
     setAmountEuros(c.amount_cents > 0 ? String(c.amount_cents / 100) : forceActive ? '50' : '0');
+    setPaymentMethod(c.payment_method ?? '');
     setBuyerName(c.buyer_name ?? '');
     setRecipientName(c.recipient_name ?? '');
     setNotes(c.notes ?? '');
@@ -346,6 +356,7 @@ export default function AdminGiftCardsPage() {
         code,
         status,
         amount_euros: Number(amountEuros) || 0,
+        payment_method: paymentMethod || null,
         buyer_name: buyerName,
         recipient_name: recipientName,
         notes,
@@ -452,11 +463,12 @@ export default function AdminGiftCardsPage() {
       c.code,
       STATUS_META[c.status].label,
       (c.amount_cents / 100).toFixed(2),
+      PAYMENT_METHODS.find((p) => p.id === c.payment_method)?.label ?? '',
       c.buyer_name ?? '',
       c.recipient_name ?? '',
       c.used_for ?? '',
     ]);
-    const header = ['Code', 'Statut', 'Valeur (€)', 'Acheteur', 'Offert à', 'Utilisée pour'];
+    const header = ['Code', 'Statut', 'Valeur (€)', 'Mode de paiement', 'Acheteur', 'Offert à', 'Utilisée pour'];
     const csv = [header, ...rows]
       .map((line) => line.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(';'))
       .join('\n');
@@ -689,7 +701,10 @@ export default function AdminGiftCardsPage() {
                       <div className="h-6 w-20 bg-white/10 rounded-md border border-white/10" />
                     </td>
                     <td className="p-4">
-                      <div className="h-5 w-16 bg-white/10 rounded" />
+                      <div className="space-y-1.5">
+                        <div className="h-5 w-16 bg-white/10 rounded" />
+                        <div className="h-3 w-14 bg-white/5 rounded" />
+                      </div>
                     </td>
                     <td className="p-4">
                       <div className="space-y-1.5">
@@ -729,8 +744,15 @@ export default function AdminGiftCardsPage() {
                           {meta.label}
                         </span>
                       </td>
-                      <td className="p-4 font-display font-bold text-sm text-white tabular-nums">
-                        {c.amount_cents > 0 ? formatEuros(c.amount_cents) : '—'}
+                      <td className="p-4">
+                        <p className="font-display font-bold text-sm text-white tabular-nums">
+                          {c.amount_cents > 0 ? formatEuros(c.amount_cents) : '—'}
+                        </p>
+                        {c.payment_method && (
+                          <p className="text-[11px] text-z-muted mt-0.5">
+                            {PAYMENT_METHODS.find((p) => p.id === c.payment_method)?.label}
+                          </p>
+                        )}
                       </td>
                       <td className="p-4">
                         {c.buyer_name || c.recipient_name ? (
@@ -882,6 +904,24 @@ export default function AdminGiftCardsPage() {
                     className="w-full bg-z-bg border border-z-border rounded-lg px-3 py-2 text-sm font-display font-bold text-white focus:border-z-blue focus:outline-none"
                   />
                 </div>
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-[10px] uppercase font-bold tracking-widest text-z-muted block">
+                  Mode de paiement
+                </label>
+                <select
+                  value={paymentMethod}
+                  onChange={(e) => setPaymentMethod(e.target.value as PaymentMethod | '')}
+                  className="w-full bg-z-bg border border-z-border rounded-lg px-3 py-2 text-sm text-white focus:border-z-blue focus:outline-none cursor-pointer"
+                >
+                  <option value="">Non précisé</option>
+                  {PAYMENT_METHODS.map((pm) => (
+                    <option key={pm.id} value={pm.id}>
+                      {pm.label}
+                    </option>
+                  ))}
+                </select>
               </div>
 
               <div className="space-y-1.5">
