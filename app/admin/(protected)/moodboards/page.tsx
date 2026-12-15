@@ -228,32 +228,12 @@ export default function AdminMoodboardsPage() {
         />
       )}
 
-      {(missingFolderConfig || missingTable || driveError) && (
-        <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs space-y-2.5 shrink-0">
+      {(missingTable || (driveError && !missingFolderConfig)) && (
+        <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs space-y-2 shrink-0">
           <p className="font-sub font-bold uppercase tracking-wider text-amber-300 flex items-center gap-2">
             <AlertTriangle size={14} />
             Configuration requise pour les Moodboards
           </p>
-          {missingFolderConfig && (
-            <form onSubmit={handleSaveFolder} className="flex flex-col sm:flex-row gap-2 items-stretch sm:items-center">
-              <input
-                type="text"
-                required
-                value={folderUrlInput}
-                onChange={(e) => setFolderUrlInput(e.target.value)}
-                placeholder="Collez ici l'URL ou l'ID du dossier Google Drive partagé..."
-                className="flex-1 bg-z-bg border border-z-border rounded-lg px-3 py-2 text-xs text-white placeholder:text-z-muted/50 focus:border-z-blue focus:outline-none"
-              />
-              <button
-                type="submit"
-                disabled={isSavingFolder}
-                className="btn-blue px-4 py-2 rounded-lg text-[11px] font-bold uppercase tracking-wider inline-flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
-              >
-                {isSavingFolder && <Loader2 size={12} className="animate-spin" />}
-                Enregistrer le dossier
-              </button>
-            </form>
-          )}
           {missingTable && (
             <p className="text-z-text/85">
               Exécutez le script SQL de création de la table <code className="text-white">moodboards</code> dans Supabase SQL Editor.
@@ -265,8 +245,74 @@ export default function AdminMoodboardsPage() {
         </div>
       )}
 
-      {/* CONTENEUR PRINCIPAL TYPE CHATGPT */}
-      <div className="flex-1 min-h-0 flex flex-col lg:flex-row gap-3">
+      {!isLoading && missingFolderConfig ? (
+        /* ÉCRAN D'INITIALISATION : SAISIE DE L'URL DU DOSSIER DRIVE AVANT DE CONTINUER */
+        <div className="flex-1 flex items-center justify-center p-4">
+          <form
+            onSubmit={handleSaveFolder}
+            className="w-full max-w-xl rounded-2xl bg-z-card border border-z-blue/35 shadow-2xl p-6 sm:p-8 space-y-5"
+          >
+            <div className="flex items-center gap-3">
+              <div className="w-11 h-11 rounded-xl bg-z-blue/15 border border-z-blue/35 flex items-center justify-center text-z-blue shrink-0">
+                <FolderOpen size={22} />
+              </div>
+              <div>
+                <span className="font-sub text-[10px] font-bold uppercase tracking-[0.25em] text-z-blue">
+                  Première configuration
+                </span>
+                <h1 className="font-display font-bold text-xl sm:text-2xl uppercase tracking-wide text-white">
+                  Lier votre dossier Google Drive
+                </h1>
+              </div>
+            </div>
+
+            <div className="p-4 rounded-xl bg-z-bg border border-z-border space-y-2.5 text-xs text-z-text/85 leading-relaxed">
+              <p className="font-semibold text-white">Comment récupérer l&apos;URL en 3 étapes :</p>
+              <ol className="list-decimal pl-4 space-y-1.5 text-z-muted">
+                <li>
+                  Dans <strong className="text-white">Google Drive</strong>, créez un nouveau dossier dédié (par exemple{' '}
+                  <code className="text-z-blue">Moodboard</code>) et créez-y quelques Google Docs vides (qui serviront de réserve).
+                </li>
+                <li>
+                  Partagez ce dossier en <strong className="text-white">Éditeur</strong> avec l&apos;équipe, et en{' '}
+                  <strong className="text-white">Lecteur</strong> avec le compte de service Google du site.
+                </li>
+                <li>
+                  <strong className="text-white">Ouvrez ce dossier</strong> dans Google Drive, puis{' '}
+                  <strong className="text-white">copiez simplement l&apos;URL</strong> affichée dans la barre d&apos;adresse de votre navigateur (ex.{' '}
+                  <code className="text-white/80">https://drive.google.com/drive/folders/1AbC...</code>).
+                </li>
+              </ol>
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-[10px] uppercase font-bold tracking-widest text-z-muted block">
+                URL du dossier Google Drive *
+              </label>
+              <input
+                type="text"
+                required
+                autoFocus
+                value={folderUrlInput}
+                onChange={(e) => setFolderUrlInput(e.target.value)}
+                placeholder="https://drive.google.com/drive/folders/..."
+                className="w-full bg-z-bg border border-z-border rounded-xl px-3.5 py-2.5 text-sm text-white placeholder:text-z-muted/50 focus:border-z-blue focus:outline-none"
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={isSavingFolder}
+              className="w-full btn-blue py-3 px-5 rounded-xl text-xs font-bold uppercase tracking-widest inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+            >
+              {isSavingFolder && <Loader2 size={14} className="animate-spin" />}
+              Enregistrer et continuer
+            </button>
+          </form>
+        </div>
+      ) : (
+        /* CONTENEUR PRINCIPAL TYPE CHATGPT */
+        <div className="flex-1 min-h-0 flex flex-col lg:flex-row gap-3">
         {/* BARRE LATÉRALE GAUCHE : LISTE DES MOODBOARDS + POOL */}
         <aside className="w-full lg:w-72 xl:w-80 shrink-0 bg-z-card border border-z-border rounded-2xl p-3 flex flex-col gap-3 max-h-[300px] lg:max-h-none">
           <div className="flex items-center justify-between gap-2">
@@ -476,6 +522,7 @@ export default function AdminMoodboardsPage() {
           )}
         </section>
       </div>
+      )}
 
       {/* MODALE CRÉATION MOODBOARD */}
       {showCreateModal && (
