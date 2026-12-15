@@ -27,6 +27,7 @@ import {
   Calculator,
   Layers,
   Gift,
+  FileText,
 } from 'lucide-react';
 import Link from 'next/link';
 import AdminProfileSelector, {
@@ -159,6 +160,7 @@ export default function AdminProtectedLayout({
         { href: '/admin/cartes-cadeaux', icon: Gift, label: 'Cartes cadeaux' },
         { href: '/admin/clients', icon: Users, label: 'Client' },
         { href: '/admin/taches', icon: Kanban, label: 'Liste de tâches' },
+        { href: '/admin/moodboards', icon: FileText, label: 'Moodboards' },
       ],
     },
     {

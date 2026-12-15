@@ -136,3 +136,44 @@ export async function getCvAssetsFromDrive(folderUrlOrId: string): Promise<{ cvU
     return { cvUrl: null, previewUrl: null };
   }
 }
+
+export interface DriveGoogleDoc {
+  id: string;
+  name: string;
+  createdTime?: string | null;
+}
+
+/**
+ * Liste tous les documents Google Docs présents dans un dossier Drive partagé
+ * (ordonnés du plus ancien au plus récent pour une attribution séquentielle du pool).
+ */
+export async function listGoogleDocsInFolder(
+  folderUrlOrId: string
+): Promise<{ docs: DriveGoogleDoc[]; error?: string }> {
+  const folderId = extractFolderId(folderUrlOrId);
+  if (!folderId) return { docs: [], error: 'Identifiant de dossier Drive manquant.' };
+
+  try {
+    const response = await drive.files.list({
+      q: `'${folderId}' in parents and mimeType = 'application/vnd.google-apps.document' and trashed = false`,
+      fields: 'files(id, name, createdTime)',
+      orderBy: 'createdTime asc',
+      pageSize: 500,
+    });
+
+    const docs: DriveGoogleDoc[] = (response.data.files || [])
+      .filter((f): f is { id: string; name: string; createdTime?: string | null } =>
+        Boolean(f.id && f.name)
+      )
+      .map((f) => ({
+        id: f.id,
+        name: f.name,
+        createdTime: f.createdTime ?? null,
+      }));
+
+    return { docs };
+  } catch (error) {
+    console.error('Échec du listing Google Docs Drive API:', error);
+    return { docs: [], error: 'Impossible de lire le dossier Google Drive.' };
+  }
+}
