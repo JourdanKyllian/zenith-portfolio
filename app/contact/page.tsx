@@ -21,6 +21,7 @@ import {
   Layers,
   Camera,
   ChevronDown,
+  Search,
 } from 'lucide-react';
 import { sendEmail, getContactChallenge, type ContactChallenge } from '@/app/actions/sendEmail';
 import StudioLightBackdrop from '@/components/StudioLightBackdrop';
@@ -86,10 +87,42 @@ function ContactPageContent() {
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
   const [feedbackMessage, setFeedbackMessage] = useState<string | null>(null);
   const [emailCopied, setEmailCopied] = useState(false);
+  const [missionDropdownOpen, setMissionDropdownOpen] = useState(false);
+  const [missionSearch, setMissionSearch] = useState('');
 
   const challengeRef = useRef<ContactChallenge | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
+  const missionDropdownRef = useRef<HTMLDivElement>(null);
+  const missionSearchInputRef = useRef<HTMLInputElement>(null);
   const submittingRef = useRef(false);
+
+  useEffect(() => {
+    if (!missionDropdownOpen) return;
+    missionSearchInputRef.current?.focus();
+
+    const handleOutsideClick = (e: MouseEvent) => {
+      if (
+        missionDropdownRef.current &&
+        !missionDropdownRef.current.contains(e.target as Node)
+      ) {
+        setMissionDropdownOpen(false);
+        setMissionSearch('');
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setMissionDropdownOpen(false);
+        setMissionSearch('');
+      }
+    };
+
+    document.addEventListener('mousedown', handleOutsideClick);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleOutsideClick);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [missionDropdownOpen]);
 
   useEffect(() => {
     let active = true;
@@ -504,28 +537,160 @@ function ContactPageContent() {
                     </div>
                   </div>
 
-                  <div className="space-y-1.5">
-                    <label htmlFor="mission_type" className="text-[10px] uppercase font-bold tracking-widest text-z-muted ml-1">
+                  <div className="space-y-1.5" ref={missionDropdownRef}>
+                    <label
+                      htmlFor="mission_type_trigger"
+                      className="text-[10px] uppercase font-bold tracking-widest text-z-muted ml-1"
+                    >
                       Objet / Prestation souhaitée
                     </label>
-                    <select
-                      id="mission_type"
-                      name="type"
-                      value={selectedMission}
-                      onChange={(e) => setSelectedMission(e.target.value)}
-                      className="w-full bg-z-bg border border-z-border rounded-lg px-3.5 py-2.5 text-sm focus:border-z-blue focus:outline-none transition-colors"
-                    >
-                      {PRESTATION_CATEGORIES.map((cat) => (
-                        <optgroup key={cat.id} label={cat.label}>
-                          {cat.items.map((item) => (
-                            <option key={item.id} value={item.subject}>
-                              {item.title}
-                            </option>
-                          ))}
-                        </optgroup>
-                      ))}
-                      <option value="Autre">Autre / Projet sur-mesure</option>
-                    </select>
+                    <input type="hidden" name="type" value={selectedMission} />
+                    <div className="relative">
+                      <button
+                        id="mission_type_trigger"
+                        type="button"
+                        onClick={() => {
+                          setMissionDropdownOpen((prev) => {
+                            if (prev) setMissionSearch('');
+                            return !prev;
+                          });
+                        }}
+                        aria-expanded={missionDropdownOpen}
+                        aria-haspopup="listbox"
+                        className="w-full bg-z-bg border border-z-border hover:border-z-blue/50 focus:border-z-blue focus:outline-none rounded-lg px-3.5 py-2.5 text-sm text-left text-white flex items-center justify-between gap-2 transition-colors cursor-pointer"
+                      >
+                        <span className="truncate">
+                          {selectedMission === 'Autre'
+                            ? 'Autre / Projet sur-mesure'
+                            : selectedMission}
+                        </span>
+                        <ChevronDown
+                          size={15}
+                          className={`shrink-0 text-z-muted transition-transform duration-200 ${
+                            missionDropdownOpen ? 'rotate-180 text-z-blue' : ''
+                          }`}
+                        />
+                      </button>
+
+                      {missionDropdownOpen && (
+                        <div className="absolute left-0 right-0 top-full mt-1.5 z-50 rounded-xl bg-z-card border border-z-blue/40 shadow-2xl overflow-hidden">
+                          <div className="p-2 border-b border-z-border bg-z-bg/80">
+                            <div className="relative">
+                              <Search
+                                size={13}
+                                className="absolute left-2.5 top-1/2 -translate-y-1/2 text-z-muted pointer-events-none"
+                              />
+                              <input
+                                ref={missionSearchInputRef}
+                                type="text"
+                                value={missionSearch}
+                                onChange={(e) => setMissionSearch(e.target.value)}
+                                placeholder="Filtrer les prestations..."
+                                className="w-full bg-z-bg border border-z-border rounded-lg pl-8 pr-3 py-1.5 text-xs text-white placeholder:text-z-muted/60 focus:border-z-blue focus:outline-none"
+                              />
+                            </div>
+                          </div>
+
+                          <div
+                            role="listbox"
+                            className="max-h-64 overflow-y-auto custom-scrollbar p-1.5 space-y-2"
+                          >
+                            {(() => {
+                              const normalize = (s: string) =>
+                                s
+                                  .normalize('NFD')
+                                  .replace(/[\u0300-\u036f]/g, '')
+                                  .toLowerCase();
+                              const q = normalize(missionSearch.trim());
+
+                              const filteredGroups = PRESTATION_CATEGORIES.map((cat) => {
+                                const catMatches = q && normalize(cat.label).includes(q);
+                                const items = cat.items.filter(
+                                  (item) =>
+                                    !q ||
+                                    catMatches ||
+                                    normalize(item.title).includes(q) ||
+                                    (item.group ? normalize(item.group).includes(q) : false)
+                                );
+                                return { cat, items };
+                              }).filter((g) => g.items.length > 0);
+
+                              const showOther =
+                                !q ||
+                                normalize('Autre / Projet sur-mesure').includes(q);
+
+                              if (filteredGroups.length === 0 && !showOther) {
+                                return (
+                                  <p className="px-3 py-4 text-center text-xs text-z-muted">
+                                    Aucune prestation trouvée. Sélectionnez une prestation existante dans la liste.
+                                  </p>
+                                );
+                              }
+
+                              return (
+                                <>
+                                  {filteredGroups.map(({ cat, items }) => (
+                                    <div key={cat.id} className="space-y-0.5">
+                                      <p className="px-2.5 pt-1.5 pb-1 text-[10px] font-sub font-bold uppercase tracking-[0.18em] text-z-blue">
+                                        {cat.label}
+                                      </p>
+                                      {items.map((item) => {
+                                        const isSelected = selectedMission === item.subject;
+                                        return (
+                                          <button
+                                            key={item.id}
+                                            type="button"
+                                            role="option"
+                                            aria-selected={isSelected}
+                                            onClick={() => {
+                                              setSelectedMission(item.subject);
+                                              setMissionDropdownOpen(false);
+                                              setMissionSearch('');
+                                            }}
+                                            className={`w-full text-left px-2.5 py-1.5 rounded-lg text-xs flex items-center justify-between gap-2 transition-colors cursor-pointer ${
+                                              isSelected
+                                                ? 'bg-z-blue text-white font-semibold'
+                                                : 'text-z-text/85 hover:bg-white/[0.06] hover:text-white'
+                                            }`}
+                                          >
+                                            <span className="truncate">{item.title}</span>
+                                            {isSelected && <Check size={13} className="shrink-0" />}
+                                          </button>
+                                        );
+                                      })}
+                                    </div>
+                                  ))}
+                                  {showOther && (
+                                    <div className="pt-1 border-t border-z-border/60">
+                                      <button
+                                        type="button"
+                                        role="option"
+                                        aria-selected={selectedMission === 'Autre'}
+                                        onClick={() => {
+                                          setSelectedMission('Autre');
+                                          setMissionDropdownOpen(false);
+                                          setMissionSearch('');
+                                        }}
+                                        className={`w-full text-left px-2.5 py-1.5 rounded-lg text-xs flex items-center justify-between gap-2 transition-colors cursor-pointer ${
+                                          selectedMission === 'Autre'
+                                            ? 'bg-z-blue text-white font-semibold'
+                                            : 'text-z-muted hover:bg-white/[0.06] hover:text-white'
+                                        }`}
+                                      >
+                                        <span>Autre / Projet sur-mesure</span>
+                                        {selectedMission === 'Autre' && (
+                                          <Check size={13} className="shrink-0" />
+                                        )}
+                                      </button>
+                                    </div>
+                                  )}
+                                </>
+                              );
+                            })()}
+                          </div>
+                        </div>
+                      )}
+                    </div>
                   </div>
 
                   <div className="space-y-1.5">
