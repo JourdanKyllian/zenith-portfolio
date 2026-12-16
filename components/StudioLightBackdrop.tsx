@@ -8,6 +8,9 @@ const FADE_BOTTOM_MASK =
 const FADE_TOP_BOTTOM_MASK =
   'linear-gradient(to bottom, transparent 0%, black 12%, black 90%, transparent 100%)';
 
+const SUBTLE_GRAIN_SVG =
+  "url(\"data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.95' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E\")";
+
 /**
  * Faisceau prismatique de studio inspiré de la carte de visite Zenith :
  * liseré ambre/cuivre subtil à gauche, cœur blanc-glace lumineux au centre,
@@ -17,6 +20,13 @@ const FADE_TOP_BOTTOM_MASK =
  */
 const BUSINESS_CARD_BEAM_GRADIENT =
   'linear-gradient(122deg, transparent 22%, rgba(214, 122, 42, 0.10) 31%, rgba(242, 166, 86, 0.13) 35%, rgba(190, 224, 255, 0.25) 40%, rgba(255, 255, 255, 0.30) 43.5%, rgba(165, 212, 255, 0.24) 47%, rgba(56, 138, 240, 0.18) 54%, rgba(0, 102, 225, 0.08) 63%, transparent 74%)';
+
+/**
+ * Second rayon optique de la carte/Insta partant de la même source en haut à droite
+ * et s'ouvrant légèrement vers le bas-droit (lueur ambre/or douce + saphir).
+ */
+const SECONDARY_FAN_BEAM_GRADIENT =
+  'linear-gradient(172deg, transparent 58%, rgba(56, 138, 240, 0.08) 63%, rgba(242, 166, 86, 0.13) 68%, rgba(255, 224, 175, 0.12) 71%, rgba(44, 110, 215, 0.08) 76%, transparent 83%)';
 
 /**
  * Halos optiques de lanternes tungstène hors-focus (cœur filament chaud très doux
@@ -122,6 +132,16 @@ export default function StudioLightBackdrop({
           }}
         />
 
+        {/* Second faisceau en éventail depuis la source haute (style carte / Insta) */}
+        <div
+          className="absolute inset-x-0 top-0 h-[920px]"
+          style={{
+            maskImage: FADE_BOTTOM_MASK,
+            WebkitMaskImage: FADE_BOTTOM_MASK,
+            background: SECONDARY_FAN_BEAM_GRADIENT,
+          }}
+        />
+
         {/* Prolongement doux du faisceau unique sur la descente de l'accueil */}
         <div
           className="absolute inset-x-0 top-[760px] h-[1400px]"
@@ -144,6 +164,12 @@ export default function StudioLightBackdrop({
 
         {/* Lanternes chaudes hors-focus réparties sur la hauteur et les côtés */}
         <LanternBokehLayer extended />
+
+        {/* Grain cinéma très léger pour la texture sans bruit marqué */}
+        <div
+          className="absolute inset-0 opacity-[0.014] mix-blend-overlay"
+          style={{ backgroundImage: SUBTLE_GRAIN_SVG }}
+        />
       </div>
     );
   }
@@ -174,6 +200,12 @@ export default function StudioLightBackdrop({
         />
 
         <LanternBokehLayer extended />
+
+        {/* Grain cinéma très léger */}
+        <div
+          className="absolute inset-0 opacity-[0.014] mix-blend-overlay"
+          style={{ backgroundImage: SUBTLE_GRAIN_SVG }}
+        />
       </div>
     );
   }
