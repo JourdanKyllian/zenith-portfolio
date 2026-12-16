@@ -14,219 +14,28 @@ import {
   Check,
   ExternalLink,
   Clapperboard,
-  Sparkles,
-  Video,
+  Palette,
+  Share2,
+  Printer,
+  Compass,
   Layers,
   Camera,
   ChevronDown,
 } from 'lucide-react';
 import { sendEmail, getContactChallenge, type ContactChallenge } from '@/app/actions/sendEmail';
 import StudioLightBackdrop from '@/components/StudioLightBackdrop';
+import { PRESTATION_CATEGORIES } from '@/config/prestations';
 
 type ContactTab = 'contact' | 'prestations';
 
-interface PrestationItem {
-  id: string;
-  title: string;
-  missionType: string;
-  summary: string;
-  deliverables: string[];
-  formats: string[];
-}
-
-interface PrestationCategory {
-  id: string;
-  label: string;
-  icon: typeof Clapperboard;
-  items: PrestationItem[];
-}
-
-const PRESTATION_CATEGORIES: PrestationCategory[] = [
-  {
-    id: 'video',
-    label: 'Production Vidéo',
-    icon: Clapperboard,
-    items: [
-      {
-        id: 'clips',
-        title: 'Clips & Vidéos Musicales',
-        missionType: 'Cadrage / Captation',
-        summary:
-          'Réalisation complète de clips artistiques et sessions live, de la préparation du tournage au rendu cinéma.',
-        deliverables: [
-          'Repérage, découpage technique et direction artistique',
-          'Captation 4K stabilisée et éclairage studio / extérieur',
-          'Montage rythmé, étalonnage cinéma et exports multi-formats',
-        ],
-        formats: ['4K Cinéma', '16:9 YouTube', 'Teasers 9:16'],
-      },
-      {
-        id: 'aftermovie',
-        title: 'Aftermovies & Événementiel',
-        missionType: 'Cadrage / Captation',
-        summary:
-          'Immersion au cœur de vos événements (concerts, tournois sportifs, soirées, salons) pour capturer l’énergie du moment.',
-        deliverables: [
-          'Captation terrain multi-angles et prise d’ambiance sonore',
-          'Montage dynamique avec sound design et transitions fluides',
-          'Livraison rapide de formats courts pour relayer l’événement',
-        ],
-        formats: ['Aftermovie complet', 'Reels / TikTok', 'Stories'],
-      },
-      {
-        id: 'brand-film',
-        title: 'Films de Marque & Publicité',
-        missionType: 'Cadrage / Captation',
-        summary:
-          'Mise en valeur de votre entreprise, savoir-faire ou produit avec une esthétique soignée et percutante.',
-        deliverables: [
-          'Script, interviews dirigées et plans d’illustration',
-          'Captation audio claire (micros cravate / perche) et lumière studio',
-          'Version principale + déclinaisons publicitaires courtes',
-        ],
-        formats: ['Spot 30–60 s', 'Site web', 'Réseaux sociaux'],
-      },
-    ],
-  },
-  {
-    id: 'postprod',
-    label: 'Post-Production & Montage',
-    icon: Video,
-    items: [
-      {
-        id: 'montage-reseaux',
-        title: 'Montage Vidéo (YouTube, Reels, TikTok)',
-        missionType: 'Montage Vidéo / Post-prod',
-        summary:
-          'Montage sur-mesure à partir de vos rushs pour maximiser la rétention et le rythme sur chaque plateforme.',
-        deliverables: [
-          'Dérushage, structuration narrative et coupes dynamiques',
-          'Sous-titrage animé, sound design et musiques libres de droits',
-          'Étalonnage harmonisé et export optimisé sans perte de qualité',
-        ],
-        formats: ['9:16 Vertical', '16:9 YouTube', '1:1 Carré'],
-      },
-      {
-        id: 'etalonnage-mix',
-        title: 'Étalonnage & Sound Design',
-        missionType: 'Montage Vidéo / Post-prod',
-        summary:
-          'Sublimation colorimétrique et travail sonore avancé pour donner une identité cinéma à vos séquences.',
-        deliverables: [
-          'Harmonisation multi-caméras et création d’une ambiance couleur',
-          'Nettoyage audio des voix, bruitages et spatialisation',
-          'Export master haute qualité prêt pour diffusion',
-        ],
-        formats: ['Rec.709', 'ProRes / H.264', 'Master Web'],
-      },
-      {
-        id: 'motion-habillage',
-        title: 'Motion Design & Habillage',
-        missionType: 'Montage Vidéo / Post-prod',
-        summary:
-          'Création de titres animés, intros/outros et éléments graphiques intégrés directement à vos vidéos.',
-        deliverables: [
-          'Titrages animés, lower-thirds et transitions sur-mesure',
-          'Animation de votre logo et génériques de chaîne',
-          'Modèles réutilisables pour vos prochaines publications',
-        ],
-        formats: ['Transparent Alpha', 'Full HD / 4K', 'Templates'],
-      },
-    ],
-  },
-  {
-    id: 'photo',
-    label: 'Photographie & Retouche',
-    icon: Camera,
-    items: [
-      {
-        id: 'photo-event',
-        title: 'Shooting Événementiel & Concerts',
-        missionType: 'Autre',
-        summary:
-          'Reportage photo discret et réactif en conditions lumineuses exigeantes (scène, club, événement sportif).',
-        deliverables: [
-          'Couverture complète des temps forts et coulisses',
-          'Tri sélectif et développement colorimétrique homogène',
-          'Galerie privée haute définition prête au téléchargement',
-        ],
-        formats: ['HD Web', 'Haute Définition Print', 'Sélection express'],
-      },
-      {
-        id: 'photo-portrait',
-        title: 'Portraits, Sport & Corporate',
-        missionType: 'Autre',
-        summary:
-          'Séances photo dirigées pour artistes, athlètes, équipes ou dirigeants souhaitant une image forte.',
-        deliverables: [
-          'Direction de pose et mise en lumière studio ou extérieure',
-          'Sélection des meilleurs clichés avec vous',
-          'Retouches naturelles de peau, textures et contrastes',
-        ],
-        formats: ['Dossier presse', 'Réseaux sociaux', 'Affiches'],
-      },
-      {
-        id: 'retouche-photo',
-        title: 'Retouches Photographiques Avancées',
-        missionType: 'Design Graphique',
-        summary:
-          'Traitement, nettoyage et colorimétrie avancée sur vos séries de photos existantes.',
-        deliverables: [
-          'Correction d’exposition, colorimétrie et netteté',
-          'Suppression d’éléments gênants et détourages propres',
-          'Livraison calibrée pour le web et l’impression',
-        ],
-        formats: ['JPEG / PNG', 'TIFF Print', 'Formats sociaux'],
-      },
-    ],
-  },
-  {
-    id: 'branding',
-    label: 'Identité & Stratégie',
-    icon: Sparkles,
-    items: [
-      {
-        id: 'branding-logo',
-        title: 'Identité Visuelle, Logos & Chartes',
-        missionType: 'Design Graphique',
-        summary:
-          'Conception d’une identité forte et mémorable pour affirmer votre univers visuel sur tous vos supports.',
-        deliverables: [
-          'Création de logo principal et déclinaisons (monochrome, icône)',
-          'Palette de couleurs, typographies et règles d’usage',
-          'Fichiers vectoriels et kits prêts pour le web et le print',
-        ],
-        formats: ['SVG / Vectoriel', 'PDF Charte', 'PNG Transparent'],
-      },
-      {
-        id: 'affiches-pochettes',
-        title: 'Affiches, Pochettes & Miniatures',
-        missionType: 'Design Graphique',
-        summary:
-          'Visuels clés à fort impact pensés pour capter l’attention sur les plateformes de streaming, YouTube et en affichage.',
-        deliverables: [
-          'Pochettes d’albums/singles, affiches de spectacles ou tournois',
-          'Miniatures YouTube et bannières adaptées aux différents écrans',
-          'Fichiers sources HD et déclinaisons formats stories',
-        ],
-        formats: ['3000×3000 px', 'A3 / A2 Print', '16:9 YouTube'],
-      },
-      {
-        id: 'social-strategy',
-        title: 'Stratégie & Contenu Social Media',
-        missionType: 'Autre',
-        summary:
-          'Accompagnement éditorial et production de séries de contenus réguliers pour développer votre audience.',
-        deliverables: [
-          'Audit de votre présence visuelle et axes d’amélioration',
-          'Planification de formats récurrents adaptés à votre cible',
-          'Coordination créative entre photo, vidéo et graphisme',
-        ],
-        formats: ['Calendrier éditorial', 'Packs mensuels', 'Suivi créatif'],
-      },
-    ],
-  },
-];
+const CATEGORY_ICONS: Record<string, typeof Clapperboard> = {
+  graphisme: Palette,
+  audiovisuel: Clapperboard,
+  photographie: Camera,
+  'reseaux-sociaux': Share2,
+  impression: Printer,
+  strategie: Compass,
+};
 
 /**
  * Résout le défi Proof-of-Work SHA-256 côté navigateur via Web Crypto API (sans cookie).
@@ -254,7 +63,9 @@ function ContactPageContent() {
   const [activeTab, setActiveTab] = useState<ContactTab>(() =>
     searchParams.get('tab') === 'prestations' ? 'prestations' : 'contact'
   );
-  const [selectedMission, setSelectedMission] = useState('Montage Vidéo / Post-prod');
+  const [selectedMission, setSelectedMission] = useState(
+    PRESTATION_CATEGORIES[0].items[0].subject
+  );
 
   const [openCategoryId, setOpenCategoryId] = useState<string>(PRESTATION_CATEGORIES[0].id);
   const [selectedPrestationId, setSelectedPrestationId] = useState<string>(
@@ -414,7 +225,7 @@ function ContactPageContent() {
               <aside className="lg:col-span-5 rounded-2xl bg-z-card border border-z-border divide-y divide-z-border overflow-hidden shadow-xl">
                 {PRESTATION_CATEGORIES.map((cat) => {
                   const isOpen = openCategoryId === cat.id;
-                  const CatIcon = cat.icon;
+                  const CatIcon = CATEGORY_ICONS[cat.id] ?? Layers;
                   return (
                     <div key={cat.id}>
                       <button
@@ -450,22 +261,31 @@ function ContactPageContent() {
                       </button>
 
                       {isOpen && (
-                        <div className="bg-z-bg/60 border-t border-z-border/60 p-2 space-y-1">
-                          {cat.items.map((item) => {
+                        <div className="bg-z-bg/60 border-t border-z-border/60 p-2 space-y-1 max-h-[380px] overflow-y-auto custom-scrollbar">
+                          {cat.items.map((item, idx) => {
                             const active = selectedPrestation.item.id === item.id;
+                            const showGroupHeader =
+                              item.group &&
+                              (idx === 0 || cat.items[idx - 1]?.group !== item.group);
                             return (
-                              <button
-                                key={item.id}
-                                type="button"
-                                onClick={() => setSelectedPrestationId(item.id)}
-                                className={`w-full text-left px-3 py-2.5 rounded-xl text-xs font-medium transition-all cursor-pointer flex items-center justify-between gap-2 ${
-                                  active
-                                    ? 'bg-z-blue text-white shadow-md shadow-z-blue/20 font-semibold'
-                                    : 'text-z-muted hover:text-white hover:bg-white/[0.04]'
-                                }`}
-                              >
-                                <span className="truncate">{item.title}</span>
-                              </button>
+                              <div key={item.id}>
+                                {showGroupHeader && (
+                                  <p className="px-3 pt-2 pb-1 text-[10px] font-sub font-bold uppercase tracking-[0.18em] text-z-blue/80">
+                                    {item.group}
+                                  </p>
+                                )}
+                                <button
+                                  type="button"
+                                  onClick={() => setSelectedPrestationId(item.id)}
+                                  className={`w-full text-left px-3 py-2 rounded-xl text-xs font-medium transition-all cursor-pointer flex items-center justify-between gap-2 ${
+                                    active
+                                      ? 'bg-z-blue text-white shadow-md shadow-z-blue/20 font-semibold'
+                                      : 'text-z-muted hover:text-white hover:bg-white/[0.04]'
+                                  }`}
+                                >
+                                  <span className="truncate">{item.title}</span>
+                                </button>
+                              </div>
                             );
                           })}
                         </div>
@@ -480,12 +300,19 @@ function ContactPageContent() {
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <span className="inline-flex items-center gap-2 font-sub text-[10px] font-bold uppercase tracking-[0.2em] text-z-blue bg-z-blue/10 border border-z-blue/25 px-3 py-1 rounded-full">
                     {(() => {
-                      const ActiveIcon = selectedPrestation.category.icon;
+                      const ActiveIcon =
+                        CATEGORY_ICONS[selectedPrestation.category.id] ?? Layers;
                       return <ActiveIcon className="w-3.5 h-3.5 text-z-blue" />;
                     })()}
                     {selectedPrestation.category.label}
                   </span>
-                  <Layers size={16} className="text-z-muted/40" />
+                  {selectedPrestation.item.group ? (
+                    <span className="text-[10px] font-sub uppercase tracking-wider text-z-muted">
+                      {selectedPrestation.item.group}
+                    </span>
+                  ) : (
+                    <Layers size={16} className="text-z-muted/40" />
+                  )}
                 </div>
 
                 <div className="space-y-2.5">
@@ -531,7 +358,7 @@ function ContactPageContent() {
                   </span>
                   <button
                     type="button"
-                    onClick={() => handleSelectPrestation(selectedPrestation.item.missionType)}
+                    onClick={() => handleSelectPrestation(selectedPrestation.item.subject)}
                     className="btn-blue px-6 py-3 rounded-xl font-sub text-[10px] font-bold uppercase tracking-[0.2em] cursor-pointer"
                   >
                     Demander un devis
@@ -679,19 +506,25 @@ function ContactPageContent() {
 
                   <div className="space-y-1.5">
                     <label htmlFor="mission_type" className="text-[10px] uppercase font-bold tracking-widest text-z-muted ml-1">
-                      Type de mission
+                      Objet / Prestation souhaitée
                     </label>
                     <select
                       id="mission_type"
                       name="type"
                       value={selectedMission}
                       onChange={(e) => setSelectedMission(e.target.value)}
-                      className="w-full bg-z-bg border border-z-border rounded-lg px-3.5 py-2.5 text-sm focus:border-z-blue focus:outline-none transition-colors appearance-none"
+                      className="w-full bg-z-bg border border-z-border rounded-lg px-3.5 py-2.5 text-sm focus:border-z-blue focus:outline-none transition-colors"
                     >
-                      <option>Montage Vidéo / Post-prod</option>
-                      <option>Cadrage / Captation</option>
-                      <option>Design Graphique</option>
-                      <option>Autre</option>
+                      {PRESTATION_CATEGORIES.map((cat) => (
+                        <optgroup key={cat.id} label={cat.label}>
+                          {cat.items.map((item) => (
+                            <option key={item.id} value={item.subject}>
+                              {item.title}
+                            </option>
+                          ))}
+                        </optgroup>
+                      ))}
+                      <option value="Autre">Autre / Projet sur-mesure</option>
                     </select>
                   </div>
 

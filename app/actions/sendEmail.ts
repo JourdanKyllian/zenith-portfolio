@@ -4,6 +4,7 @@ import crypto from 'node:crypto';
 import { Resend } from 'resend';
 import { headers } from 'next/headers';
 import { supabase } from '@/lib/supabase';
+import { ALLOWED_CONTACT_SUBJECTS } from '@/config/prestations';
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
@@ -24,12 +25,7 @@ function registerConsumedSalt(salt: string): boolean {
   return true;
 }
 
-const ALLOWED_MISSION_TYPES = new Set<string>([
-  'Montage Vidéo / Post-prod',
-  'Cadrage / Captation',
-  'Design Graphique',
-  'Autre',
-]);
+const ALLOWED_MISSION_TYPES = ALLOWED_CONTACT_SUBJECTS;
 
 const BLOCKED_EMAIL_DOMAINS = new Set<string>([
   'probox.my.id',
