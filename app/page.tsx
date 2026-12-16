@@ -76,16 +76,15 @@ export default async function Home() {
 
   return (
     <main className="min-h-screen bg-z-bg overflow-x-hidden flex flex-col relative">
+      <StudioLightBackdrop variant="home" />
+
       <Hero 
         categoriesCount={categoriesCount || 0} 
         yearsOfExperience={yearsOfExperience} 
         marqueeProjects={marqueeProjects}
       />
 
-      <div className="relative">
-        <StudioLightBackdrop variant="section" />
-
-        <section className="max-w-7xl mx-auto px-6 py-16 w-full relative z-10">
+      <section className="max-w-7xl mx-auto px-6 py-16 w-full relative z-10">
         <div className="flex flex-col md:flex-row justify-between items-end mb-16 gap-8">
           <div className="max-w-xl">
             <span className="font-sub text-z-blue text-[10px] font-bold uppercase tracking-[0.4em] mb-4 block">Sélection</span>
@@ -113,7 +112,7 @@ export default async function Home() {
         <GoogleReviewsSection />
       </div>
 
-      <section className="py-32 lg:py-48 bg-linear-to-b from-transparent via-z-night/70 to-z-night text-center px-6 relative overflow-hidden grow flex flex-col justify-center z-10">
+      <section className="py-32 lg:py-48 bg-transparent text-center px-6 relative overflow-hidden grow flex flex-col justify-center z-10">
         <div className="max-w-3xl mx-auto relative z-10">
           <span className="font-sub text-z-blue text-[10px] font-bold uppercase tracking-[0.5em] mb-8 block">Collaborons</span>
           <h2 className="font-display font-bold text-4xl sm:text-7xl text-z-text uppercase mb-10 tracking-tighter leading-[0.9]">
@@ -125,7 +124,6 @@ export default async function Home() {
           </Link>
         </div>
       </section>
-      </div>
     </main>
   );
 }

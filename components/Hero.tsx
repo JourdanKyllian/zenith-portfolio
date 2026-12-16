@@ -8,7 +8,6 @@ import { Swiper, SwiperSlide } from 'swiper/react';
 import { Autoplay } from 'swiper/modules';
 
 import 'swiper/css';
-import StudioLightBackdrop from '@/components/StudioLightBackdrop';
 
 interface MarqueeProject {
   url: string;
@@ -70,21 +69,23 @@ export default function Hero({ categoriesCount, marqueeProjects = [] }: HeroProp
   return (
     <section className="relative min-h-screen flex flex-col items-center justify-center text-center px-4 pt-28 pb-8 overflow-hidden">
       
-      {/* SHOWREEL VIDEO */}
-      <div className="absolute inset-0 z-0 bg-z-bg">
+      {/* SHOWREEL VIDEO (fondu doux vers le bas sans coupure opaque) */}
+      <div
+        className="absolute inset-0 z-0 pointer-events-none"
+        style={{
+          maskImage: 'linear-gradient(to bottom, black 0%, black 68%, transparent 100%)',
+          WebkitMaskImage: 'linear-gradient(to bottom, black 0%, black 68%, transparent 100%)',
+        }}
+      >
         <video
           autoPlay loop muted playsInline
           className="absolute inset-0 w-full h-full object-cover opacity-25 grayscale-40"
         >
           <source src="/showreel.webm" type="video/webm" />
         </video>
-        <div className="absolute inset-0 bg-z-bg/50 mix-blend-multiply" />
-        <div className="absolute inset-0 bg-radial from-transparent via-z-bg/70 to-z-bg" />
-        <div className="absolute bottom-0 left-0 right-0 h-48 bg-linear-to-t from-z-bg to-transparent" />
+        <div className="absolute inset-0 bg-z-bg/35 mix-blend-multiply" />
+        <div className="absolute inset-0 bg-radial from-transparent via-z-bg/45 to-transparent" />
       </div>
-
-      <div className="diag-lines z-0 opacity-40"></div>
-      <StudioLightBackdrop variant="hero" />
 
       <div className="animate-fade-in relative z-10 mb-8">
         <span className="font-sub text-z-blue/90 text-[10px] font-bold uppercase tracking-[0.32em] border-b border-z-blue/30 pb-1.5">

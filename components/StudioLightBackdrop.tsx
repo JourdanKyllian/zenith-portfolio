@@ -1,20 +1,89 @@
 interface StudioLightBackdropProps {
-  variant?: 'hero' | 'section' | 'warm';
+  variant?: 'home' | 'hero' | 'section' | 'warm';
 }
 
 const FADE_BOTTOM_MASK =
-  'linear-gradient(to bottom, black 0%, black 58%, transparent 100%)';
+  'linear-gradient(to bottom, black 0%, black 68%, transparent 100%)';
 
-const FADE_BOTH_MASK =
-  'linear-gradient(to bottom, transparent 0%, black 14%, black 84%, transparent 100%)';
+const FADE_TOP_BOTTOM_MASK =
+  'linear-gradient(to bottom, transparent 0%, black 10%, black 90%, transparent 100%)';
 
 const FILM_GRAIN_SVG =
   "url(\"data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E\")";
 
 /**
- * Éclairage directionnel de studio inspiré de la carte de visite (faisceau rasant diagonal
- * sur noir mat texturé) et de l'ambiance tungstène chaleureuse de la signature mail,
- * sans halos flottants artificiels.
+ * Faisceau prismatique de studio inspiré de la carte de visite Zenith :
+ * liseré ambre/cuivre subtil à gauche, cœur blanc-glace lumineux au centre,
+ * diffusion bleu saphir à droite.
+ */
+const BUSINESS_CARD_BEAM_GRADIENT =
+  'linear-gradient(122deg, transparent 22%, rgba(214, 122, 42, 0.10) 31%, rgba(242, 166, 86, 0.13) 35%, rgba(190, 224, 255, 0.25) 40%, rgba(255, 255, 255, 0.30) 43.5%, rgba(165, 212, 255, 0.24) 47%, rgba(56, 138, 240, 0.18) 54%, rgba(0, 102, 225, 0.08) 63%, transparent 74%)';
+
+/**
+ * Halos optiques de lanternes tungstène hors-focus (cœur filament chaud très doux
+ * + diffusion optique progressive sur les bords, sans taches saturées).
+ */
+function LanternBokehLayer({ extended = false }: { extended?: boolean }) {
+  return (
+    <>
+      {/* Lanterne gauche supérieure (chaleur douce pour combler le noir latéral) */}
+      <div
+        className="absolute -left-24 top-[18%] w-[520px] h-[520px] rounded-full"
+        style={{
+          background:
+            'radial-gradient(circle, rgba(255, 232, 196, 0.11) 0%, rgba(235, 148, 66, 0.07) 26%, rgba(175, 88, 28, 0.03) 52%, transparent 74%)',
+          filter: 'blur(18px)',
+        }}
+      />
+      {/* Lanterne droite supérieure / médiane */}
+      <div
+        className="absolute -right-24 top-[26%] w-[560px] h-[560px] rounded-full"
+        style={{
+          background:
+            'radial-gradient(circle, rgba(255, 228, 188, 0.09) 0%, rgba(224, 138, 58, 0.06) 28%, rgba(44, 110, 210, 0.04) 54%, transparent 76%)',
+          filter: 'blur(22px)',
+        }}
+      />
+
+      {extended && (
+        <>
+          {/* Lanterne droite milieu de page (Dernières Créations) */}
+          <div
+            className="absolute -right-16 top-[48%] w-[620px] h-[620px] rounded-full"
+            style={{
+              background:
+                'radial-gradient(circle, rgba(255, 235, 200, 0.10) 0%, rgba(232, 144, 60, 0.075) 25%, rgba(168, 82, 24, 0.03) 54%, transparent 76%)',
+              filter: 'blur(20px)',
+            }}
+          />
+          {/* Lanterne gauche basse (Avis Google) */}
+          <div
+            className="absolute -left-20 top-[68%] w-[640px] h-[640px] rounded-full"
+            style={{
+              background:
+                'radial-gradient(circle, rgba(255, 230, 192, 0.10) 0%, rgba(228, 138, 56, 0.07) 26%, rgba(160, 78, 22, 0.03) 54%, transparent 76%)',
+              filter: 'blur(22px)',
+            }}
+          />
+          {/* Halo saphir + tungstène doux en bas de page (Collaborons) */}
+          <div
+            className="absolute left-1/2 -translate-x-1/2 bottom-[2%] w-[900px] h-[520px] rounded-full"
+            style={{
+              background:
+                'radial-gradient(ellipse at center, rgba(242, 162, 78, 0.08) 0%, rgba(36, 112, 220, 0.07) 42%, transparent 74%)',
+              filter: 'blur(24px)',
+            }}
+          />
+        </>
+      )}
+    </>
+  );
+}
+
+/**
+ * Éclairage directionnel de studio inspiré de la carte de visite (puits lumineux
+ * prismatique large) associé à une diffusion continue de lanternes chaudes hors-focus,
+ * sans coupures nettes entre les sections.
  */
 export default function StudioLightBackdrop({
   variant = 'section',
@@ -23,23 +92,67 @@ export default function StudioLightBackdrop({
     return (
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-[780px] overflow-hidden z-[1]"
+        className="pointer-events-none absolute inset-x-0 top-0 h-[860px] overflow-hidden z-[1]"
         style={{
           maskImage: FADE_BOTTOM_MASK,
           WebkitMaskImage: FADE_BOTTOM_MASK,
         }}
       >
-        {/* Faisceau rasant diagonal unique (carte de visite) avec cœur blanc lumineux */}
+        <div
+          className="absolute inset-0"
+          style={{ background: BUSINESS_CARD_BEAM_GRADIENT }}
+        />
+        <LanternBokehLayer />
+        <div
+          className="absolute inset-0 opacity-[0.035] mix-blend-overlay"
+          style={{ backgroundImage: FILM_GRAIN_SVG }}
+        />
+      </div>
+    );
+  }
+
+  if (variant === 'home') {
+    return (
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 overflow-hidden z-[1]"
+      >
+        {/* Puits lumineux principal en haut (carte de visite), fondu doux sans coupure */}
+        <div
+          className="absolute inset-x-0 top-0 h-[1080px]"
+          style={{
+            maskImage: FADE_BOTTOM_MASK,
+            WebkitMaskImage: FADE_BOTTOM_MASK,
+            background: BUSINESS_CARD_BEAM_GRADIENT,
+          }}
+        />
+
+        {/* Prolongement doux du faisceau unique sur toute la descente de l'accueil */}
+        <div
+          className="absolute inset-0"
+          style={{
+            maskImage: FADE_TOP_BOTTOM_MASK,
+            WebkitMaskImage: FADE_TOP_BOTTOM_MASK,
+            background:
+              'linear-gradient(122deg, transparent 28%, rgba(224, 138, 58, 0.035) 38%, rgba(160, 206, 255, 0.075) 45%, rgba(56, 138, 240, 0.05) 54%, transparent 68%)',
+          }}
+        />
+
+        {/* Voile chaud continu sur toute la longueur pour éviter le noir plat */}
         <div
           className="absolute inset-0"
           style={{
             background:
-              'linear-gradient(118deg, transparent 25%, rgba(64, 142, 240, 0.08) 36%, rgba(185, 220, 255, 0.22) 43%, rgba(255, 255, 255, 0.20) 45.5%, rgba(165, 210, 255, 0.15) 48%, rgba(0, 110, 235, 0.07) 54%, transparent 65%)',
+              'linear-gradient(180deg, transparent 0%, rgba(24, 16, 10, 0.28) 28%, rgba(42, 24, 11, 0.42) 55%, rgba(34, 20, 12, 0.36) 80%, rgba(10, 14, 28, 0.30) 100%)',
           }}
         />
-        {/* Grain mat subtil pour supprimer le banding */}
+
+        {/* Lanternes chaudes hors-focus réparties sur la hauteur et les côtés */}
+        <LanternBokehLayer extended />
+
+        {/* Grain cinéma mat */}
         <div
-          className="absolute inset-0 opacity-[0.035] mix-blend-overlay"
+          className="absolute inset-0 opacity-[0.032] mix-blend-overlay"
           style={{ backgroundImage: FILM_GRAIN_SVG }}
         />
       </div>
@@ -52,38 +165,26 @@ export default function StudioLightBackdrop({
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 overflow-hidden z-0"
       >
-        {/* Faisceau rasant studio en haut de page avec cœur blanc marqué */}
+        {/* Faisceau unique carte de visite en haut de page */}
         <div
-          className="absolute inset-x-0 top-0 h-[780px]"
+          className="absolute inset-x-0 top-0 h-[920px]"
           style={{
             maskImage: FADE_BOTTOM_MASK,
             WebkitMaskImage: FADE_BOTTOM_MASK,
-            background:
-              'linear-gradient(118deg, transparent 25%, rgba(64, 142, 240, 0.08) 36%, rgba(185, 220, 255, 0.21) 43%, rgba(255, 255, 255, 0.18) 45.5%, rgba(165, 210, 255, 0.14) 48%, rgba(0, 110, 235, 0.07) 54%, transparent 65%)',
+            background: BUSINESS_CARD_BEAM_GRADIENT,
           }}
         />
 
-        {/* Lavis tungstène continu (ambiance chaude de fond sans taches/blobs) */}
+        {/* Lavis tungstène continu sans coupure sur toute la hauteur */}
         <div
           className="absolute inset-0"
           style={{
-            maskImage: FADE_BOTH_MASK,
-            WebkitMaskImage: FADE_BOTH_MASK,
             background:
-              'linear-gradient(180deg, transparent 8%, rgba(38, 22, 9, 0.42) 32%, rgba(48, 26, 10, 0.52) 58%, rgba(28, 16, 8, 0.36) 84%, transparent 100%)',
+              'linear-gradient(180deg, transparent 0%, rgba(38, 22, 9, 0.36) 32%, rgba(48, 26, 10, 0.46) 62%, rgba(24, 15, 10, 0.34) 88%, transparent 100%)',
           }}
         />
 
-        {/* Profondeur centrale tungstène très large et diffuse */}
-        <div
-          className="absolute inset-x-0 top-[28%] h-[960px]"
-          style={{
-            maskImage: FADE_BOTH_MASK,
-            WebkitMaskImage: FADE_BOTH_MASK,
-            background:
-              'radial-gradient(ellipse 95% 48% at 50% 50%, rgba(204, 118, 34, 0.10) 0%, rgba(140, 74, 18, 0.04) 55%, transparent 82%)',
-          }}
-        />
+        <LanternBokehLayer extended />
 
         {/* Grain cinéma mat */}
         <div
@@ -98,16 +199,13 @@ export default function StudioLightBackdrop({
     <div
       aria-hidden="true"
       className="pointer-events-none absolute inset-0 overflow-hidden z-0"
-      style={{
-        maskImage: FADE_BOTH_MASK,
-        WebkitMaskImage: FADE_BOTH_MASK,
-      }}
     >
       <div
-        className="absolute inset-x-0 top-0 h-[780px]"
+        className="absolute inset-x-0 top-0 h-[860px]"
         style={{
-          background:
-            'linear-gradient(118deg, transparent 27%, rgba(64, 142, 240, 0.07) 39%, rgba(190, 222, 255, 0.17) 44.5%, rgba(255, 255, 255, 0.14) 47%, transparent 61%)',
+          maskImage: FADE_BOTTOM_MASK,
+          WebkitMaskImage: FADE_BOTTOM_MASK,
+          background: BUSINESS_CARD_BEAM_GRADIENT,
         }}
       />
       <div

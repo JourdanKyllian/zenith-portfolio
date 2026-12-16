@@ -9,6 +9,7 @@ import BackToGalleryLink from '@/components/project/BackToGalleryLink';
 import { CategoryBadge } from '@/components/CategoryBadge';
 import SocialLinks from '@/components/SocialLinks';
 import { AVAILABLE_SOCIALS } from '@/config/socials';
+import StudioLightBackdrop from '@/components/StudioLightBackdrop';
 
 export const revalidate = 3600;
 
@@ -151,10 +152,19 @@ export default async function ProjectPage({ params }: { params: Promise<{ slug: 
   }
 
   return (
-    <main className="min-h-screen bg-z-bg text-z-text pb-20">
-      <section className="relative h-[60vh] w-full overflow-hidden">
-        <img src={coverImageUrl} alt={project.titre} className="w-full h-full object-cover opacity-30" loading="eager" />
-        <div className="absolute inset-0 bg-linear-to-t from-z-bg to-transparent" />
+    <main className="min-h-screen bg-z-bg text-z-text pb-20 relative overflow-hidden">
+      <StudioLightBackdrop variant="warm" />
+      <section className="relative h-[60vh] w-full overflow-hidden z-10">
+        <img
+          src={coverImageUrl}
+          alt={project.titre}
+          className="w-full h-full object-cover opacity-30"
+          style={{
+            maskImage: 'linear-gradient(to bottom, black 0%, black 60%, transparent 100%)',
+            WebkitMaskImage: 'linear-gradient(to bottom, black 0%, black 60%, transparent 100%)',
+          }}
+          loading="eager"
+        />
         <div className="absolute bottom-0 left-0 w-full p-8 sm:p-16 max-w-7xl mx-auto z-10">
           <BackToGalleryLink />
           <h1 className="font-display font-bold text-5xl sm:text-8xl uppercase tracking-tighter leading-none mb-6">
