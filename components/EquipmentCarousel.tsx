@@ -15,49 +15,47 @@ export interface EquipmentSlide {
 
 const DEFAULT_EQUIPMENT: EquipmentSlide[] = [
   {
-    id: 'cinema-rig',
-    category: 'Image & Optique',
-    title: 'Caméras Cinéma 4K/6K & Optiques',
+    id: 'image-captation',
+    category: 'Image & Captation',
+    title: 'Captation Vidéo & Photographie',
     description:
-      'Des boîtiers hybrides et cinéma associés à des focales fixes lumineuses pour obtenir un rendu cinématographique net, même en basse lumière.',
+      "Des équipements professionnels associés à une maîtrise de la lumière, du cadrage et du mouvement pour produire des images immersives, soignées et adaptées à votre univers.",
     specs: [
-      'Captation 4K / 6K 10-bit',
-      'Grand-angle & focales fixes lumineuses',
-      'Stabilisation 3 axes & trépieds fluides',
+      'Captation vidéo 4K & photographie haute définition',
+      'Optiques professionnelles & stabilisation 3 axes',
+      'Prises de vues terrestres & aériennes par drone',
     ],
-    image:
-      'https://images.unsplash.com/photo-1516035069371-29a1b244cc32?q=80&w=1200&auto=format&fit=crop',
-    alt: 'Caméra et objectif professionnel pour tournage cinéma',
+    image: '/equipment/captation.webp',
+    alt: 'Boîtier Sony Alpha et objectif Tamron 28-75mm f/2.8 pour captation vidéo et photographie',
   },
   {
-    id: 'audio-lighting',
-    category: 'Son & Lumière',
-    title: 'Captation Audio & Éclairage Studio',
+    id: 'son-immersion',
+    category: 'Son & Immersion',
+    title: 'Enregistrement Audio Professionnel',
     description:
-      'Un son cristallin et une lumière maîtrisée sur le terrain comme en studio, pour valoriser chaque prise de parole et chaque ambiance.',
+      "Parce qu'une image forte mérite un son à la hauteur, nous utilisons des équipements audio adaptés à chaque environnement pour restituer des voix claires, des ambiances naturelles et une expérience immersive.",
     specs: [
-      'Micros HF sans fil & canon directionnel',
-      'Enregistreur audio multipiste',
-      'Panneaux LED RGB & diffuseurs studio',
+      'Microphones professionnels & systèmes sans fil',
+      'Enregistrement des voix & ambiances sonores',
+      'Traitement audio & optimisation sonore',
     ],
-    image:
-      'https://images.unsplash.com/photo-1598488035139-bdbb2231ce04?q=80&w=1200&auto=format&fit=crop',
-    alt: 'Équipement audio et studio de production',
+    image: '/equipment/audio.webp',
+    alt: 'Système de microphones sans fil DJI Mic 2 pour enregistrement audio professionnel',
   },
   {
-    id: 'post-prod',
-    category: 'Post-Production & Design',
-    title: 'Station de Montage & Étalonnage',
+    id: 'creation-post-prod',
+    category: 'Création & Post-Production',
+    title: 'Stations de Montage & Création Numérique',
     description:
-      'Une chaîne de post-production calibrée dédiée au montage dynamique, à l’étalonnage couleur, au motion design et à la création graphique.',
+      "Des stations de travail performantes et des logiciels professionnels pour transformer chaque idée en un contenu visuel impactant. Du montage à la création graphique, chaque détail est travaillé pour sublimer votre communication.",
     specs: [
-      'DaVinci Resolve Studio (étalonnage)',
-      'Adobe Premiere, After Effects & Photoshop',
-      'Monitoring couleur calibré',
+      'Montage vidéo, étalonnage & retouche photographique',
+      'Motion design 2D/3D & création graphique',
+      'Optimisation des contenus pour tous les supports',
     ],
     image:
-      'https://images.unsplash.com/photo-1574717024653-61fd2cf4d44d?q=80&w=1200&auto=format&fit=crop',
-    alt: 'Station de montage vidéo et post-production',
+      'https://images.unsplash.com/photo-1574717024653-61fd2cf4d44d?q=85&w=1200&auto=format&fit=crop&fm=webp',
+    alt: 'Station de montage vidéo, étalonnage et création numérique',
   },
 ];
 
