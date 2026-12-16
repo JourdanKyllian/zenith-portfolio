@@ -127,6 +127,7 @@ export default function AdminTasksPage() {
   const [editingTask, setEditingTask] = useState<AdminTask | null>(null);
   const [title, setTitle] = useState('');
   const [descriptionHtml, setDescriptionHtml] = useState('');
+  const [isModalDescOpen, setIsModalDescOpen] = useState(false);
   const [status, setStatus] = useState<TaskStatus>('todo');
   const [assignee, setAssignee] = useState<TaskAssignee>('Morgan');
   const [isSaving, setIsSaving] = useState(false);
@@ -210,6 +211,7 @@ export default function AdminTasksPage() {
     setEditingTask(null);
     setTitle('');
     setDescriptionHtml('');
+    setIsModalDescOpen(false);
     setStatus(defaultStatus);
     const defaultAssignee: TaskAssignee =
       activeActor === 'Morgan' || activeActor === 'Axel' || activeActor === 'Gabin'
@@ -223,6 +225,7 @@ export default function AdminTasksPage() {
     setEditingTask(task);
     setTitle(task.title);
     setDescriptionHtml(task.description_html || '');
+    setIsModalDescOpen(false);
     setStatus(task.status);
     setAssignee(task.assignee);
     setShowModal(true);
@@ -549,16 +552,16 @@ export default function AdminTasksPage() {
       {/* MODALE CRÉATION / ÉDITION / HISTORIQUE */}
       {showModal && (
         <div
-          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 overflow-y-auto"
+          className="fixed inset-0 z-[100] bg-black/80 backdrop-blur-md flex items-end sm:items-center justify-center p-2 sm:p-6 overflow-y-auto"
           role="dialog"
           aria-modal="true"
           aria-label="Détails de la tâche"
         >
           <form
             onSubmit={handleSaveTask}
-            className="w-full max-w-2xl rounded-2xl bg-z-card border border-z-blue/35 shadow-2xl overflow-hidden my-auto"
+            className="w-full max-w-2xl max-h-[92dvh] sm:max-h-[90dvh] rounded-2xl bg-z-card border border-z-blue/35 shadow-2xl overflow-hidden flex flex-col my-auto"
           >
-            <div className="px-5 py-3.5 border-b border-z-border flex items-center justify-between bg-white/[0.02]">
+            <div className="shrink-0 px-4 sm:px-5 py-3.5 border-b border-z-border flex items-center justify-between bg-white/[0.02]">
               <h2 className="font-sub text-xs font-bold uppercase tracking-[0.2em] text-z-blue">
                 {editingTask ? 'Modifier la tâche' : 'Nouvelle tâche'}
               </h2>
@@ -572,7 +575,7 @@ export default function AdminTasksPage() {
               </button>
             </div>
 
-            <div className="p-5 space-y-4 max-h-[75vh] overflow-y-auto custom-scrollbar">
+            <div className="p-4 sm:p-5 space-y-4 flex-1 min-h-0 overflow-y-auto custom-scrollbar overscroll-contain">
               <div className="space-y-1.5">
                 <label className="text-[10px] uppercase font-bold tracking-widest text-z-muted ml-0.5">
                   Titre général *
@@ -629,11 +632,34 @@ export default function AdminTasksPage() {
                 </div>
               </div>
 
-              <div className="space-y-1.5">
-                <label className="text-[10px] uppercase font-bold tracking-widest text-z-muted ml-0.5">
-                  Description (Texte riche)
-                </label>
-                <RichTextEditor value={descriptionHtml} onChange={setDescriptionHtml} />
+              <div className="rounded-xl border border-z-border bg-z-bg/60 overflow-hidden">
+                <button
+                  type="button"
+                  onClick={() => setIsModalDescOpen((prev) => !prev)}
+                  aria-expanded={isModalDescOpen}
+                  className="w-full flex items-center justify-between gap-2 px-3.5 py-2.5 text-left hover:bg-white/[0.03] transition-colors cursor-pointer"
+                >
+                  <span className="inline-flex items-center gap-2 text-[10px] uppercase font-bold tracking-widest text-z-muted">
+                    <FileText size={13} className="text-z-blue shrink-0" />
+                    Description (Texte riche)
+                    {descriptionHtml.replace(/<[^>]*>/g, '').trim().length > 0 && (
+                      <span className="px-1.5 py-0.5 rounded bg-z-blue/15 text-z-blue font-mono text-[9px] normal-case tracking-normal">
+                        Renseignée
+                      </span>
+                    )}
+                  </span>
+                  <ChevronDown
+                    size={15}
+                    className={`text-z-muted shrink-0 transition-transform duration-200 ${
+                      isModalDescOpen ? 'rotate-180 text-z-blue' : ''
+                    }`}
+                  />
+                </button>
+                {isModalDescOpen && (
+                  <div className="p-3 border-t border-z-border">
+                    <RichTextEditor value={descriptionHtml} onChange={setDescriptionHtml} />
+                  </div>
+                )}
               </div>
 
               {editingTask && editingTask.history && editingTask.history.length > 0 && (
@@ -661,7 +687,7 @@ export default function AdminTasksPage() {
               )}
             </div>
 
-            <div className="px-5 py-3.5 border-t border-z-border bg-white/[0.02] flex items-center justify-between gap-3">
+            <div className="shrink-0 px-4 sm:px-5 py-3.5 border-t border-z-border bg-white/[0.02] flex items-center justify-between gap-3">
               {editingTask ? (
                 <button
                   type="button"
