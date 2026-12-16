@@ -6,22 +6,21 @@ const FADE_BOTTOM_MASK =
   'linear-gradient(to bottom, black 0%, black 68%, transparent 100%)';
 
 const FADE_TOP_BOTTOM_MASK =
-  'linear-gradient(to bottom, transparent 0%, black 10%, black 90%, transparent 100%)';
-
-const FILM_GRAIN_SVG =
-  "url(\"data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E\")";
+  'linear-gradient(to bottom, transparent 0%, black 12%, black 90%, transparent 100%)';
 
 /**
  * Faisceau prismatique de studio inspiré de la carte de visite Zenith :
  * liseré ambre/cuivre subtil à gauche, cœur blanc-glace lumineux au centre,
  * diffusion bleu saphir à droite.
+ * Hauteur fixe (920px) partagée sur toutes les pages pour garantir un alignement
+ * strict du point blanc entre Accueil, Projets, À propos et Contact.
  */
 const BUSINESS_CARD_BEAM_GRADIENT =
   'linear-gradient(122deg, transparent 22%, rgba(214, 122, 42, 0.10) 31%, rgba(242, 166, 86, 0.13) 35%, rgba(190, 224, 255, 0.25) 40%, rgba(255, 255, 255, 0.30) 43.5%, rgba(165, 212, 255, 0.24) 47%, rgba(56, 138, 240, 0.18) 54%, rgba(0, 102, 225, 0.08) 63%, transparent 74%)';
 
 /**
  * Halos optiques de lanternes tungstène hors-focus (cœur filament chaud très doux
- * + diffusion optique progressive sur les bords, sans taches saturées).
+ * + diffusion optique progressive sur les bords, sans grain ni taches saturées).
  */
 function LanternBokehLayer({ extended = false }: { extended?: boolean }) {
   return (
@@ -47,7 +46,7 @@ function LanternBokehLayer({ extended = false }: { extended?: boolean }) {
 
       {extended && (
         <>
-          {/* Lanterne droite milieu de page (Dernières Créations) */}
+          {/* Lanterne droite milieu de page */}
           <div
             className="absolute -right-16 top-[48%] w-[620px] h-[620px] rounded-full"
             style={{
@@ -56,7 +55,7 @@ function LanternBokehLayer({ extended = false }: { extended?: boolean }) {
               filter: 'blur(20px)',
             }}
           />
-          {/* Lanterne gauche basse (Avis Google) */}
+          {/* Lanterne gauche basse */}
           <div
             className="absolute -left-20 top-[68%] w-[640px] h-[640px] rounded-full"
             style={{
@@ -65,7 +64,7 @@ function LanternBokehLayer({ extended = false }: { extended?: boolean }) {
               filter: 'blur(22px)',
             }}
           />
-          {/* Halo saphir + tungstène doux en bas de page (Collaborons) */}
+          {/* Halo saphir + tungstène doux en bas de page */}
           <div
             className="absolute left-1/2 -translate-x-1/2 bottom-[2%] w-[900px] h-[520px] rounded-full"
             style={{
@@ -83,7 +82,7 @@ function LanternBokehLayer({ extended = false }: { extended?: boolean }) {
 /**
  * Éclairage directionnel de studio inspiré de la carte de visite (puits lumineux
  * prismatique large) associé à une diffusion continue de lanternes chaudes hors-focus,
- * sans coupures nettes entre les sections.
+ * sans grain ni coupures nettes entre les sections.
  */
 export default function StudioLightBackdrop({
   variant = 'section',
@@ -92,7 +91,7 @@ export default function StudioLightBackdrop({
     return (
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-[860px] overflow-hidden z-[1]"
+        className="pointer-events-none absolute inset-x-0 top-0 h-[920px] overflow-hidden z-[1]"
         style={{
           maskImage: FADE_BOTTOM_MASK,
           WebkitMaskImage: FADE_BOTTOM_MASK,
@@ -103,10 +102,6 @@ export default function StudioLightBackdrop({
           style={{ background: BUSINESS_CARD_BEAM_GRADIENT }}
         />
         <LanternBokehLayer />
-        <div
-          className="absolute inset-0 opacity-[0.035] mix-blend-overlay"
-          style={{ backgroundImage: FILM_GRAIN_SVG }}
-        />
       </div>
     );
   }
@@ -117,9 +112,9 @@ export default function StudioLightBackdrop({
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 overflow-hidden z-[1]"
       >
-        {/* Puits lumineux principal en haut (carte de visite), fondu doux sans coupure */}
+        {/* Puits lumineux principal en haut (même hauteur 920px que les autres pages) */}
         <div
-          className="absolute inset-x-0 top-0 h-[1080px]"
+          className="absolute inset-x-0 top-0 h-[920px]"
           style={{
             maskImage: FADE_BOTTOM_MASK,
             WebkitMaskImage: FADE_BOTTOM_MASK,
@@ -127,14 +122,14 @@ export default function StudioLightBackdrop({
           }}
         />
 
-        {/* Prolongement doux du faisceau unique sur toute la descente de l'accueil */}
+        {/* Prolongement doux du faisceau unique sur la descente de l'accueil */}
         <div
-          className="absolute inset-0"
+          className="absolute inset-x-0 top-[760px] h-[1400px]"
           style={{
             maskImage: FADE_TOP_BOTTOM_MASK,
             WebkitMaskImage: FADE_TOP_BOTTOM_MASK,
             background:
-              'linear-gradient(122deg, transparent 28%, rgba(224, 138, 58, 0.035) 38%, rgba(160, 206, 255, 0.075) 45%, rgba(56, 138, 240, 0.05) 54%, transparent 68%)',
+              'linear-gradient(122deg, transparent 28%, rgba(224, 138, 58, 0.03) 38%, rgba(160, 206, 255, 0.065) 45%, rgba(56, 138, 240, 0.045) 54%, transparent 68%)',
           }}
         />
 
@@ -149,12 +144,6 @@ export default function StudioLightBackdrop({
 
         {/* Lanternes chaudes hors-focus réparties sur la hauteur et les côtés */}
         <LanternBokehLayer extended />
-
-        {/* Grain cinéma mat */}
-        <div
-          className="absolute inset-0 opacity-[0.032] mix-blend-overlay"
-          style={{ backgroundImage: FILM_GRAIN_SVG }}
-        />
       </div>
     );
   }
@@ -165,7 +154,7 @@ export default function StudioLightBackdrop({
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 overflow-hidden z-0"
       >
-        {/* Faisceau unique carte de visite en haut de page */}
+        {/* Faisceau unique carte de visite en haut de page (920px) */}
         <div
           className="absolute inset-x-0 top-0 h-[920px]"
           style={{
@@ -185,12 +174,6 @@ export default function StudioLightBackdrop({
         />
 
         <LanternBokehLayer extended />
-
-        {/* Grain cinéma mat */}
-        <div
-          className="absolute inset-0 opacity-[0.03] mix-blend-overlay"
-          style={{ backgroundImage: FILM_GRAIN_SVG }}
-        />
       </div>
     );
   }
@@ -201,16 +184,12 @@ export default function StudioLightBackdrop({
       className="pointer-events-none absolute inset-0 overflow-hidden z-0"
     >
       <div
-        className="absolute inset-x-0 top-0 h-[860px]"
+        className="absolute inset-x-0 top-0 h-[920px]"
         style={{
           maskImage: FADE_BOTTOM_MASK,
           WebkitMaskImage: FADE_BOTTOM_MASK,
           background: BUSINESS_CARD_BEAM_GRADIENT,
         }}
-      />
-      <div
-        className="absolute inset-0 opacity-[0.03] mix-blend-overlay"
-        style={{ backgroundImage: FILM_GRAIN_SVG }}
       />
     </div>
   );
