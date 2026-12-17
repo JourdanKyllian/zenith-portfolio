@@ -46,15 +46,7 @@ const HIGHLIGHT_COLORS = [
   { label: 'Orange clair', value: '#FED7AA' },
 ];
 
-const FONT_SIZES = [
-  { label: 'Très petit', value: '1' },
-  { label: 'Petit', value: '2' },
-  { label: 'Normal', value: '3' },
-  { label: 'Moyen', value: '4' },
-  { label: 'Grand', value: '5' },
-  { label: 'Très grand', value: '6' },
-  { label: 'Titre', value: '7' },
-];
+const FONT_SIZES = [10, 11, 12, 14, 15, 18, 20, 24, 28, 32, 36, 48];
 
 const ZOOM_STEPS = [75, 90, 100, 115, 125];
 
@@ -68,22 +60,23 @@ export default function MoodboardDocumentEditor({
   onChange,
 }: MoodboardDocumentEditorProps) {
   const editorRef = useRef<HTMLDivElement>(null);
+  const hasInitializedRef = useRef(false);
   const [zoom, setZoom] = useState(100);
   const [openMenu, setOpenMenu] = useState<'color' | 'highlight' | null>(null);
-  const [selectedSize, setSelectedSize] = useState('3');
+  const [selectedSize, setSelectedSize] = useState(15);
   const [isEmpty, setIsEmpty] = useState(
     initialHtml.replace(/<[^>]*>/g, '').trim().length === 0
   );
   const toolbarRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (editorRef.current) {
-      editorRef.current.innerHTML = initialHtml;
-      setIsEmpty(
-        editorRef.current.innerText.trim().length === 0 &&
-          !editorRef.current.innerHTML.includes('<li')
-      );
-    }
+    if (hasInitializedRef.current || !editorRef.current) return;
+    hasInitializedRef.current = true;
+    editorRef.current.innerHTML = initialHtml;
+    setIsEmpty(
+      editorRef.current.innerText.trim().length === 0 &&
+        !editorRef.current.innerHTML.includes('<li')
+    );
   }, [initialHtml]);
 
   useEffect(() => {
@@ -112,9 +105,39 @@ export default function MoodboardDocumentEditor({
     emitChange();
   }
 
-  function handleSizeChange(sizeValue: string) {
-    setSelectedSize(sizeValue);
-    exec('fontSize', sizeValue);
+  function handleSizeChange(sizePx: number) {
+    setSelectedSize(sizePx);
+    const editor = editorRef.current;
+    if (!editor) return;
+    editor.focus();
+
+    const selection = window.getSelection();
+    if (selection && !selection.isCollapsed) {
+      document.execCommand('fontSize', false, '7');
+      const fonts = editor.querySelectorAll('font[size="7"]');
+      fonts.forEach((fontEl) => {
+        const span = document.createElement('span');
+        span.style.fontSize = `${sizePx}px`;
+        span.innerHTML = fontEl.innerHTML;
+        fontEl.replaceWith(span);
+      });
+    } else {
+      const span = document.createElement('span');
+      span.style.fontSize = `${sizePx}px`;
+      span.appendChild(document.createTextNode('\u200B'));
+      if (selection && selection.rangeCount > 0) {
+        const range = selection.getRangeAt(0);
+        range.insertNode(span);
+        const nextRange = document.createRange();
+        nextRange.setStart(span.firstChild!, 1);
+        nextRange.collapse(true);
+        selection.removeAllRanges();
+        selection.addRange(nextRange);
+      } else {
+        editor.appendChild(span);
+      }
+    }
+    emitChange();
   }
 
   function changeZoom(delta: number) {
@@ -158,13 +181,13 @@ export default function MoodboardDocumentEditor({
         <div className="pr-2 border-r border-z-border/70">
           <select
             value={selectedSize}
-            onChange={(e) => handleSizeChange(e.target.value)}
-            title="Taille du texte"
-            className="bg-z-bg border border-z-border rounded-lg px-2 py-1 text-[11px] text-white focus:border-z-blue focus:outline-none cursor-pointer"
+            onChange={(e) => handleSizeChange(Number(e.target.value))}
+            title="Taille de police"
+            className="bg-z-bg border border-z-border rounded-lg px-2 py-1 text-[11px] font-mono tabular-nums text-white focus:border-z-blue focus:outline-none cursor-pointer"
           >
             {FONT_SIZES.map((s) => (
-              <option key={s.value} value={s.value}>
-                {s.label}
+              <option key={s} value={s}>
+                {s}
               </option>
             ))}
           </select>
@@ -412,6 +435,7 @@ export default function MoodboardDocumentEditor({
           )}
           <div
             ref={editorRef}
+            dir="ltr"
             contentEditable
             suppressContentEditableWarning
             onInput={emitChange}
