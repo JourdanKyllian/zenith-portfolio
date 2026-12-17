@@ -212,6 +212,67 @@
   }
   .animate-neon-flicker { animation: neon-flicker 5s linear infinite; }
 
+  @keyframes neon-letter-flicker {
+    0%, 38%, 44%, 72%, 77%, 100% {
+      opacity: 1;
+      text-shadow: 0 0 18px rgba(0, 123, 255, 0.75);
+    }
+    40%, 74% {
+      opacity: 0.18;
+      text-shadow: none;
+    }
+    42%, 75.5% {
+      opacity: 0.85;
+      text-shadow: 0 0 10px rgba(0, 123, 255, 0.5);
+    }
+  }
+  .neon-letter-flicker {
+    display: inline-block;
+    animation: neon-letter-flicker 4.5s linear infinite;
+  }
+
+  @keyframes neon-letter-ignite {
+    0%, 16% {
+      opacity: 0.14;
+      color: rgba(148, 163, 184, 0.35);
+      text-shadow: none;
+    }
+    18% {
+      opacity: 0.85;
+      color: #007bff;
+      text-shadow: 0 0 12px rgba(0, 123, 255, 0.65);
+    }
+    20% {
+      opacity: 0.18;
+      color: rgba(148, 163, 184, 0.35);
+      text-shadow: none;
+    }
+    22% {
+      opacity: 0.95;
+      color: #007bff;
+      text-shadow: 0 0 16px rgba(0, 123, 255, 0.8);
+    }
+    24% {
+      opacity: 0.28;
+      color: rgba(148, 163, 184, 0.45);
+      text-shadow: none;
+    }
+    27%, 88% {
+      opacity: 1;
+      color: inherit;
+      text-shadow: 0 0 18px rgba(0, 123, 255, 0.75);
+    }
+    91%, 100% {
+      opacity: 0.14;
+      color: rgba(148, 163, 184, 0.35);
+      text-shadow: none;
+    }
+  }
+  .neon-letter-ignite {
+    display: inline-block;
+    animation: neon-letter-ignite 6.5s linear infinite;
+  }
+
   .glitch { position: relative; }
   .glitch::before, .glitch::after { content: attr(data-text); position: absolute; inset: 0; mix-blend-mode: screen; }
   .glitch::before { left: 3px; color: #ff2b5e; animation: glitch-1 3.2s infinite linear alternate-reverse; }
