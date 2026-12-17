@@ -28,6 +28,7 @@ import {
   Layers,
   Gift,
   FileText,
+  Handshake,
 } from 'lucide-react';
 import Link from 'next/link';
 import AdminProfileSelector, {
@@ -183,6 +184,7 @@ export default function AdminProtectedLayout({
       items: [
         { href: '/admin/dashboard', icon: FolderKanban, label: 'Projets' },
         { href: '/admin/categories', icon: Tags, label: 'Catégories' },
+        { href: '/admin/sponsors', icon: Handshake, label: 'Sponsors' },
         { href: '/admin/configuration', icon: Settings, label: 'Configuration' },
       ],
     },

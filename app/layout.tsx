@@ -9,6 +9,7 @@ import { fetchCvData } from "@/app/actions/getCv";
 import { supabase } from "@/lib/supabase";
 import { AVAILABLE_SOCIALS } from "@/config/socials";
 import { hasActiveTicketing } from "@/lib/ticketing";
+import { getPublicSponsors } from "@/app/actions/sponsors";
 import TicketingFloatingBanner from "@/components/TicketingFloatingBanner";
 import PwaRegister from "@/components/PwaRegister";
 
@@ -52,7 +53,7 @@ export const viewport: Viewport = {
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode; }>) {
   const queryFields = AVAILABLE_SOCIALS.map(net => `${net.id}_url`).join(', ');
 
-  const [cvData, { data: paramData }, showTicketing] = await Promise.all([
+  const [cvData, { data: paramData }, showTicketing, sponsors] = await Promise.all([
     fetchCvData(),
     supabase
       .from('parametres')
@@ -60,6 +61,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
       .eq('user_id', process.env.NEXT_PUBLIC_PORTFOLIO_USER_ID)
       .single(),
     hasActiveTicketing(),
+    getPublicSponsors(),
   ]);
 
   const socials = AVAILABLE_SOCIALS.reduce((acc, net) => {
@@ -96,7 +98,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
       <body className={`${rajdhani.variable} ${roboto.variable} ${montserrat.variable} antialiased flex flex-col min-h-screen`}>
         <Navbar cvUrl={cvData.cvUrl} previewUrl={cvData.previewUrl} showTicketing={showTicketing} />
         <main className="grow">{children}</main>
-        <Footer socials={socials} showTicketing={showTicketing} />
+        <Footer socials={socials} showTicketing={showTicketing} sponsors={sponsors} />
         <TicketingFloatingBanner showTicketing={showTicketing} />
         <PwaRegister />
         <Analytics />
