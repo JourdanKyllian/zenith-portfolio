@@ -29,7 +29,7 @@ export default function ZenithEagleWatch() {
   }, []);
 
   const edgeMask =
-    'linear-gradient(to bottom, transparent 0%, black 15%, black 76%, transparent 100%), linear-gradient(to right, transparent 0%, black 18%, black 82%, transparent 100%)';
+    'radial-gradient(ellipse 72% 72% at 50% 48%, black 52%, transparent 96%)';
 
   return (
     <div
@@ -38,20 +38,20 @@ export default function ZenithEagleWatch() {
       style={{
         maskImage: edgeMask,
         WebkitMaskImage: edgeMask,
-        maskComposite: 'intersect',
-        WebkitMaskComposite: 'source-in',
       }}
     >
       <video
         ref={videoRef}
-        src="/zenith-eagle.webm"
         autoPlay
         loop
         muted
         playsInline
         preload="auto"
-        className="w-full h-auto block brightness-[0.84] contrast-[1.26]"
-      />
+        className="w-full h-auto block"
+      >
+        <source src="/zenith-eagle.mp4" type="video/mp4" />
+        <source src="/zenith-eagle.webm" type="video/webm" />
+      </video>
     </div>
   );
 }
