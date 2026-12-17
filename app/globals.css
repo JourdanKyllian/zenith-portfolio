@@ -52,11 +52,37 @@
   }
 
   ::selection {
+    background-color: transparent;
+    color: inherit;
+  }
+
+  ::-moz-selection {
+    background-color: transparent;
+    color: inherit;
+  }
+
+  input::selection,
+  textarea::selection,
+  [contenteditable="true"]::selection {
+    background-color: transparent;
+    color: inherit;
+  }
+
+  ::-moz-selection {
+    background-color: transparent;
+    color: inherit;
+  }
+
+  input::selection,
+  textarea::selection,
+  [contenteditable="true"]::selection {
     background-color: rgba(0, 123, 255, 0.38);
     color: #ffffff;
   }
 
-  ::-moz-selection {
+  input::-moz-selection,
+  textarea::-moz-selection,
+  [contenteditable="true"]::-moz-selection {
     background-color: rgba(0, 123, 255, 0.38);
     color: #ffffff;
   }
