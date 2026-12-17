@@ -125,7 +125,7 @@ export default async function Home() {
             <span className="text-glow text-3xl sm:text-6xl leading-none">
               pren<span className="neon-letter-flicker">n</span>ent de la
             </span>
-            <span className="text-glow text-3xl sm:text-6xl leading-none font-martyric font-normal tracking-wide">
+            <span className="text-z-text drop-shadow-2xl text-3xl sm:text-6xl leading-none font-martyric font-normal tracking-wide">
               hauteur
             </span>
           </h2>
