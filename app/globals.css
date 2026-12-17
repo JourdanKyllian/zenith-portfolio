@@ -232,40 +232,35 @@
   }
 
   @keyframes neon-letter-ignite {
-    0%, 48%, 50.5%, 52.8%, 55%, 73%, 100% {
-      opacity: 0.14;
-      color: rgba(148, 163, 184, 0.28);
+    0%, 28%, 31.5%, 35%, 91%, 100% {
+      opacity: 0.55;
+      color: #64748b;
       text-shadow: none;
     }
-    49% {
-      opacity: 0.9;
+    29.5% {
+      opacity: 0.95;
       color: #007bff;
-      text-shadow: 0 0 14px rgba(0, 123, 255, 0.7);
+      text-shadow: 0 0 12px rgba(0, 123, 255, 0.7);
     }
-    51.5% {
-      opacity: 0.4;
-      color: rgba(56, 152, 255, 0.55);
-      text-shadow: 0 0 6px rgba(0, 123, 255, 0.3);
+    33% {
+      opacity: 0.78;
+      color: #38bdf8;
+      text-shadow: 0 0 8px rgba(0, 123, 255, 0.45);
     }
-    53.6% {
-      opacity: 1;
-      color: inherit;
-      text-shadow: 0 0 20px rgba(0, 123, 255, 0.85);
-    }
-    57%, 64%, 65.5%, 72% {
+    37%, 68%, 70%, 89% {
       opacity: 1;
       color: inherit;
       text-shadow: 0 0 18px rgba(0, 123, 255, 0.75);
     }
-    64.6% {
-      opacity: 0.25;
-      color: rgba(148, 163, 184, 0.4);
+    68.8% {
+      opacity: 0.62;
+      color: #64748b;
       text-shadow: none;
     }
   }
   .neon-letter-ignite {
     display: inline-block;
-    animation: neon-letter-ignite 13s steps(1, end) infinite;
+    animation: neon-letter-ignite 7.5s steps(1, end) infinite;
   }
 
   .glitch { position: relative; }
