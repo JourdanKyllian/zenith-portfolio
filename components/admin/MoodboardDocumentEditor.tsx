@@ -537,11 +537,11 @@ export default function MoodboardDocumentEditor({
           <button
             type="button"
             onClick={handleExportPdf}
-            title="Télécharger en PDF (format A4)"
-            className="ml-1 px-2.5 py-1 rounded-lg bg-white/5 border border-z-border hover:border-z-blue/50 text-white text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+            title="Imprimer / Exporter en PDF (format A4)"
+            aria-label="Imprimer ou exporter en PDF"
+            className="ml-1 p-1.5 rounded-lg bg-white/5 border border-z-border hover:border-z-blue/50 text-z-blue hover:text-white cursor-pointer transition-colors"
           >
-            <Download size={13} className="text-z-blue" />
-            PDF
+            <Download size={14} />
           </button>
         </div>
       </div>
