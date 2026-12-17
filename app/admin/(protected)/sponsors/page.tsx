@@ -11,6 +11,7 @@ import {
   X,
   Globe,
   ExternalLink,
+  Search,
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import Toast from '@/components/ui/Toast';
@@ -107,6 +108,9 @@ export default function AdminSponsorsPage() {
   const [logoUrl, setLogoUrl] = useState('');
   const [displayOrder, setDisplayOrder] = useState('0');
   const [links, setLinks] = useState<Record<string, string>>({});
+  const [activeLinkKeys, setActiveLinkKeys] = useState<string[]>([]);
+  const [networkSearch, setNetworkSearch] = useState('');
+  const [networkDropdownOpen, setNetworkDropdownOpen] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   const [isProcessingLogo, setIsProcessingLogo] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -115,6 +119,18 @@ export default function AdminSponsorsPage() {
 
   const accessTokenRef = useRef<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const networkPickerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!networkDropdownOpen) return;
+    const handleOutside = (e: MouseEvent) => {
+      if (networkPickerRef.current && !networkPickerRef.current.contains(e.target as Node)) {
+        setNetworkDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutside);
+    return () => document.removeEventListener('mousedown', handleOutside);
+  }, [networkDropdownOpen]);
 
   const loadSponsors = useCallback(async () => {
     const token =
@@ -149,6 +165,9 @@ export default function AdminSponsorsPage() {
     setLogoUrl('');
     setDisplayOrder(String(sponsors.length + 1));
     setLinks({});
+    setActiveLinkKeys([]);
+    setNetworkSearch('');
+    setNetworkDropdownOpen(false);
     setShowForm(true);
   }
 
@@ -157,7 +176,11 @@ export default function AdminSponsorsPage() {
     setName(s.name);
     setLogoUrl(s.logo_url);
     setDisplayOrder(String(s.display_order ?? 0));
-    setLinks({ ...(s.links || {}) });
+    const nextLinks = { ...(s.links || {}) };
+    setLinks(nextLinks);
+    setActiveLinkKeys(Object.keys(nextLinks).filter((k) => Boolean(nextLinks[k]?.trim())));
+    setNetworkSearch('');
+    setNetworkDropdownOpen(false);
     setShowForm(true);
   }
 
@@ -499,39 +522,146 @@ export default function AdminSponsorsPage() {
                 </div>
               </div>
 
-              {/* Liens attribuables (Site web + Réseaux sociaux) */}
-              <div className="space-y-2.5 pt-2 border-t border-z-border">
+              {/* Liens attribuables (recherche + ajout dynamique comme Configuration) */}
+              <div className="space-y-3 pt-2 border-t border-z-border">
                 <label className="text-[10px] uppercase font-bold tracking-widest text-z-muted block">
                   Liens du sponsor (affichés au clic dans le footer)
                 </label>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  {SPONSOR_LINK_OPTIONS.map((opt) => {
-                    const socialMeta = AVAILABLE_SOCIALS.find((s) => s.id === opt.id);
-                    const IconComponent = socialMeta?.icon;
-                    return (
-                      <div key={opt.id} className="space-y-1">
-                        <span className="text-[10px] font-sub font-bold uppercase tracking-wider text-z-muted flex items-center gap-1.5">
-                          {IconComponent ? (
-                            <IconComponent size={11} className="text-z-blue" />
-                          ) : (
-                            <Globe size={11} className="text-z-blue" />
-                          )}
-                          {opt.label}
-                        </span>
-                        <input
-                          type="url"
-                          value={links[opt.id] ?? ''}
-                          onChange={(e) =>
-                            setLinks((prev) => ({ ...prev, [opt.id]: e.target.value }))
-                          }
-                          placeholder={opt.placeholder}
-                          className="w-full bg-z-bg border border-z-border rounded-lg px-2.5 py-1.5 text-xs text-white placeholder:text-z-muted/40 focus:border-z-blue focus:outline-none"
-                        />
-                      </div>
-                    );
-                  })}
+                {/* Barre de recherche pour ajouter un réseau / Site web */}
+                <div ref={networkPickerRef} className="relative">
+                  <div className="relative">
+                    <Search
+                      size={13}
+                      className="absolute left-3 top-1/2 -translate-y-1/2 text-z-muted pointer-events-none"
+                    />
+                    <input
+                      type="text"
+                      value={networkSearch}
+                      onFocus={() => setNetworkDropdownOpen(true)}
+                      onChange={(e) => {
+                        setNetworkSearch(e.target.value);
+                        setNetworkDropdownOpen(true);
+                      }}
+                      placeholder="Rechercher un réseau social ou Site web à ajouter..."
+                      className="w-full bg-z-bg border border-z-border focus:border-z-blue rounded-lg pl-8 pr-3 py-2 text-xs text-white placeholder:text-z-muted/50 focus:outline-none"
+                    />
+                  </div>
+
+                  {networkDropdownOpen && (
+                    <div className="mt-1.5 rounded-xl bg-z-bg border border-z-blue/40 shadow-2xl max-h-48 overflow-y-auto custom-scrollbar p-1.5 space-y-0.5">
+                      {(() => {
+                        const q = networkSearch
+                          .trim()
+                          .normalize('NFD')
+                          .replace(/[\u0300-\u036f]/g, '')
+                          .toLowerCase();
+                        const available = SPONSOR_LINK_OPTIONS.filter(
+                          (opt) =>
+                            !activeLinkKeys.includes(opt.id) &&
+                            (!q ||
+                              opt.label
+                                .normalize('NFD')
+                                .replace(/[\u0300-\u036f]/g, '')
+                                .toLowerCase()
+                                .includes(q))
+                        );
+
+                        if (available.length === 0) {
+                          return (
+                            <p className="px-3 py-2.5 text-center text-[11px] text-z-muted">
+                              {activeLinkKeys.length === SPONSOR_LINK_OPTIONS.length
+                                ? 'Tous les réseaux disponibles ont déjà été ajoutés.'
+                                : `Aucun réseau trouvé pour « ${networkSearch.trim()} ».`}
+                            </p>
+                          );
+                        }
+
+                        return available.map((opt) => {
+                          const socialMeta = AVAILABLE_SOCIALS.find((s) => s.id === opt.id);
+                          const IconComponent = socialMeta?.icon;
+                          return (
+                            <button
+                              key={opt.id}
+                              type="button"
+                              onClick={() => {
+                                setActiveLinkKeys((prev) => [...prev, opt.id]);
+                                setNetworkSearch('');
+                                setNetworkDropdownOpen(false);
+                              }}
+                              className="w-full text-left px-3 py-2 rounded-lg text-xs text-z-text/90 hover:text-white hover:bg-z-blue/15 flex items-center justify-between gap-2 transition-colors cursor-pointer"
+                            >
+                              <span className="inline-flex items-center gap-2.5">
+                                <span className="w-6 h-6 rounded-md bg-z-card border border-z-border flex items-center justify-center shrink-0">
+                                  {IconComponent ? (
+                                    <IconComponent size={13} className="text-z-blue" />
+                                  ) : (
+                                    <Globe size={13} className="text-z-blue" />
+                                  )}
+                                </span>
+                                <span className="font-medium">{opt.label}</span>
+                              </span>
+                              <Plus size={13} className="text-z-blue shrink-0" />
+                            </button>
+                          );
+                        });
+                      })()}
+                    </div>
+                  )}
                 </div>
+
+                {/* Liste des liens ajoutés */}
+                {activeLinkKeys.length === 0 ? (
+                  <p className="text-[11px] text-z-muted/60 italic">
+                    Aucun lien ajouté pour le moment. Utilisez la recherche ci-dessus pour en ajouter.
+                  </p>
+                ) : (
+                  <div className="space-y-2">
+                    {activeLinkKeys.map((key) => {
+                      const opt = SPONSOR_LINK_OPTIONS.find((o) => o.id === key);
+                      const socialMeta = AVAILABLE_SOCIALS.find((s) => s.id === key);
+                      const IconComponent = socialMeta?.icon;
+                      return (
+                        <div key={key} className="flex items-center gap-2">
+                          <div
+                            title={opt?.label || key}
+                            className="w-9 h-9 rounded-lg bg-z-bg border border-z-border flex items-center justify-center shrink-0"
+                          >
+                            {IconComponent ? (
+                              <IconComponent size={15} className="text-z-blue" />
+                            ) : (
+                              <Globe size={15} className="text-z-blue" />
+                            )}
+                          </div>
+                          <input
+                            type="url"
+                            value={links[key] ?? ''}
+                            onChange={(e) =>
+                              setLinks((prev) => ({ ...prev, [key]: e.target.value }))
+                            }
+                            placeholder={opt?.placeholder || 'https://...'}
+                            className="flex-1 min-w-0 bg-z-bg border border-z-border rounded-lg px-3 py-2 text-xs text-white placeholder:text-z-muted/40 focus:border-z-blue focus:outline-none"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setActiveLinkKeys((prev) => prev.filter((k) => k !== key));
+                              setLinks((prev) => {
+                                const next = { ...prev };
+                                delete next[key];
+                                return next;
+                              });
+                            }}
+                            title="Retirer ce lien"
+                            className="p-2 rounded-lg border border-z-border bg-z-bg text-z-muted hover:text-red-400 hover:border-red-500/30 cursor-pointer transition-colors shrink-0"
+                          >
+                            <Trash2 size={13} />
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
             </div>
 

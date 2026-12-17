@@ -105,7 +105,13 @@ export async function getAdminSponsors(accessToken?: string | null): Promise<{
     .order('id', { ascending: true });
 
   if (error) {
-    if (error.code === '42P01') return { sponsors: [], missingTable: true };
+    if (
+      error.code === '42P01' ||
+      error.code === 'PGRST205' ||
+      error.message?.includes('schema cache')
+    ) {
+      return { sponsors: [], missingTable: true };
+    }
     return { sponsors: [], error: error.message };
   }
 
