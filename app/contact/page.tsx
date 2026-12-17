@@ -615,75 +615,67 @@ function ContactPageContent() {
                                 return { cat, items };
                               }).filter((g) => g.items.length > 0);
 
-                              const showOther =
-                                !q ||
-                                normalize('Autre / Projet sur-mesure').includes(q);
-
-                              if (filteredGroups.length === 0 && !showOther) {
-                                return (
-                                  <p className="px-3 py-4 text-center text-xs text-z-muted">
-                                    Aucune prestation trouvée. Sélectionnez une prestation existante dans la liste.
-                                  </p>
-                                );
-                              }
-
                               return (
                                 <>
-                                  {filteredGroups.map(({ cat, items }) => (
-                                    <div key={cat.id} className="space-y-0.5">
-                                      <p className="px-2.5 pt-1.5 pb-1 text-[10px] font-sub font-bold uppercase tracking-[0.18em] text-z-blue">
-                                        {cat.label}
-                                      </p>
-                                      {items.map((item) => {
-                                        const isSelected = selectedMission === item.subject;
-                                        return (
-                                          <button
-                                            key={item.id}
-                                            type="button"
-                                            role="option"
-                                            aria-selected={isSelected}
-                                            onClick={() => {
-                                              setSelectedMission(item.subject);
-                                              setMissionDropdownOpen(false);
-                                              setMissionSearch('');
-                                            }}
-                                            className={`w-full text-left px-2.5 py-1.5 rounded-lg text-xs flex items-center justify-between gap-2 transition-colors cursor-pointer ${
-                                              isSelected
-                                                ? 'bg-z-blue text-white font-semibold'
-                                                : 'text-z-text/85 hover:bg-white/[0.06] hover:text-white'
-                                            }`}
-                                          >
-                                            <span className="truncate">{item.title}</span>
-                                            {isSelected && <Check size={13} className="shrink-0" />}
-                                          </button>
-                                        );
-                                      })}
-                                    </div>
-                                  ))}
-                                  {showOther && (
-                                    <div className="pt-1 border-t border-z-border/60">
-                                      <button
-                                        type="button"
-                                        role="option"
-                                        aria-selected={selectedMission === 'Autre'}
-                                        onClick={() => {
-                                          setSelectedMission('Autre');
-                                          setMissionDropdownOpen(false);
-                                          setMissionSearch('');
-                                        }}
-                                        className={`w-full text-left px-2.5 py-1.5 rounded-lg text-xs flex items-center justify-between gap-2 transition-colors cursor-pointer ${
-                                          selectedMission === 'Autre'
-                                            ? 'bg-z-blue text-white font-semibold'
-                                            : 'text-z-muted hover:bg-white/[0.06] hover:text-white'
-                                        }`}
-                                      >
-                                        <span>Autre / Projet sur-mesure</span>
-                                        {selectedMission === 'Autre' && (
-                                          <Check size={13} className="shrink-0" />
-                                        )}
-                                      </button>
-                                    </div>
+                                  {filteredGroups.length === 0 ? (
+                                    <p className="px-3 py-3 text-center text-xs text-z-muted">
+                                      Aucune prestation exacte trouvée pour « {missionSearch.trim()} ».
+                                    </p>
+                                  ) : (
+                                    filteredGroups.map(({ cat, items }) => (
+                                      <div key={cat.id} className="space-y-0.5">
+                                        <p className="px-2.5 pt-1.5 pb-1 text-[10px] font-sub font-bold uppercase tracking-[0.18em] text-z-blue">
+                                          {cat.label}
+                                        </p>
+                                        {items.map((item) => {
+                                          const isSelected = selectedMission === item.subject;
+                                          return (
+                                            <button
+                                              key={item.id}
+                                              type="button"
+                                              role="option"
+                                              aria-selected={isSelected}
+                                              onClick={() => {
+                                                setSelectedMission(item.subject);
+                                                setMissionDropdownOpen(false);
+                                                setMissionSearch('');
+                                              }}
+                                              className={`w-full text-left px-2.5 py-1.5 rounded-lg text-xs flex items-center justify-between gap-2 transition-colors cursor-pointer ${
+                                                isSelected
+                                                  ? 'bg-z-blue text-white font-semibold'
+                                                  : 'text-z-text/85 hover:bg-white/[0.06] hover:text-white'
+                                              }`}
+                                            >
+                                              <span className="truncate">{item.title}</span>
+                                              {isSelected && <Check size={13} className="shrink-0" />}
+                                            </button>
+                                          );
+                                        })}
+                                      </div>
+                                    ))
                                   )}
+                                  <div className="pt-1 border-t border-z-border/60">
+                                    <button
+                                      type="button"
+                                      role="option"
+                                      aria-selected={selectedMission === 'Autre'}
+                                      onClick={() => {
+                                        setSelectedMission('Autre');
+                                        setMissionDropdownOpen(false);
+                                        setMissionSearch('');
+                                      }}
+                                      className={`w-full text-left px-2.5 py-1.5 rounded-lg text-xs flex items-center justify-between gap-2 transition-colors cursor-pointer ${
+                                        selectedMission === 'Autre'
+                                          ? 'bg-z-blue text-white font-semibold'
+                                          : 'text-z-muted hover:bg-white/[0.06] hover:text-white'
+                                      }`}
+                                    >
+                                      <span>Autre / Projet sur-mesure</span>
+                                      {selectedMission === 'Autre' && (
+                                        <Check size={13} className="shrink-0" />
+                                      )}
+                                    </button>
+                                  </div>
                                 </>
                               );
                             })()}
