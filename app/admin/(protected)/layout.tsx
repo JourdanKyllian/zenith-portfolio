@@ -148,6 +148,16 @@ export default function AdminProtectedLayout({
     };
   }, [router]);
 
+  useEffect(() => {
+    for (const p of profiles) {
+      const url = resolveProfilePhotoUrl(p.photoUrl);
+      if (url) {
+        const img = new window.Image();
+        img.src = url;
+      }
+    }
+  }, [profiles]);
+
   const handleSelectProfile = (profile: AdminProfile, rememberOnDevice: boolean) => {
     window.localStorage.setItem(REMEMBER_PROFILE_STORAGE_KEY, rememberOnDevice ? 'true' : 'false');
     if (rememberOnDevice) {

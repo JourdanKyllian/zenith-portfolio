@@ -64,15 +64,15 @@ export function resolveProfilePhotoUrl(urlOrId: string | null | undefined): stri
     return trimmed;
   }
   if (!trimmed.includes('/')) {
-    return `https://drive.google.com/thumbnail?id=${trimmed}&sz=w800`;
+    return `/api/admin/avatar?id=${encodeURIComponent(trimmed)}`;
   }
   const fileDMatch = trimmed.match(/\/d\/([a-zA-Z0-9-_]+)/);
   if (fileDMatch) {
-    return `https://drive.google.com/thumbnail?id=${fileDMatch[1]}&sz=w800`;
+    return `/api/admin/avatar?id=${encodeURIComponent(fileDMatch[1])}`;
   }
   const idParamMatch = trimmed.match(/id=([a-zA-Z0-9-_]+)/);
   if (idParamMatch) {
-    return `https://drive.google.com/thumbnail?id=${idParamMatch[1]}&sz=w800`;
+    return `/api/admin/avatar?id=${encodeURIComponent(idParamMatch[1])}`;
   }
   return null;
 }
