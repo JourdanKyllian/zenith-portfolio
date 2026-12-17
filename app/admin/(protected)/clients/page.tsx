@@ -224,8 +224,11 @@ export default function AdminClientsPage() {
       let query = supabase
         .from('clients')
         .select(CLIENT_PUBLIC_COLUMNS, { count: 'exact' })
-        .eq('user_id', userId)
-        .eq('to_recontact', filter === 'recontact');
+        .eq('user_id', userId);
+
+      if (filter === 'recontact') {
+        query = query.eq('to_recontact', true);
+      }
 
       if (rawSearch) {
         query = query.or(
@@ -267,7 +270,6 @@ export default function AdminClientsPage() {
       .from('clients')
       .select(CLIENT_PUBLIC_COLUMNS, { count: 'exact' })
       .eq('user_id', userId)
-      .eq('to_recontact', false)
       .order('name', { ascending: true })
       .range(0, 11)
       .then(({ data, count, error }) => {
@@ -449,8 +451,7 @@ export default function AdminClientsPage() {
     if (res.success && res.client) {
       const savedClient = res.client;
       const matchesFilter =
-        (recontactFilter === 'recontact' && Boolean(savedClient.to_recontact)) ||
-        (recontactFilter === 'regular' && !savedClient.to_recontact);
+        recontactFilter === 'regular' || Boolean(savedClient.to_recontact);
 
       setClients((prev) => {
         if (!matchesFilter) {
@@ -505,8 +506,7 @@ export default function AdminClientsPage() {
     if (res.success && res.client) {
       const savedClient = res.client;
       const matchesFilter =
-        (recontactFilter === 'recontact' && Boolean(savedClient.to_recontact)) ||
-        (recontactFilter === 'regular' && !savedClient.to_recontact);
+        recontactFilter === 'regular' || Boolean(savedClient.to_recontact);
 
       setClients((prev) => {
         if (!matchesFilter) {
@@ -1168,9 +1168,16 @@ export default function AdminClientsPage() {
                                   )}
                                 </div>
                                 <div className="min-w-0">
-                                  <p className="font-bold text-white truncate" title={c.name}>
-                                    {c.name}
-                                  </p>
+                                  <div className="flex items-center gap-2 min-w-0">
+                                    <p className="font-bold text-white truncate" title={c.name}>
+                                      {c.name}
+                                    </p>
+                                    {c.to_recontact && (
+                                      <span className="shrink-0 inline-flex items-center px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/35 text-[9px] font-sub font-bold uppercase tracking-wider text-amber-300">
+                                        À recontacter
+                                      </span>
+                                    )}
+                                  </div>
                                   <p className="text-z-muted truncate mt-0.5" title={c.company || ''}>
                                     {c.company || 'Particulier'}
                                   </p>
