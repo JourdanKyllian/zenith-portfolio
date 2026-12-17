@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Bold,
   Italic,
@@ -21,9 +22,11 @@ import {
   ZoomOut,
   FilePlus2,
   Trash2,
+  Download,
 } from 'lucide-react';
 
 interface MoodboardDocumentEditorProps {
+  title?: string;
   initialHtml: string;
   clientName?: string | null;
   onChange: (serializedContent: string) => void;
@@ -86,6 +89,7 @@ function isHtmlEmpty(html: string): boolean {
  * nom du client dédié et barre d'outils complète.
  */
 export default function MoodboardDocumentEditor({
+  title = 'Moodboard',
   initialHtml,
   clientName,
   onChange,
@@ -95,6 +99,7 @@ export default function MoodboardDocumentEditor({
   const [zoom, setZoom] = useState(100);
   const [openMenu, setOpenMenu] = useState<'color' | 'highlight' | null>(null);
   const [selectedSize, setSelectedSize] = useState(15);
+  const [printPages, setPrintPages] = useState<string[] | null>(null);
 
   const pageRefs = useRef<Array<HTMLDivElement | null>>([]);
   const pagesDataRef = useRef<string[]>(pages);
@@ -215,6 +220,31 @@ export default function MoodboardDocumentEditor({
     const idx = ZOOM_STEPS.indexOf(zoom);
     const nextIdx = Math.min(Math.max(idx + delta, 0), ZOOM_STEPS.length - 1);
     setZoom(ZOOM_STEPS[nextIdx]);
+  }
+
+  function handleExportPdf() {
+    const snapshot = pagesDataRef.current.map((fallback, idx) => {
+      const el = pageRefs.current[idx];
+      return el ? el.innerHTML : fallback;
+    });
+    const prevTitle = document.title;
+    document.title = title.trim() || 'Moodboard';
+    setPrintPages(snapshot);
+    document.body.classList.add('printing-moodboard');
+
+    const cleanup = () => {
+      document.body.classList.remove('printing-moodboard');
+      document.title = prevTitle;
+      setPrintPages(null);
+      window.removeEventListener('afterprint', cleanup);
+    };
+
+    window.addEventListener('afterprint', cleanup);
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        window.print();
+      });
+    });
   }
 
   return (
@@ -480,7 +510,7 @@ export default function MoodboardDocumentEditor({
           </button>
         </div>
 
-        {/* Contrôle du zoom */}
+        {/* Contrôle du zoom & Export PDF A4 */}
         <div className="flex items-center gap-1 ml-auto">
           <button
             type="button"
@@ -503,22 +533,32 @@ export default function MoodboardDocumentEditor({
           >
             <ZoomIn size={14} />
           </button>
+
+          <button
+            type="button"
+            onClick={handleExportPdf}
+            title="Télécharger en PDF (format A4)"
+            className="ml-1 px-2.5 py-1 rounded-lg bg-white/5 border border-z-border hover:border-z-blue/50 text-white text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+          >
+            <Download size={13} className="text-z-blue" />
+            PDF
+          </button>
         </div>
       </div>
 
-      {/* FEUILLES BLANCHES MULTI-PAGES (SANS SCROLL HORIZONTAL) */}
+      {/* FEUILLES BLANCHES A4 MULTI-PAGES (794×1123px, SANS SCROLL HORIZONTAL) */}
       <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden custom-scrollbar p-4 sm:p-8 flex flex-col items-center gap-6">
         {pages.map((pageHtml, idx) => {
           const empty = isHtmlEmpty(pageHtml);
           return (
             <div
               key={idx}
-              className="w-full max-w-[794px] bg-white text-[#111827] rounded-xl shadow-[0_20px_60px_rgba(0,0,0,0.55)] border border-white/15 relative transition-all duration-150 shrink-0"
+              className="w-full max-w-[794px] min-h-[1123px] bg-white text-[#111827] rounded-xl shadow-[0_20px_60px_rgba(0,0,0,0.55)] border border-white/15 relative transition-all duration-150 shrink-0 flex flex-col"
               style={{ zoom: `${zoom}%` }}
             >
               {/* EN-TÊTE PAGE 1 : LOGO ZENITH BLEU + CLIENT DÉDIÉ */}
               {idx === 0 ? (
-                <div className="px-7 sm:px-12 pt-7 pb-4 border-b border-gray-200 flex flex-wrap items-center justify-between gap-3 select-none">
+                <div className="px-7 sm:px-12 pt-7 pb-4 border-b border-gray-200 flex flex-wrap items-center justify-between gap-3 select-none shrink-0">
                   <div className="flex flex-col leading-none">
                     <span className="font-martyric text-2xl sm:text-3xl text-[#007BFF] tracking-wide">
                       ZENITH
@@ -540,10 +580,8 @@ export default function MoodboardDocumentEditor({
                   )}
                 </div>
               ) : (
-                <div className="px-7 sm:px-12 pt-4 pb-2 border-b border-gray-100 flex items-center justify-between text-[10px] font-mono text-gray-400 select-none">
-                  <span>
-                    Page {idx + 1} / {pages.length}
-                  </span>
+                <div className="px-7 sm:px-12 pt-5 pb-2 border-b border-gray-100 flex items-center justify-between text-[10px] font-mono text-gray-400 select-none shrink-0">
+                  <span>{title}</span>
                   {pages.length > 1 && (
                     <button
                       type="button"
@@ -558,7 +596,7 @@ export default function MoodboardDocumentEditor({
                 </div>
               )}
 
-              <div className="relative">
+              <div className="relative flex-1 flex flex-col">
                 {empty && (
                   <span className="pointer-events-none absolute top-8 left-7 sm:left-12 text-sm text-gray-400 select-none">
                     {idx === 0
@@ -582,13 +620,70 @@ export default function MoodboardDocumentEditor({
                       insertNewPageAfter(idx);
                     }
                   }}
-                  className="w-full min-h-[720px] px-7 sm:px-12 py-7 sm:py-8 text-[15px] leading-relaxed focus:outline-none break-words [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:list-decimal [&_ol]:pl-6 [&_li]:my-1"
+                  className="w-full flex-1 px-7 sm:px-12 py-7 sm:py-8 text-[15px] leading-relaxed focus:outline-none break-words [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:list-decimal [&_ol]:pl-6 [&_li]:my-1"
                 />
+              </div>
+
+              {/* PIED DE PAGE A4 : NUMÉROTATION EN BAS À DROITE DANS LA MARGE BASSE */}
+              <div className="px-7 sm:px-12 pb-6 pt-3 flex items-center justify-end text-[11px] font-mono text-gray-400 select-none shrink-0">
+                <span>
+                  Page {idx + 1} / {pages.length}
+                </span>
               </div>
             </div>
           );
         })}
       </div>
+
+      {/* PORTAIL D'IMPRESSION / EXPORT PDF A4 */}
+      {printPages &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div id="moodboard-print-portal" className="hidden">
+            {printPages.map((html, idx) => (
+              <div key={idx} className="moodboard-print-page">
+                {idx === 0 ? (
+                  <div className="px-12 pt-9 pb-4 border-b border-gray-200 flex items-center justify-between gap-3 shrink-0">
+                    <div className="flex flex-col leading-none">
+                      <span className="font-martyric text-3xl text-[#007BFF] tracking-wide">
+                        ZENITH
+                      </span>
+                      <span className="font-sub text-[9px] font-bold uppercase tracking-[0.35em] text-[#007BFF]/80 mt-0.5">
+                        Production
+                      </span>
+                    </div>
+                    {clientName && (
+                      <div className="text-right">
+                        <span className="block text-[9px] font-sub font-bold uppercase tracking-[0.2em] text-gray-400">
+                          Client dédié
+                        </span>
+                        <span className="text-sm font-bold text-[#111827]">
+                          {clientName}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <div className="px-12 pt-6 pb-2 border-b border-gray-100 text-[10px] font-mono text-gray-400 shrink-0">
+                    {title}
+                  </div>
+                )}
+
+                <div
+                  className="flex-1 px-12 py-8 text-[15px] leading-relaxed break-words [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:list-decimal [&_ol]:pl-6 [&_li]:my-1"
+                  dangerouslySetInnerHTML={{ __html: html }}
+                />
+
+                <div className="px-12 pb-7 pt-3 flex items-center justify-end text-[11px] font-mono text-gray-400 shrink-0">
+                  <span>
+                    Page {idx + 1} / {printPages.length}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>,
+          document.body
+        )}
     </div>
   );
 }

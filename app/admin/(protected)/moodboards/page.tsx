@@ -636,6 +636,7 @@ export default function AdminMoodboardsPage() {
 
               <MoodboardDocumentEditor
                 key={activeMoodboard.id}
+                title={activeMoodboard.title}
                 initialHtml={activeMoodboard.content_html}
                 clientName={activeMoodboard.client_name}
                 onChange={(html) => handleContentChange(activeMoodboard.id, html)}

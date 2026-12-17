@@ -244,3 +244,47 @@
     -webkit-mask-image: linear-gradient(to right, transparent, black 15%, black 85%, transparent);
   }
 }
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 0;
+  }
+
+  body.printing-moodboard {
+    background: #ffffff !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  body.printing-moodboard::before {
+    display: none !important;
+  }
+
+  body.printing-moodboard > *:not(#moodboard-print-portal) {
+    display: none !important;
+  }
+
+  body.printing-moodboard #moodboard-print-portal {
+    display: block !important;
+  }
+
+  body.printing-moodboard .moodboard-print-page {
+    width: 210mm;
+    height: 297mm;
+    background: #ffffff !important;
+    color: #111827 !important;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    break-after: page;
+    page-break-after: always;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  body.printing-moodboard .moodboard-print-page:last-child {
+    break-after: auto;
+    page-break-after: auto;
+  }
+}
