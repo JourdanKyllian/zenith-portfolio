@@ -119,7 +119,7 @@ export default async function Home() {
             <span className="text-3xl sm:text-5xl leading-none inline-flex flex-wrap items-baseline justify-center gap-x-3 sm:gap-x-4">
               <span>Là où vos</span>
               <span className="font-martyric font-normal tracking-wide">
-                message<span className="neon-letter-ignite-white">s</span>
+                messages
               </span>
             </span>
             <span className="text-glow text-3xl sm:text-6xl leading-none inline-flex flex-wrap items-baseline justify-center gap-x-3 sm:gap-x-4">
