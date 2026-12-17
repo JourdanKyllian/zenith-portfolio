@@ -113,11 +113,13 @@ export default async function Home() {
       </div>
 
       <section className="py-32 lg:py-48 bg-transparent text-center px-6 relative overflow-hidden grow flex flex-col justify-center z-10">
-        <div className="max-w-3xl mx-auto relative z-10">
+        <div className="max-w-5xl mx-auto relative z-10">
           <span className="font-sub text-z-blue text-[10px] font-bold uppercase tracking-[0.5em] mb-8 block">Collaborons</span>
-          <h2 className="font-display font-bold text-4xl sm:text-7xl text-z-text uppercase mb-10 tracking-tighter leading-[0.9]">
-            <span className="font-martyric font-normal tracking-wide">Là où vos messages</span> <br/>
-            <span className="text-glow">
+          <h2 className="font-display font-bold text-z-text uppercase mb-10 tracking-tighter leading-[0.95] flex flex-col items-center gap-3">
+            <span className="font-martyric font-normal tracking-wide text-[clamp(1.65rem,4.4vw,3.6rem)] sm:whitespace-nowrap leading-none">
+              Là où vos messages
+            </span>
+            <span className="text-glow text-2xl sm:text-5xl leading-none">
               pren<span className="neon-letter-flicker">n</span>ent de la hauteu<span className="neon-letter-ignite">r</span>
             </span>
           </h2>
