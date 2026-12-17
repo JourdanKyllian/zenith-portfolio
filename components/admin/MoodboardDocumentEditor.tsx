@@ -19,11 +19,14 @@ import {
   Palette,
   ZoomIn,
   ZoomOut,
+  FilePlus2,
+  Trash2,
 } from 'lucide-react';
 
 interface MoodboardDocumentEditorProps {
   initialHtml: string;
-  onChange: (html: string) => void;
+  clientName?: string | null;
+  onChange: (serializedContent: string) => void;
 }
 
 const TEXT_COLORS = [
@@ -47,37 +50,77 @@ const HIGHLIGHT_COLORS = [
 ];
 
 const FONT_SIZES = [10, 11, 12, 14, 15, 18, 20, 24, 28, 32, 36, 48];
-
 const ZOOM_STEPS = [75, 90, 100, 115, 125];
 
+function parsePages(raw: string): string[] {
+  if (raw.startsWith('{"zenithPages":true,')) {
+    try {
+      const parsed = JSON.parse(raw) as { zenithPages?: boolean; pages?: unknown };
+      if (parsed.zenithPages && Array.isArray(parsed.pages) && parsed.pages.length > 0) {
+        return parsed.pages.map((p) => (typeof p === 'string' ? p : ''));
+      }
+    } catch {
+      // Fallback en page unique si JSON invalide
+    }
+  }
+  return [raw];
+}
+
+function serializePages(pages: string[]): string {
+  if (pages.length <= 1) return pages[0] ?? '';
+  return JSON.stringify({ zenithPages: true, pages });
+}
+
+function isHtmlEmpty(html: string): boolean {
+  return (
+    html
+      .replace(/<[^>]*>/g, '')
+      .replace(/\u200B/g, '')
+      .trim().length === 0 && !html.includes('<li')
+  );
+}
+
 /**
- * Éditeur de document façon traitement de texte sur feuille blanche fixe (format A4),
- * sans défilement horizontal, avec barre d'outils complète (gras, italique, souligné,
- * barré, tailles, couleurs, surlignage, alignements, listes et zoom).
+ * Éditeur de document multi-pages façon traitement de texte sur feuilles blanches fixes (format A4),
+ * avec Ctrl+Entrée pour insérer une nouvelle page, logo Zenith bleu sur la page 1,
+ * nom du client dédié et barre d'outils complète.
  */
 export default function MoodboardDocumentEditor({
   initialHtml,
+  clientName,
   onChange,
 }: MoodboardDocumentEditorProps) {
-  const editorRef = useRef<HTMLDivElement>(null);
-  const hasInitializedRef = useRef(false);
+  const [pages, setPages] = useState<string[]>(() => parsePages(initialHtml));
+  const [activePageIndex, setActivePageIndex] = useState(0);
   const [zoom, setZoom] = useState(100);
   const [openMenu, setOpenMenu] = useState<'color' | 'highlight' | null>(null);
   const [selectedSize, setSelectedSize] = useState(15);
-  const [isEmpty, setIsEmpty] = useState(
-    initialHtml.replace(/<[^>]*>/g, '').trim().length === 0
-  );
+
+  const pageRefs = useRef<Array<HTMLDivElement | null>>([]);
+  const pagesDataRef = useRef<string[]>(pages);
+  const initializedCountRef = useRef(0);
+  const pendingFocusIndexRef = useRef<number | null>(null);
   const toolbarRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (hasInitializedRef.current || !editorRef.current) return;
-    hasInitializedRef.current = true;
-    editorRef.current.innerHTML = initialHtml;
-    setIsEmpty(
-      editorRef.current.innerText.trim().length === 0 &&
-        !editorRef.current.innerHTML.includes('<li')
-    );
-  }, [initialHtml]);
+    pages.forEach((html, idx) => {
+      const el = pageRefs.current[idx];
+      if (el && el.dataset.initialized !== 'true') {
+        el.innerHTML = html;
+        el.dataset.initialized = 'true';
+      }
+    });
+    initializedCountRef.current = pages.length;
+
+    if (pendingFocusIndexRef.current !== null) {
+      const target = pageRefs.current[pendingFocusIndexRef.current];
+      pendingFocusIndexRef.current = null;
+      if (target) {
+        target.focus();
+        target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }
+  }, [pages]);
 
   useEffect(() => {
     if (!openMenu) return;
@@ -90,24 +133,52 @@ export default function MoodboardDocumentEditor({
     return () => document.removeEventListener('mousedown', handleOutside);
   }, [openMenu]);
 
-  function emitChange() {
-    if (!editorRef.current) return;
-    const html = editorRef.current.innerHTML;
-    setIsEmpty(
-      editorRef.current.innerText.trim().length === 0 && !html.includes('<li')
-    );
-    onChange(html);
+  function syncPageHtml(idx: number) {
+    const el = pageRefs.current[idx];
+    if (!el) return;
+    const nextPages = [...pagesDataRef.current];
+    nextPages[idx] = el.innerHTML;
+    pagesDataRef.current = nextPages;
+    setPages(nextPages);
+    onChange(serializePages(nextPages));
+  }
+
+  function insertNewPageAfter(idx: number) {
+    const nextPages = [...pagesDataRef.current];
+    nextPages.splice(idx + 1, 0, '');
+    pagesDataRef.current = nextPages;
+    pendingFocusIndexRef.current = idx + 1;
+    setActivePageIndex(idx + 1);
+    setPages(nextPages);
+    onChange(serializePages(nextPages));
+  }
+
+  function removePageAt(idx: number) {
+    if (pagesDataRef.current.length <= 1) return;
+    const nextPages = pagesDataRef.current.filter((_, i) => i !== idx);
+    pagesDataRef.current = nextPages;
+    // Réinitialise les refs DOM pour refléter le nouvel indexation
+    pageRefs.current.forEach((el) => {
+      if (el) delete el.dataset.initialized;
+    });
+    const nextFocus = Math.max(0, idx - 1);
+    pendingFocusIndexRef.current = nextFocus;
+    setActivePageIndex(nextFocus);
+    setPages(nextPages);
+    onChange(serializePages(nextPages));
   }
 
   function exec(command: string, value?: string) {
-    editorRef.current?.focus();
+    const el = pageRefs.current[activePageIndex] ?? pageRefs.current[0];
+    if (!el) return;
+    el.focus();
     document.execCommand(command, false, value);
-    emitChange();
+    syncPageHtml(activePageIndex);
   }
 
   function handleSizeChange(sizePx: number) {
     setSelectedSize(sizePx);
-    const editor = editorRef.current;
+    const editor = pageRefs.current[activePageIndex] ?? pageRefs.current[0];
     if (!editor) return;
     editor.focus();
 
@@ -137,7 +208,7 @@ export default function MoodboardDocumentEditor({
         editor.appendChild(span);
       }
     }
-    emitChange();
+    syncPageHtml(activePageIndex);
   }
 
   function changeZoom(delta: number) {
@@ -396,6 +467,19 @@ export default function MoodboardDocumentEditor({
           </button>
         </div>
 
+        {/* Ajouter une page (Ctrl+Entrée) */}
+        <div className="flex items-center gap-1 pr-2 border-r border-z-border/70">
+          <button
+            type="button"
+            onClick={() => insertNewPageAfter(activePageIndex)}
+            title="Nouvelle page (Ctrl + Entrée)"
+            className="px-2 py-1 rounded-lg bg-z-blue/15 border border-z-blue/30 text-z-blue hover:bg-z-blue hover:text-white text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors"
+          >
+            <FilePlus2 size={13} />
+            <span className="hidden sm:inline">Page</span>
+          </button>
+        </div>
+
         {/* Contrôle du zoom */}
         <div className="flex items-center gap-1 ml-auto">
           <button
@@ -422,27 +506,88 @@ export default function MoodboardDocumentEditor({
         </div>
       </div>
 
-      {/* FEUILLE BLANCHE FIXE (SANS SCROLL HORIZONTAL) */}
-      <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden custom-scrollbar p-4 sm:p-8 flex justify-center items-start">
-        <div
-          className="w-full max-w-[794px] min-h-[760px] bg-white text-[#111827] rounded-xl shadow-[0_20px_60px_rgba(0,0,0,0.55)] border border-white/15 relative transition-all duration-150"
-          style={{ zoom: `${zoom}%` }}
-        >
-          {isEmpty && (
-            <span className="pointer-events-none absolute top-10 left-8 sm:left-12 text-sm text-gray-400 select-none">
-              Rédigez votre moodboard, brief créatif ou note ici…
-            </span>
-          )}
-          <div
-            ref={editorRef}
-            dir="ltr"
-            contentEditable
-            suppressContentEditableWarning
-            onInput={emitChange}
-            onBlur={emitChange}
-            className="w-full min-h-[760px] px-7 sm:px-12 py-9 sm:py-10 text-[15px] leading-relaxed focus:outline-none break-words [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:list-decimal [&_ol]:pl-6 [&_li]:my-1"
-          />
-        </div>
+      {/* FEUILLES BLANCHES MULTI-PAGES (SANS SCROLL HORIZONTAL) */}
+      <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden custom-scrollbar p-4 sm:p-8 flex flex-col items-center gap-6">
+        {pages.map((pageHtml, idx) => {
+          const empty = isHtmlEmpty(pageHtml);
+          return (
+            <div
+              key={idx}
+              className="w-full max-w-[794px] bg-white text-[#111827] rounded-xl shadow-[0_20px_60px_rgba(0,0,0,0.55)] border border-white/15 relative transition-all duration-150 shrink-0"
+              style={{ zoom: `${zoom}%` }}
+            >
+              {/* EN-TÊTE PAGE 1 : LOGO ZENITH BLEU + CLIENT DÉDIÉ */}
+              {idx === 0 ? (
+                <div className="px-7 sm:px-12 pt-7 pb-4 border-b border-gray-200 flex flex-wrap items-center justify-between gap-3 select-none">
+                  <div className="flex flex-col leading-none">
+                    <span className="font-martyric text-2xl sm:text-3xl text-[#007BFF] tracking-wide">
+                      ZENITH
+                    </span>
+                    <span className="font-sub text-[9px] font-bold uppercase tracking-[0.35em] text-[#007BFF]/80 mt-0.5">
+                      Production
+                    </span>
+                  </div>
+
+                  {clientName && (
+                    <div className="text-right">
+                      <span className="block text-[9px] font-sub font-bold uppercase tracking-[0.2em] text-gray-400">
+                        Client dédié
+                      </span>
+                      <span className="text-xs sm:text-sm font-bold text-[#111827]">
+                        {clientName}
+                      </span>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div className="px-7 sm:px-12 pt-4 pb-2 border-b border-gray-100 flex items-center justify-between text-[10px] font-mono text-gray-400 select-none">
+                  <span>
+                    Page {idx + 1} / {pages.length}
+                  </span>
+                  {pages.length > 1 && (
+                    <button
+                      type="button"
+                      onClick={() => removePageAt(idx)}
+                      title="Supprimer cette page"
+                      className="inline-flex items-center gap-1 text-red-400 hover:text-red-600 cursor-pointer"
+                    >
+                      <Trash2 size={11} />
+                      Supprimer la page
+                    </button>
+                  )}
+                </div>
+              )}
+
+              <div className="relative">
+                {empty && (
+                  <span className="pointer-events-none absolute top-8 left-7 sm:left-12 text-sm text-gray-400 select-none">
+                    {idx === 0
+                      ? 'Rédigez votre moodboard… (Ctrl + Entrée pour ajouter une page)'
+                      : `Page ${idx + 1} — continuez votre document…`}
+                  </span>
+                )}
+                <div
+                  ref={(el) => {
+                    pageRefs.current[idx] = el;
+                  }}
+                  dir="ltr"
+                  contentEditable
+                  suppressContentEditableWarning
+                  onFocus={() => setActivePageIndex(idx)}
+                  onInput={() => syncPageHtml(idx)}
+                  onBlur={() => syncPageHtml(idx)}
+                  onKeyDown={(e) => {
+                    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+                      e.preventDefault();
+                      insertNewPageAfter(idx);
+                    }
+                  }}
+                  className="w-full min-h-[720px] px-7 sm:px-12 py-7 sm:py-8 text-[15px] leading-relaxed focus:outline-none break-words [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:list-decimal [&_ol]:pl-6 [&_li]:my-1"
+                />
+              </div>
+            </div>
+          );
+        })}
       </div>
     </div>
   );

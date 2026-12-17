@@ -21,9 +21,11 @@ import {
   getMoodboards,
   createMoodboard,
   updateMoodboardContent,
+  updateMoodboardClient,
   renameMoodboard,
   deleteMoodboard,
   type MoodboardItem,
+  type MoodboardClientOption,
 } from '@/app/actions/moodboards';
 
 function formatDateShort(iso: string): string {
@@ -39,6 +41,7 @@ function formatDateShort(iso: string): string {
  */
 export default function AdminMoodboardsPage() {
   const [moodboards, setMoodboards] = useState<MoodboardItem[]>([]);
+  const [clients, setClients] = useState<MoodboardClientOption[]>([]);
   const [activeId, setActiveId] = useState<number | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [missingTable, setMissingTable] = useState(false);
@@ -50,6 +53,7 @@ export default function AdminMoodboardsPage() {
   // Modale création
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [newTitle, setNewTitle] = useState('');
+  const [newClientName, setNewClientName] = useState('');
   const [isCreating, setIsCreating] = useState(false);
 
   // Renommage inline
@@ -81,6 +85,7 @@ export default function AdminMoodboardsPage() {
       setFeedback({ text: res.error, type: 'error' });
     }
     setMoodboards(res.moodboards);
+    setClients(res.clients);
 
     if (selectId) {
       setActiveId(selectId);
@@ -113,7 +118,8 @@ export default function AdminMoodboardsPage() {
     return moodboards.filter(
       (m) =>
         m.title.toLowerCase().includes(q) ||
-        m.created_by.toLowerCase().includes(q)
+        m.created_by.toLowerCase().includes(q) ||
+        (m.client_name ? m.client_name.toLowerCase().includes(q) : false)
     );
   }, [moodboards, searchQuery]);
 
@@ -170,19 +176,42 @@ export default function AdminMoodboardsPage() {
       null;
 
     const res = await createMoodboard(
-      { title: newTitle, actor: getActiveActorName() },
+      {
+        title: newTitle,
+        client_name: newClientName || null,
+        actor: getActiveActorName(),
+      },
       token
     );
 
     if (res.success && res.moodboard) {
       setShowCreateModal(false);
       setNewTitle('');
+      setNewClientName('');
       setFeedback({ text: `Moodboard « ${res.moodboard.title} » créé.`, type: 'success' });
       await loadMoodboards(res.moodboard.id);
     } else {
       setFeedback({ text: res.error || 'Création impossible.', type: 'error' });
     }
     setIsCreating(false);
+  }
+
+  async function handleClientChange(moodboardId: number, clientName: string) {
+    const normalized = clientName.trim() || null;
+    setMoodboards((prev) =>
+      prev.map((m) => (m.id === moodboardId ? { ...m, client_name: normalized } : m))
+    );
+    const token =
+      accessTokenRef.current ??
+      (await supabase.auth.getSession()).data.session?.access_token ??
+      null;
+    const res = await updateMoodboardClient(moodboardId, normalized, token);
+    if (!res.success) {
+      setFeedback({
+        text: res.error || 'Impossible de lier le client.',
+        type: 'error',
+      });
+    }
   }
 
   async function handleRenameSubmit(m: MoodboardItem) {
@@ -235,10 +264,10 @@ export default function AdminMoodboardsPage() {
       {missingTable && (
         <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 space-y-1.5 shrink-0">
           <p className="font-sub text-xs font-bold uppercase tracking-wider text-amber-400">
-            Table moodboards ou colonne content_html manquante dans Supabase
+            Colonne content_html ou client_name manquante dans Supabase
           </p>
           <p className="text-xs text-z-text/80">
-            Exécutez <code className="text-white">ALTER TABLE public.moodboards ADD COLUMN IF NOT EXISTS content_html TEXT NOT NULL DEFAULT &apos;&apos;;</code> dans Supabase SQL Editor.
+            Exécutez <code className="text-white">ALTER TABLE public.moodboards ADD COLUMN IF NOT EXISTS content_html TEXT NOT NULL DEFAULT &apos;&apos;, ADD COLUMN IF NOT EXISTS client_name TEXT;</code> dans Supabase SQL Editor.
           </p>
         </div>
       )}
@@ -271,6 +300,7 @@ export default function AdminMoodboardsPage() {
               disabled={missingTable}
               onClick={() => {
                 setNewTitle('');
+                setNewClientName('');
                 setShowCreateModal(true);
               }}
               className="w-full btn-blue py-2 px-3 rounded-xl text-[11px] font-bold uppercase tracking-widest inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
@@ -353,6 +383,7 @@ export default function AdminMoodboardsPage() {
                         >
                           <p className="text-xs font-semibold truncate">{m.title}</p>
                           <p className="text-[10px] text-z-muted truncate">
+                            {m.client_name ? `${m.client_name} · ` : ''}
                             {m.created_by} · {formatDateShort(m.updated_at)}
                           </p>
                         </button>
@@ -401,27 +432,49 @@ export default function AdminMoodboardsPage() {
                   </p>
                 </div>
 
-                <span
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-sub font-bold uppercase tracking-wider border shrink-0 ${
-                    saveState === 'saving'
-                      ? 'bg-z-blue/15 border-z-blue/40 text-z-blue'
+                <div className="flex items-center gap-2 shrink-0">
+                  <select
+                    value={activeMoodboard.client_name ?? ''}
+                    onChange={(e) =>
+                      void handleClientChange(activeMoodboard.id, e.target.value)
+                    }
+                    title="Associer à un client"
+                    className="bg-z-bg border border-z-border rounded-lg px-2.5 py-1 text-[11px] text-white focus:border-z-blue focus:outline-none cursor-pointer max-w-[180px]"
+                  >
+                    <option value="">Aucun client lié</option>
+                    {clients.map((c) => {
+                      const label = c.company ? `${c.name} (${c.company})` : c.name;
+                      return (
+                        <option key={c.id} value={label}>
+                          {label}
+                        </option>
+                      );
+                    })}
+                  </select>
+
+                  <span
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-sub font-bold uppercase tracking-wider border shrink-0 ${
+                      saveState === 'saving'
+                        ? 'bg-z-blue/15 border-z-blue/40 text-z-blue'
+                        : saveState === 'dirty'
+                          ? 'bg-amber-500/15 border-amber-500/40 text-amber-300'
+                          : 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
+                    }`}
+                  >
+                    {saveState === 'saving' && <Loader2 size={10} className="animate-spin" />}
+                    {saveState === 'saving'
+                      ? 'Enregistrement…'
                       : saveState === 'dirty'
-                        ? 'bg-amber-500/15 border-amber-500/40 text-amber-300'
-                        : 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
-                  }`}
-                >
-                  {saveState === 'saving' && <Loader2 size={10} className="animate-spin" />}
-                  {saveState === 'saving'
-                    ? 'Enregistrement…'
-                    : saveState === 'dirty'
-                      ? 'Modification…'
-                      : 'Enregistré'}
-                </span>
+                        ? 'Modification…'
+                        : 'Enregistré'}
+                  </span>
+                </div>
               </div>
 
               <MoodboardDocumentEditor
                 key={activeMoodboard.id}
                 initialHtml={activeMoodboard.content_html}
+                clientName={activeMoodboard.client_name}
                 onChange={(html) => handleContentChange(activeMoodboard.id, html)}
               />
             </>
@@ -482,8 +535,28 @@ export default function AdminMoodboardsPage() {
                   className="w-full bg-z-bg border border-z-border rounded-lg px-3 py-2 text-sm text-white focus:border-z-blue focus:outline-none"
                 />
               </div>
+              <div className="space-y-1">
+                <label className="text-[10px] uppercase font-bold tracking-widest text-z-muted block">
+                  Client associé (optionnel)
+                </label>
+                <select
+                  value={newClientName}
+                  onChange={(e) => setNewClientName(e.target.value)}
+                  className="w-full bg-z-bg border border-z-border rounded-lg px-3 py-2 text-sm text-white focus:border-z-blue focus:outline-none cursor-pointer"
+                >
+                  <option value="">Aucun client (moodboard général)</option>
+                  {clients.map((c) => {
+                    const label = c.company ? `${c.name} (${c.company})` : c.name;
+                    return (
+                      <option key={c.id} value={label}>
+                        {label}
+                      </option>
+                    );
+                  })}
+                </select>
+              </div>
               <p className="text-[11px] text-z-muted leading-relaxed">
-                Ouvre immédiatement une page blanche avec l&apos;éditeur de texte riche intégré.
+                Ouvre immédiatement une page blanche avec l&apos;en-tête Zenith bleu et le client dédié.
               </p>
             </div>
 

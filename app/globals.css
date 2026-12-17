@@ -75,16 +75,18 @@
 
   input::selection,
   textarea::selection,
-  [contenteditable="true"]::selection {
-    background-color: rgba(0, 123, 255, 0.38);
-    color: #ffffff;
+  [contenteditable="true"]::selection,
+  [contenteditable="true"] *::selection {
+    background-color: rgba(0, 123, 255, 0.35);
+    color: inherit;
   }
 
   input::-moz-selection,
   textarea::-moz-selection,
-  [contenteditable="true"]::-moz-selection {
-    background-color: rgba(0, 123, 255, 0.38);
-    color: #ffffff;
+  [contenteditable="true"]::-moz-selection,
+  [contenteditable="true"] *::-moz-selection {
+    background-color: rgba(0, 123, 255, 0.35);
+    color: inherit;
   }
   
   body::before {
