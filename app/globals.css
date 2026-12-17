@@ -213,64 +213,59 @@
   .animate-neon-flicker { animation: neon-flicker 5s linear infinite; }
 
   @keyframes neon-letter-flicker {
-    0%, 38%, 44%, 72%, 77%, 100% {
+    0%, 61%, 63.5%, 65.5%, 88%, 89.2%, 100% {
       opacity: 1;
       text-shadow: 0 0 18px rgba(0, 123, 255, 0.75);
     }
-    40%, 74% {
-      opacity: 0.18;
+    62%, 64.5% {
+      opacity: 0.16;
       text-shadow: none;
     }
-    42%, 75.5% {
-      opacity: 0.85;
-      text-shadow: 0 0 10px rgba(0, 123, 255, 0.5);
+    88.6% {
+      opacity: 0.35;
+      text-shadow: 0 0 6px rgba(0, 123, 255, 0.35);
     }
   }
   .neon-letter-flicker {
     display: inline-block;
-    animation: neon-letter-flicker 4.5s linear infinite;
+    animation: neon-letter-flicker 11s steps(1, end) infinite;
   }
 
   @keyframes neon-letter-ignite {
-    0%, 16% {
+    0%, 48%, 50.5%, 52.8%, 55%, 73%, 100% {
       opacity: 0.14;
-      color: rgba(148, 163, 184, 0.35);
+      color: rgba(148, 163, 184, 0.28);
       text-shadow: none;
     }
-    18% {
-      opacity: 0.85;
+    49% {
+      opacity: 0.9;
       color: #007bff;
-      text-shadow: 0 0 12px rgba(0, 123, 255, 0.65);
+      text-shadow: 0 0 14px rgba(0, 123, 255, 0.7);
     }
-    20% {
-      opacity: 0.18;
-      color: rgba(148, 163, 184, 0.35);
-      text-shadow: none;
+    51.5% {
+      opacity: 0.4;
+      color: rgba(56, 152, 255, 0.55);
+      text-shadow: 0 0 6px rgba(0, 123, 255, 0.3);
     }
-    22% {
-      opacity: 0.95;
-      color: #007bff;
-      text-shadow: 0 0 16px rgba(0, 123, 255, 0.8);
+    53.6% {
+      opacity: 1;
+      color: inherit;
+      text-shadow: 0 0 20px rgba(0, 123, 255, 0.85);
     }
-    24% {
-      opacity: 0.28;
-      color: rgba(148, 163, 184, 0.45);
-      text-shadow: none;
-    }
-    27%, 88% {
+    57%, 64%, 65.5%, 72% {
       opacity: 1;
       color: inherit;
       text-shadow: 0 0 18px rgba(0, 123, 255, 0.75);
     }
-    91%, 100% {
-      opacity: 0.14;
-      color: rgba(148, 163, 184, 0.35);
+    64.6% {
+      opacity: 0.25;
+      color: rgba(148, 163, 184, 0.4);
       text-shadow: none;
     }
   }
   .neon-letter-ignite {
     display: inline-block;
-    animation: neon-letter-ignite 6.5s linear infinite;
+    animation: neon-letter-ignite 13s steps(1, end) infinite;
   }
 
   .glitch { position: relative; }
