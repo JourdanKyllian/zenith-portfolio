@@ -44,6 +44,7 @@ interface ServiceRate {
   icon: LucideIcon;
   accentClass: string;
   hourlyRate: number;
+  halfHourRate: number;
   halfDayRate: number;
   fullDayRate: number;
 }
@@ -52,6 +53,7 @@ interface ServiceQuantities {
   fullDays: number;
   halfDays: number;
   extraHours: number;
+  halfHours: number;
 }
 
 type ServiceId = ServiceRate['id'];
@@ -123,6 +125,7 @@ const SERVICE_RATES: ServiceRate[] = [
     icon: Video,
     accentClass: 'text-z-blue bg-z-blue/15 border-z-blue/30',
     hourlyRate: 60,
+    halfHourRate: 35,
     halfDayRate: 190,
     fullDayRate: 320,
   },
@@ -133,6 +136,7 @@ const SERVICE_RATES: ServiceRate[] = [
     icon: Film,
     accentClass: 'text-cyan-400 bg-cyan-500/15 border-cyan-500/30',
     hourlyRate: 50,
+    halfHourRate: 30,
     halfDayRate: 170,
     fullDayRate: 300,
   },
@@ -143,6 +147,7 @@ const SERVICE_RATES: ServiceRate[] = [
     icon: Camera,
     accentClass: 'text-amber-400 bg-amber-500/15 border-amber-500/30',
     hourlyRate: 40,
+    halfHourRate: 25,
     halfDayRate: 120,
     fullDayRate: 210,
   },
@@ -153,16 +158,17 @@ const SERVICE_RATES: ServiceRate[] = [
     icon: Sparkles,
     accentClass: 'text-emerald-400 bg-emerald-500/15 border-emerald-500/30',
     hourlyRate: 30,
+    halfHourRate: 20,
     halfDayRate: 80,
     fullDayRate: 140,
   },
 ];
 
 const INITIAL_QUANTITIES: Record<ServiceId, ServiceQuantities> = {
-  video_tournage: { fullDays: 0, halfDays: 0, extraHours: 0 },
-  montage_video: { fullDays: 0, halfDays: 0, extraHours: 0 },
-  photographie: { fullDays: 0, halfDays: 0, extraHours: 0 },
-  retouches_photo: { fullDays: 0, halfDays: 0, extraHours: 0 },
+  video_tournage: { fullDays: 0, halfDays: 0, extraHours: 0, halfHours: 0 },
+  montage_video: { fullDays: 0, halfDays: 0, extraHours: 0, halfHours: 0 },
+  photographie: { fullDays: 0, halfDays: 0, extraHours: 0, halfHours: 0 },
+  retouches_photo: { fullDays: 0, halfDays: 0, extraHours: 0, halfHours: 0 },
 };
 
 function formatEuro(amount: number): string {
@@ -491,8 +497,10 @@ export default function AdminPrestationsCalculatorPage() {
       const fullDayTotal = q.fullDays * service.fullDayRate;
       const halfDayTotal = q.halfDays * service.halfDayRate;
       const hourlyTotal = q.extraHours * service.hourlyRate;
-      const subtotal = fullDayTotal + halfDayTotal + hourlyTotal;
-      const estimatedHours = q.fullDays * 8 + q.halfDays * 4 + q.extraHours;
+      const halfHourTotal = q.halfHours * service.halfHourRate;
+      const subtotal = fullDayTotal + halfDayTotal + hourlyTotal + halfHourTotal;
+      const estimatedHours =
+        q.fullDays * 8 + q.halfDays * 4 + q.extraHours + q.halfHours * 0.5;
 
       return {
         service,
@@ -500,6 +508,7 @@ export default function AdminPrestationsCalculatorPage() {
         fullDayTotal,
         halfDayTotal,
         hourlyTotal,
+        halfHourTotal,
         subtotal,
         estimatedHours,
       };
@@ -571,6 +580,7 @@ export default function AdminPrestationsCalculatorPage() {
       if (item.quantities.fullDays > 0) details.push(`${item.quantities.fullDays} j.`);
       if (item.quantities.halfDays > 0) details.push(`${item.quantities.halfDays} ½ j.`);
       if (item.quantities.extraHours > 0) details.push(`${item.quantities.extraHours} h`);
+      if (item.quantities.halfHours > 0) details.push(`${item.quantities.halfHours} ½ h`);
       noteParts.push(`${item.service.title} (${details.join(' + ')} = ${formatEuro(item.subtotal)})`);
     }
 
@@ -641,6 +651,11 @@ export default function AdminPrestationsCalculatorPage() {
       if (item.quantities.extraHours > 0) {
         parts.push(
           `${item.quantities.extraHours} h supp. (${formatEuro(item.hourlyTotal)})`
+        );
+      }
+      if (item.quantities.halfHours > 0) {
+        parts.push(
+          `${item.quantities.halfHours} demi-heure${item.quantities.halfHours > 1 ? 's' : ''} (${formatEuro(item.halfHourTotal)})`
         );
       }
 
@@ -763,7 +778,7 @@ export default function AdminPrestationsCalculatorPage() {
                       </div>
                     </div>
 
-                    <div className="lg:col-span-6 grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    <div className="lg:col-span-7 grid grid-cols-2 sm:grid-cols-4 gap-2">
                       <QuantityStepper
                         label="Journées (8 h)"
                         rateLabel={`${formatEuro(service.fullDayRate)} / j.`}
@@ -779,14 +794,21 @@ export default function AdminPrestationsCalculatorPage() {
                       />
 
                       <QuantityStepper
-                        label="Heures supp."
+                        label="Heures (1 h)"
                         rateLabel={`${formatEuro(service.hourlyRate)} / h`}
                         value={q.extraHours}
                         onChange={(val) => updateQuantity(service.id, 'extraHours', val)}
                       />
+
+                      <QuantityStepper
+                        label="Demi-heures (30m)"
+                        rateLabel={`${formatEuro(service.halfHourRate)} / ½ h`}
+                        value={q.halfHours}
+                        onChange={(val) => updateQuantity(service.id, 'halfHours', val)}
+                      />
                     </div>
 
-                    <div className="lg:col-span-2 flex items-center justify-between lg:justify-end pt-1.5 lg:pt-0 border-t lg:border-t-0 border-z-border/60">
+                    <div className="lg:col-span-1 flex items-center justify-between lg:justify-end pt-1.5 lg:pt-0 border-t lg:border-t-0 border-z-border/60">
                       <span className="text-[10px] uppercase font-bold tracking-widest text-z-muted lg:hidden">
                         Sous-total
                       </span>
@@ -1123,6 +1145,9 @@ export default function AdminPrestationsCalculatorPage() {
                             : null,
                           item.quantities.extraHours > 0
                             ? `${item.quantities.extraHours} h (${formatEuro(item.hourlyTotal)})`
+                            : null,
+                          item.quantities.halfHours > 0
+                            ? `${item.quantities.halfHours} ½ h (${formatEuro(item.halfHourTotal)})`
                             : null,
                         ]
                           .filter(Boolean)
