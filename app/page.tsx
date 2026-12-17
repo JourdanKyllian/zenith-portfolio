@@ -113,21 +113,11 @@ export default async function Home() {
       </div>
 
       <section className="py-32 lg:py-48 bg-transparent text-center px-6 relative overflow-hidden grow flex flex-col justify-center z-10">
-        <div className="max-w-5xl mx-auto relative z-10">
+        <div className="max-w-3xl mx-auto relative z-10">
           <span className="font-sub text-z-blue text-[10px] font-bold uppercase tracking-[0.5em] mb-8 block">Collaborons</span>
-          <h2 className="font-display font-bold text-z-text uppercase mb-10 tracking-tighter leading-[0.95] flex flex-col items-center gap-3">
-            <span className="text-3xl sm:text-5xl leading-none inline-flex flex-wrap items-baseline justify-center gap-x-3 sm:gap-x-4">
-              <span>Là où vos</span>
-              <span className="font-martyric font-normal tracking-wide">
-                messages
-              </span>
-            </span>
-            <span className="text-glow text-3xl sm:text-6xl leading-none">
-              pren<span className="neon-letter-flicker">n</span>ent de la
-            </span>
-            <span className="text-z-text drop-shadow-2xl text-3xl sm:text-6xl leading-none font-martyric font-normal tracking-wide">
-              hauteur
-            </span>
+          <h2 className="font-display font-bold text-4xl sm:text-7xl text-z-text uppercase mb-10 tracking-tighter leading-[0.9]">
+            Là où vos messages <br/>
+            <span className="text-glow">prennent de la hauteur</span>
           </h2>
           <Link href="/contact" className="btn-blue px-12 py-5 rounded-xl text-[11px] font-bold uppercase tracking-[0.2em] inline-block hover:scale-105 transition-all shadow-2xl shadow-z-blue/20">
             Prenez votre envol
