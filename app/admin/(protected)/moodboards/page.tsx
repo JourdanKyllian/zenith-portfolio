@@ -361,7 +361,7 @@ export default function AdminMoodboardsPage() {
       setShowCreateModal(false);
       setNewTitle('');
       setNewClientName('');
-      setFeedback({ text: `Moodboard « ${res.moodboard.title} » créé.`, type: 'success' });
+      setFeedback({ text: `Compte-rendu « ${res.moodboard.title} » créé.`, type: 'success' });
       await loadMoodboards(res.moodboard.id);
     } else {
       setFeedback({ text: res.error || 'Création impossible.', type: 'error' });
@@ -417,7 +417,7 @@ export default function AdminMoodboardsPage() {
       null;
     const res = await deleteMoodboard(target.id, target.title, getActiveActorName(), token);
     if (res.success) {
-      setFeedback({ text: `Moodboard « ${target.title} » supprimé.`, type: 'success' });
+      setFeedback({ text: `Compte-rendu « ${target.title} » supprimé.`, type: 'success' });
       await loadMoodboards();
     } else {
       setFeedback({ text: res.error || 'Suppression impossible.', type: 'error' });
@@ -454,7 +454,7 @@ export default function AdminMoodboardsPage() {
               <div className="flex items-center gap-2 min-w-0">
                 <FileText size={16} className="text-z-blue shrink-0" />
                 <h1 className="font-display font-bold text-base uppercase tracking-wide text-white truncate">
-                  Moodboards
+                  Comptes-rendus
                 </h1>
               </div>
 
@@ -479,7 +479,7 @@ export default function AdminMoodboardsPage() {
               className="w-full btn-blue py-2 px-3 rounded-xl text-[11px] font-bold uppercase tracking-widest inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
             >
               <Plus size={14} />
-              Nouveau moodboard
+              Nouveau compte-rendu
             </button>
 
             <div className="relative">
@@ -507,7 +507,7 @@ export default function AdminMoodboardsPage() {
               <div className="p-5 text-center space-y-2">
                 <p className="text-xs text-z-muted">
                   {moodboards.length === 0
-                    ? 'Aucun moodboard pour le moment.'
+                    ? 'Aucun compte-rendu pour le moment.'
                     : 'Aucun résultat pour ce filtre.'}
                 </p>
               </div>
@@ -696,10 +696,10 @@ export default function AdminMoodboardsPage() {
               <FileText size={44} className="text-z-muted/30" />
               <div className="space-y-1 max-w-sm">
                 <p className="font-display font-bold text-base uppercase tracking-wide text-white">
-                  Sélectionnez ou créez un moodboard
+                  Sélectionnez ou créez un compte-rendu
                 </p>
                 <p className="text-xs text-z-muted">
-                  Rédigez vos briefs créatifs, notes de tournage et idées sur une page blanche structurée.
+                  Rédigez vos comptes-rendus, briefs créatifs et notes de tournage sur une page blanche structurée.
                 </p>
               </div>
             </div>
@@ -713,7 +713,7 @@ export default function AdminMoodboardsPage() {
           className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-start justify-center p-4 pt-16 overflow-y-auto"
           role="dialog"
           aria-modal="true"
-          aria-label="Nouveau moodboard"
+          aria-label="Nouveau compte-rendu"
         >
           <form
             onSubmit={handleCreate}
@@ -722,7 +722,7 @@ export default function AdminMoodboardsPage() {
             <div className="px-5 py-3.5 border-b border-z-border flex items-center justify-between bg-white/[0.02]">
               <h2 className="font-sub text-xs font-bold uppercase tracking-[0.2em] text-white flex items-center gap-2">
                 <FileText size={14} className="text-z-blue" />
-                Nouveau moodboard
+                Nouveau compte-rendu
               </h2>
               <button
                 type="button"
@@ -736,7 +736,7 @@ export default function AdminMoodboardsPage() {
             <div className="p-5 space-y-3">
               <div className="space-y-1">
                 <label className="text-[10px] uppercase font-bold tracking-widest text-z-muted block">
-                  Nom du moodboard / projet *
+                  Nom du compte-rendu / projet *
                 </label>
                 <input
                   type="text"
@@ -744,7 +744,7 @@ export default function AdminMoodboardsPage() {
                   autoFocus
                   value={newTitle}
                   onChange={(e) => setNewTitle(e.target.value)}
-                  placeholder="Ex : Moodboard — Tournage Châlons"
+                  placeholder="Ex : Compte-rendu — Tournage Châlons"
                   className="w-full bg-z-bg border border-z-border rounded-lg px-3 py-2 text-sm text-white focus:border-z-blue focus:outline-none"
                 />
               </div>
@@ -756,7 +756,7 @@ export default function AdminMoodboardsPage() {
                   clients={clients}
                   value={newClientName}
                   onChange={setNewClientName}
-                  emptyLabel="Aucun client (moodboard général)"
+                  emptyLabel="Aucun client (compte-rendu général)"
                   buttonClassName="w-full bg-z-bg border border-z-border hover:border-z-blue/50 rounded-lg px-3 py-2 text-sm text-white focus:border-z-blue focus:outline-none"
                 />
               </div>
@@ -789,7 +789,7 @@ export default function AdminMoodboardsPage() {
       {deleteTarget && (
         <ConfirmModal
           isOpen={true}
-          title={`Supprimer le moodboard « ${deleteTarget.title} » ?`}
+          title={`Supprimer le compte-rendu « ${deleteTarget.title} » ?`}
           onCancel={() => setDeleteTarget(null)}
           onConfirm={() => void handleConfirmDelete()}
         />

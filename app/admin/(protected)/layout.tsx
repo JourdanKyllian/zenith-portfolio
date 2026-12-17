@@ -202,7 +202,7 @@ export default function AdminProtectedLayout({
         { href: '/admin/cartes-cadeaux', icon: Gift, label: 'Cartes cadeaux' },
         { href: '/admin/clients', icon: Users, label: 'Client' },
         { href: '/admin/taches', icon: Kanban, label: 'Liste de tâches' },
-        { href: '/admin/moodboards', icon: FileText, label: 'Moodboards' },
+        { href: '/admin/moodboards', icon: FileText, label: 'Comptes-rendus' },
       ],
     },
     {

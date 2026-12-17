@@ -102,7 +102,7 @@ export async function createMoodboard(
   if (!db || !userId) return { success: false, error: 'Configuration manquante.' };
 
   const title = input.title.trim();
-  if (!title) return { success: false, error: 'Le nom du moodboard est obligatoire.' };
+  if (!title) return { success: false, error: 'Le nom du compte-rendu est obligatoire.' };
 
   const now = new Date().toISOString();
   const actor = input.actor?.trim() || 'Équipe';
@@ -129,7 +129,7 @@ export async function createMoodboard(
     {
       actor,
       action: 'Création',
-      entity_type: 'Moodboard',
+      entity_type: 'Compte-rendu',
       entity_label: title,
     },
     accessToken
@@ -223,7 +223,7 @@ export async function renameMoodboard(
     {
       actor,
       action: 'Modification',
-      entity_type: 'Moodboard',
+      entity_type: 'Compte-rendu',
       entity_label: title,
     },
     accessToken
@@ -260,7 +260,7 @@ export async function deleteMoodboard(
     {
       actor,
       action: 'Suppression',
-      entity_type: 'Moodboard',
+      entity_type: 'Compte-rendu',
       entity_label: titleLabel,
     },
     accessToken

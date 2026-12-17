@@ -89,7 +89,7 @@ function isHtmlEmpty(html: string): boolean {
  * nom du client dédié et barre d'outils complète.
  */
 export default function MoodboardDocumentEditor({
-  title = 'Moodboard',
+  title = 'Compte-rendu',
   initialHtml,
   clientName,
   onChange,
@@ -228,7 +228,7 @@ export default function MoodboardDocumentEditor({
       return el ? el.innerHTML : fallback;
     });
     const prevTitle = document.title;
-    document.title = title.trim() || 'Moodboard';
+    document.title = title.trim() || 'Compte-rendu';
     setPrintPages(snapshot);
     document.body.classList.add('printing-moodboard');
 
@@ -600,7 +600,7 @@ export default function MoodboardDocumentEditor({
                 {empty && (
                   <span className="pointer-events-none absolute top-8 left-7 sm:left-12 text-sm text-gray-400 select-none">
                     {idx === 0
-                      ? 'Rédigez votre moodboard… (Ctrl + Entrée pour ajouter une page)'
+                      ? 'Rédigez votre compte-rendu… (Ctrl + Entrée pour ajouter une page)'
                       : `Page ${idx + 1} — continuez votre document…`}
                   </span>
                 )}
