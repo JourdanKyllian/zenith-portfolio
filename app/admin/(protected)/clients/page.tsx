@@ -271,7 +271,7 @@ export default function AdminClientsPage() {
       .select(CLIENT_PUBLIC_COLUMNS, { count: 'exact' })
       .eq('user_id', userId)
       .order('name', { ascending: true })
-      .range(0, 11)
+      .range(0, 49)
       .then(({ data, count, error }) => {
         if (!active) return;
         if (error) {
@@ -309,7 +309,7 @@ export default function AdminClientsPage() {
     }
     const timer = setTimeout(() => {
       setIsFiltering(true);
-      void loadClientsPage(searchQuery, recontactFilter, 0, 12, false).finally(() => {
+      void loadClientsPage(searchQuery, recontactFilter, 0, 50, false).finally(() => {
         setIsFiltering(false);
       });
     }, 200);
@@ -325,7 +325,7 @@ export default function AdminClientsPage() {
       (entries) => {
         if (entries[0]?.isIntersecting) {
           setIsLoadingMore(true);
-          void loadClientsPage(searchQuery, recontactFilter, clients.length, 6, true).finally(() => {
+          void loadClientsPage(searchQuery, recontactFilter, clients.length, 25, true).finally(() => {
             setIsLoadingMore(false);
           });
         }
