@@ -593,7 +593,56 @@ export default function AdminMoodboardsPage() {
 
         {/* ZONE PRINCIPALE DROITE : PAGE BLANCHE TYPE TRAITEMENT DE TEXTE */}
         <section className="flex-1 min-w-0 min-h-[420px] bg-z-card border border-z-border rounded-2xl overflow-hidden flex flex-col shadow-2xl">
-          {activeMoodboard ? (
+          {isLoading ? (
+            <div className="flex-1 min-h-0 flex flex-col animate-pulse">
+              {/* Header skeleton */}
+              <div className="px-4 py-2.5 border-b border-z-border bg-white/[0.02] flex items-center justify-between gap-3 shrink-0">
+                <div className="space-y-1.5">
+                  <div className="h-4 w-44 bg-white/15 rounded" />
+                  <div className="h-2.5 w-32 bg-white/10 rounded" />
+                </div>
+                <div className="flex items-center gap-2">
+                  <div className="h-7 w-[190px] bg-white/10 rounded-lg" />
+                  <div className="h-6 w-20 bg-emerald-500/15 rounded-full" />
+                </div>
+              </div>
+
+              {/* Toolbar skeleton */}
+              <div className="px-3 py-2 border-b border-z-border bg-z-card/90 flex items-center justify-between gap-2 shrink-0">
+                <div className="flex items-center gap-1.5">
+                  <div className="h-6 w-14 bg-white/10 rounded-lg" />
+                  <div className="h-6 w-12 bg-white/10 rounded-lg" />
+                  <div className="h-6 w-28 bg-white/10 rounded-lg" />
+                  <div className="h-6 w-24 bg-white/10 rounded-lg hidden sm:block" />
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <div className="h-6 w-20 bg-white/10 rounded-lg" />
+                  <div className="h-6 w-14 bg-white/10 rounded-lg" />
+                </div>
+              </div>
+
+              {/* A4 sheet skeleton */}
+              <div className="flex-1 min-h-0 overflow-hidden bg-[#0C101B] p-4 sm:p-8 flex justify-center">
+                <div className="w-full max-w-[794px] bg-white/[0.04] border border-white/10 rounded-xl p-7 sm:p-12 space-y-6">
+                  <div className="pb-4 border-b border-white/10 flex items-center justify-between">
+                    <div className="h-7 w-28 bg-z-blue/20 rounded" />
+                    <div className="h-5 w-32 bg-white/10 rounded" />
+                  </div>
+                  <div className="space-y-3">
+                    <div className="h-4 w-3/4 bg-white/10 rounded" />
+                    <div className="h-4 w-full bg-white/10 rounded" />
+                    <div className="h-4 w-5/6 bg-white/10 rounded" />
+                    <div className="h-4 w-2/3 bg-white/10 rounded" />
+                  </div>
+                  <div className="space-y-3 pt-4">
+                    <div className="h-4 w-1/2 bg-white/10 rounded" />
+                    <div className="h-4 w-11/12 bg-white/10 rounded" />
+                    <div className="h-4 w-4/5 bg-white/10 rounded" />
+                  </div>
+                </div>
+              </div>
+            </div>
+          ) : activeMoodboard ? (
             <>
               <div className="px-4 py-2.5 border-b border-z-border bg-white/[0.02] flex flex-wrap items-center justify-between gap-2 shrink-0">
                 <div className="min-w-0">
