@@ -11,6 +11,7 @@ import {
   X,
   Check,
   RefreshCw,
+  ChevronDown,
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import Toast from '@/components/ui/Toast';
@@ -32,6 +33,178 @@ function formatDateShort(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return '';
   return d.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' });
+}
+
+function normalizeSearch(str: string): string {
+  return str
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+}
+
+interface SearchableClientSelectProps {
+  clients: MoodboardClientOption[];
+  value: string;
+  onChange: (nextValue: string) => void;
+  emptyLabel: string;
+  buttonClassName?: string;
+  align?: 'left' | 'right';
+}
+
+/**
+ * Liste déroulante filtrable stricte pour associer un client existant à une moodboard.
+ */
+function SearchableClientSelect({
+  clients,
+  value,
+  onChange,
+  emptyLabel,
+  buttonClassName = '',
+  align = 'left',
+}: SearchableClientSelectProps) {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const containerRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    inputRef.current?.focus();
+
+    const handleOutside = (e: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setOpen(false);
+        setQuery('');
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setOpen(false);
+        setQuery('');
+      }
+    };
+
+    document.addEventListener('mousedown', handleOutside);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [open]);
+
+  const q = normalizeSearch(query.trim());
+  const options = useMemo(
+    () =>
+      clients
+        .map((c) => (c.company ? `${c.name} (${c.company})` : c.name))
+        .filter((label) => !q || normalizeSearch(label).includes(q)),
+    [clients, q]
+  );
+
+  return (
+    <div ref={containerRef} className="relative">
+      <button
+        type="button"
+        onClick={() =>
+          setOpen((prev) => {
+            if (prev) setQuery('');
+            return !prev;
+          })
+        }
+        aria-expanded={open}
+        aria-haspopup="listbox"
+        className={`flex items-center justify-between gap-2 text-left cursor-pointer transition-colors ${buttonClassName}`}
+      >
+        <span className="truncate">{value || emptyLabel}</span>
+        <ChevronDown
+          size={13}
+          className={`shrink-0 text-z-muted transition-transform duration-200 ${
+            open ? 'rotate-180 text-z-blue' : ''
+          }`}
+        />
+      </button>
+
+      {open && (
+        <div
+          className={`absolute ${
+            align === 'right' ? 'right-0' : 'left-0'
+          } top-full mt-1.5 z-50 w-72 max-w-[85vw] rounded-xl bg-z-card border border-z-blue/40 shadow-2xl overflow-hidden`}
+        >
+          <div className="p-2 border-b border-z-border bg-z-bg/80">
+            <div className="relative">
+              <Search
+                size={12}
+                className="absolute left-2.5 top-1/2 -translate-y-1/2 text-z-muted pointer-events-none"
+              />
+              <input
+                ref={inputRef}
+                type="text"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Rechercher un client..."
+                className="w-full bg-z-bg border border-z-border rounded-lg pl-7 pr-2.5 py-1.5 text-xs text-white placeholder:text-z-muted/60 focus:border-z-blue focus:outline-none"
+              />
+            </div>
+          </div>
+
+          <div
+            role="listbox"
+            className="max-h-60 overflow-y-auto custom-scrollbar p-1.5 space-y-0.5"
+          >
+            <button
+              type="button"
+              role="option"
+              aria-selected={value === ''}
+              onClick={() => {
+                onChange('');
+                setOpen(false);
+                setQuery('');
+              }}
+              className={`w-full text-left px-2.5 py-1.5 rounded-lg text-xs flex items-center justify-between gap-2 transition-colors cursor-pointer ${
+                value === ''
+                  ? 'bg-z-blue text-white font-semibold'
+                  : 'text-z-muted hover:bg-white/[0.06] hover:text-white'
+              }`}
+            >
+              <span className="truncate">{emptyLabel}</span>
+              {value === '' && <Check size={12} className="shrink-0" />}
+            </button>
+
+            {options.length === 0 ? (
+              <p className="px-2.5 py-3 text-center text-[11px] text-z-muted">
+                Aucun client trouvé pour « {query.trim()} ».
+              </p>
+            ) : (
+              options.map((label) => {
+                const isSelected = value === label;
+                return (
+                  <button
+                    key={label}
+                    type="button"
+                    role="option"
+                    aria-selected={isSelected}
+                    onClick={() => {
+                      onChange(label);
+                      setOpen(false);
+                      setQuery('');
+                    }}
+                    className={`w-full text-left px-2.5 py-1.5 rounded-lg text-xs flex items-center justify-between gap-2 transition-colors cursor-pointer ${
+                      isSelected
+                        ? 'bg-z-blue text-white font-semibold'
+                        : 'text-z-text/85 hover:bg-white/[0.06] hover:text-white'
+                    }`}
+                  >
+                    <span className="truncate">{label}</span>
+                    {isSelected && <Check size={12} className="shrink-0" />}
+                  </button>
+                );
+              })
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
 }
 
 /**
@@ -433,24 +606,14 @@ export default function AdminMoodboardsPage() {
                 </div>
 
                 <div className="flex items-center gap-2 shrink-0">
-                  <select
+                  <SearchableClientSelect
+                    clients={clients}
                     value={activeMoodboard.client_name ?? ''}
-                    onChange={(e) =>
-                      void handleClientChange(activeMoodboard.id, e.target.value)
-                    }
-                    title="Associer à un client"
-                    className="bg-z-bg border border-z-border rounded-lg px-2.5 py-1 text-[11px] text-white focus:border-z-blue focus:outline-none cursor-pointer max-w-[180px]"
-                  >
-                    <option value="">Aucun client lié</option>
-                    {clients.map((c) => {
-                      const label = c.company ? `${c.name} (${c.company})` : c.name;
-                      return (
-                        <option key={c.id} value={label}>
-                          {label}
-                        </option>
-                      );
-                    })}
-                  </select>
+                    onChange={(next) => void handleClientChange(activeMoodboard.id, next)}
+                    emptyLabel="Aucun client lié"
+                    align="right"
+                    buttonClassName="bg-z-bg border border-z-border hover:border-z-blue/50 rounded-lg px-2.5 py-1 text-[11px] text-white focus:border-z-blue focus:outline-none w-[190px]"
+                  />
 
                   <span
                     className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-sub font-bold uppercase tracking-wider border shrink-0 ${
@@ -539,21 +702,13 @@ export default function AdminMoodboardsPage() {
                 <label className="text-[10px] uppercase font-bold tracking-widest text-z-muted block">
                   Client associé (optionnel)
                 </label>
-                <select
+                <SearchableClientSelect
+                  clients={clients}
                   value={newClientName}
-                  onChange={(e) => setNewClientName(e.target.value)}
-                  className="w-full bg-z-bg border border-z-border rounded-lg px-3 py-2 text-sm text-white focus:border-z-blue focus:outline-none cursor-pointer"
-                >
-                  <option value="">Aucun client (moodboard général)</option>
-                  {clients.map((c) => {
-                    const label = c.company ? `${c.name} (${c.company})` : c.name;
-                    return (
-                      <option key={c.id} value={label}>
-                        {label}
-                      </option>
-                    );
-                  })}
-                </select>
+                  onChange={setNewClientName}
+                  emptyLabel="Aucun client (moodboard général)"
+                  buttonClassName="w-full bg-z-bg border border-z-border hover:border-z-blue/50 rounded-lg px-3 py-2 text-sm text-white focus:border-z-blue focus:outline-none"
+                />
               </div>
               <p className="text-[11px] text-z-muted leading-relaxed">
                 Ouvre immédiatement une page blanche avec l&apos;en-tête Zenith bleu et le client dédié.
