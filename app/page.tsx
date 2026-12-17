@@ -116,11 +116,13 @@ export default async function Home() {
         <div className="max-w-5xl mx-auto relative z-10">
           <span className="font-sub text-z-blue text-[10px] font-bold uppercase tracking-[0.5em] mb-8 block">Collaborons</span>
           <h2 className="font-display font-bold text-z-text uppercase mb-10 tracking-tighter leading-[0.95] flex flex-col items-center gap-3">
-            <span className="font-martyric font-normal tracking-wide text-[clamp(1.35rem,3.4vw,2.75rem)] sm:whitespace-nowrap leading-none">
-              Là où vos messages
+            <span className="text-3xl sm:text-5xl leading-none">
+              <span className="font-martyric font-normal tracking-wide mr-2.5">Là</span>
+              où vos message<span className="neon-letter-ignite-white">s</span>
             </span>
             <span className="text-glow text-3xl sm:text-6xl leading-none">
-              pren<span className="neon-letter-flicker">n</span>ent de la hauteu<span className="neon-letter-ignite">r</span>
+              pren<span className="neon-letter-flicker">n</span>ent de la{' '}
+              <span className="font-martyric font-normal tracking-wide ml-1">hauteur</span>
             </span>
           </h2>
           <Link href="/contact" className="btn-blue px-12 py-5 rounded-xl text-[11px] font-bold uppercase tracking-[0.2em] inline-block hover:scale-105 transition-all shadow-2xl shadow-z-blue/20">
