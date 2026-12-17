@@ -66,7 +66,11 @@ export default function AdminProtectedLayout({
   const [connectedEmail, setConnectedEmail] = useState<string | null>(null);
   const [openMobileMenu, setOpenMobileMenu] = useState<string | null>(null);
   const [openDesktopAccount, setOpenDesktopAccount] = useState(false);
-  const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
+  const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({
+    Portfolio: true,
+    Activité: false,
+    Autre: true,
+  });
   const mainRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
