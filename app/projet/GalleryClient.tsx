@@ -127,7 +127,7 @@ export default function GalleryClient({ projets, categories }: GalleryClientProp
     <main className="min-h-screen bg-z-bg text-z-text pb-24 relative overflow-hidden">
       <StudioLightBackdrop variant="warm" />
 
-      <header className="max-w-7xl mx-auto px-6 pt-32 sm:pt-36 pb-10 relative">
+      <header className="max-w-7xl mx-auto px-6 pt-32 sm:pt-36 pb-10 relative z-10">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center mb-8">
           <div className="lg:col-span-7">
             <span className="font-sub text-z-blue text-[10px] font-bold uppercase tracking-[0.5em] mb-4 block">

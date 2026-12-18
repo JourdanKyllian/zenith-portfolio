@@ -101,7 +101,7 @@ export default function StudioLightBackdrop({
     return (
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-[920px] overflow-hidden z-[1]"
+        className="pointer-events-none absolute inset-x-0 top-0 h-[920px] overflow-hidden z-0"
         style={{
           maskImage: FADE_BOTTOM_MASK,
           WebkitMaskImage: FADE_BOTTOM_MASK,
@@ -120,7 +120,7 @@ export default function StudioLightBackdrop({
     return (
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 overflow-hidden z-[1]"
+        className="pointer-events-none absolute inset-0 overflow-hidden z-0"
       >
         {/* Puits lumineux principal en haut (même hauteur 920px que les autres pages) */}
         <div
