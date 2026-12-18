@@ -120,7 +120,7 @@ export default function StudioLightBackdrop({
     return (
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 overflow-hidden z-0"
+        className="pointer-events-none absolute inset-0 overflow-hidden z-[1]"
       >
         {/* Puits lumineux principal en haut (même hauteur 920px que les autres pages) */}
         <div
