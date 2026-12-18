@@ -29,7 +29,7 @@ export default function ZenithEagleWatch() {
   }, []);
 
   const edgeMask =
-    'radial-gradient(ellipse 72% 72% at 50% 48%, black 52%, transparent 96%)';
+    'radial-gradient(ellipse 68% 68% at 50% 48%, black 42%, transparent 90%)';
 
   return (
     <div
