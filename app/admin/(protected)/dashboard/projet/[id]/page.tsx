@@ -21,6 +21,7 @@ import { recordAdminActivity } from "@/app/actions/auditLog";
 import { getActiveActorName } from "@/components/admin/AdminProfileSelector";
 import ProjectPreview from "@/components/admin/ProjectPreview";
 import ProjectDetailsSidebar from "@/components/admin/ProjectDetailsSidebar";
+import ProjectEditorSkeleton from "@/components/admin/ProjectEditorSkeleton";
 import SubmitButton, { SubmitStatus } from "@/components/ui/SubmitButton";
 import RichTextEditor from "@/components/ui/RichTextEditor";
 import DynamicSocialLinks from "@/components/admin/DynamicSocialLinks";
@@ -238,11 +239,7 @@ export default function EditProjetPage() {
   }, []);
 
   if (isLoading) {
-    return (
-      <div className="flex h-full min-h-[50vh] items-center justify-center text-z-blue">
-        Chargement de l&apos;éditeur...
-      </div>
-    );
+    return <ProjectEditorSkeleton tabsCount={4} />;
   }
 
   const coverPreviewUrl = resolveCoverPreview(miniatureUrl);
