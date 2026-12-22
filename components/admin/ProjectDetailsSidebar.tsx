@@ -3,7 +3,16 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabase";
 import { purgeCache } from "@/app/actions/revalidate";
-import { Video, HardDrive, ListOrdered, Trash2, GripVertical, Plus, CheckCircle2 } from "lucide-react";
+import {
+  Video,
+  HardDrive,
+  ListOrdered,
+  Trash2,
+  GripVertical,
+  Plus,
+  Layers,
+  CheckCircle2,
+} from "lucide-react";
 import RichTextEditor from "@/components/ui/RichTextEditor";
 import Alert from "@/components/ui/Alert";
 import ConfirmModal from "@/components/ui/ConfirmModal";
@@ -16,242 +25,467 @@ interface ProjectDetailsSidebarProps {
   onUpdatePreview: (sousProjets: SousProjet[]) => void;
 }
 
+function getYoutubeEmbedUrl(url: string | null | undefined): string | null {
+  if (!url) return null;
+  const trimmed = url.trim();
+  if (!trimmed) return null;
+  if (trimmed.includes("youtube.com/embed/") || trimmed.includes("youtube-nocookie.com/embed/")) {
+    return trimmed;
+  }
+  const match = trimmed.match(
+    /(?:youtube\.com\/(?:watch\?v=|shorts\/|live\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/
+  );
+  if (!match) return null;
+  return `https://www.youtube-nocookie.com/embed/${match[1]}`;
+}
+
 /**
- * Panneau latéral gérant l'arborescence des séquences médias (sous-projets).
- * Implémente le glisser-déposer (Drag & Drop) pour réordonner le contenu 
- * et gère les opérations CRUD (Création, Lecture, Mise à jour, Suppression) en cascade.
+ * Éditeur de séquences médias (sous-projets) en double panneau :
+ * - À gauche : liste réordonnable par glisser-déposer (Drag & Drop) + bouton d'ajout + sauvegarde batch
+ * - À droite : formulaire compact 2 colonnes pour le détail sélectionné (sans scroll superflu)
  */
-export default function ProjectDetailsSidebar({ projetId, initialSousProjets, onUpdatePreview }: ProjectDetailsSidebarProps) {
-  
+export default function ProjectDetailsSidebar({
+  projetId,
+  initialSousProjets,
+  onUpdatePreview,
+}: ProjectDetailsSidebarProps) {
   const [prevInitial, setPrevInitial] = useState(initialSousProjets);
   const [sousProjets, setSousProjets] = useState<SousProjet[]>(initialSousProjets);
 
-  // État dérivé : synchronise l'état local si les propriétés parentes changent.
   if (initialSousProjets !== prevInitial) {
     setPrevInitial(initialSousProjets);
     setSousProjets(initialSousProjets);
   }
 
   const [deletedSpIds, setDeletedSpIds] = useState<number[]>([]);
-  const [editingSpId, setEditingSpId] = useState<number | null>(null);
+  const [editingSpId, setEditingSpId] = useState<number | null>(
+    initialSousProjets[0]?.id ?? null
+  );
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [detailsStatus, setDetailsStatus] = useState<SubmitStatus>("idle");
-  const [detailsMessage, setDetailsMessage] = useState<{ text: string; type: "success" | "error" } | null>(null);
-  
+  const [detailsMessage, setDetailsMessage] = useState<{
+    text: string;
+    type: "success" | "error";
+  } | null>(null);
+
   const [draggedId, setDraggedId] = useState<number | null>(null);
   const [dragOverId, setDragOverId] = useState<number | null>(null);
-  const [deleteSpTarget, setDeleteSpTarget] = useState<{ id: number; titre: string } | null>(null);
+  const [deleteSpTarget, setDeleteSpTarget] = useState<{
+    id: number;
+    titre: string;
+  } | null>(null);
 
   useEffect(() => {
     onUpdatePreview(sousProjets);
   }, [sousProjets, onUpdatePreview]);
 
-  /**
-   * Instancie une nouvelle séquence média locale avant persistance.
-   * L'utilisation d'un identifiant négatif temporaire permet de la distinguer
-   * des entités déjà enregistrées en base de données.
-   */
   const handleAddSp = () => {
     const newId = -Date.now();
-    setSousProjets([...sousProjets, { id: newId, projet_id: parseInt(projetId), titre: "", description: "", youtube_url: "", drive_url: "", ordre: sousProjets.length + 1, created_at: new Date().toISOString() }]);
+    const newItem: SousProjet = {
+      id: newId,
+      projet_id: parseInt(projetId),
+      titre: "",
+      description: "",
+      youtube_url: "",
+      drive_url: "",
+      ordre: sousProjets.length + 1,
+      created_at: new Date().toISOString(),
+    };
+    setSousProjets((prev) => [...prev, newItem]);
     setEditingSpId(newId);
     setHasUnsavedChanges(true);
   };
 
-  /**
-   * Intercepte la demande de suppression pour vérifier si une modale 
-   * de confirmation doit être affichée (vérification du cache localStorage).
-   * 
-   * @param {number} id - Identifiant de la séquence.
-   * @param {string | null} titre - Titre de la séquence pour affichage contextuel.
-   */
   const requestDeleteSp = (id: number, titre: string | null) => {
     const skipUntil = localStorage.getItem("skipDeleteConfirmUntil");
-    if (skipUntil && parseInt(skipUntil) > new Date().getTime()) executeDeleteSp(id);
-    else setDeleteSpTarget({ id, titre: titre || `Séquence média` });
+    if (skipUntil && parseInt(skipUntil) > new Date().getTime()) {
+      executeDeleteSp(id);
+    } else {
+      setDeleteSpTarget({ id, titre: titre || "Séquence média" });
+    }
   };
 
-  /**
-   * Exécute la suppression locale de la séquence. 
-   * Marque l'élément pour suppression distante lors de la prochaine sauvegarde.
-   * 
-   * @param {number} id - Identifiant de la séquence.
-   */
   const executeDeleteSp = (id: number) => {
     if (id > 0) setDeletedSpIds((prev) => [...prev, id]);
-    setSousProjets(sousProjets.filter((sp) => sp.id !== id).map((sp, idx) => ({ ...sp, ordre: idx + 1 })));
-    if (editingSpId === id) setEditingSpId(null);
+    const remaining = sousProjets
+      .filter((sp) => sp.id !== id)
+      .map((sp, idx) => ({ ...sp, ordre: idx + 1 }));
+    setSousProjets(remaining);
+    if (editingSpId === id) {
+      setEditingSpId(remaining[0]?.id ?? null);
+    }
     setHasUnsavedChanges(true);
     setDeleteSpTarget(null);
   };
 
-  /**
-   * Met à jour dynamiquement une propriété spécifique de la séquence en cours d'édition.
-   * 
-   * @param {keyof SousProjet} field - Le champ de l'entité à mettre à jour.
-   * @param {string | number | null} value - La nouvelle valeur.
-   */
-  const updateActiveSp = (field: keyof SousProjet, value: string | number | null) => {
-    setSousProjets((prev) => prev.map((sp) => sp.id === editingSpId ? { ...sp, [field]: value } : sp));
+  const updateActiveSp = (
+    field: keyof SousProjet,
+    value: string | number | null
+  ) => {
+    setSousProjets((prev) =>
+      prev.map((sp) => (sp.id === activeSp?.id ? { ...sp, [field]: value } : sp))
+    );
     setHasUnsavedChanges(true);
   };
 
-  /**
-   * Traite les modifications par lots (Batch) de la collection de sous-projets.
-   * Effectue séquentiellement : suppressions, mises à jour et insertions sur Supabase.
-   */
   const handleSaveDetails = async () => {
-    setDetailsStatus("loading"); setDetailsMessage(null);
+    setDetailsStatus("loading");
+    setDetailsMessage(null);
     try {
-      if (deletedSpIds.length > 0) await supabase.from("sousprojet").delete().in("id", deletedSpIds);
-      
-      const toUpdate = sousProjets.filter((sp) => sp.id > 0).map((sp) => ({
-        id: sp.id, projet_id: sp.projet_id, titre: sp.titre, description: sp.description, youtube_url: sp.youtube_url, drive_url: sp.drive_url, ordre: sp.ordre,
-      }));
-      if (toUpdate.length > 0) await supabase.from("sousprojet").upsert(toUpdate);
-      
-      const toInsert = sousProjets.filter((sp) => sp.id < 0).map((sp) => ({
-        projet_id: sp.projet_id, titre: sp.titre, description: sp.description, youtube_url: sp.youtube_url, drive_url: sp.drive_url, ordre: sp.ordre,
-      }));
-      if (toInsert.length > 0) await supabase.from("sousprojet").insert(toInsert);
+      if (deletedSpIds.length > 0) {
+        await supabase.from("sousprojet").delete().in("id", deletedSpIds);
+      }
+
+      const toUpdate = sousProjets
+        .filter((sp) => sp.id > 0)
+        .map((sp) => ({
+          id: sp.id,
+          projet_id: sp.projet_id,
+          titre: sp.titre,
+          description: sp.description,
+          youtube_url: sp.youtube_url,
+          drive_url: sp.drive_url,
+          ordre: sp.ordre,
+        }));
+      if (toUpdate.length > 0) {
+        await supabase.from("sousprojet").upsert(toUpdate);
+      }
+
+      const toInsert = sousProjets
+        .filter((sp) => sp.id < 0)
+        .map((sp) => ({
+          projet_id: sp.projet_id,
+          titre: sp.titre,
+          description: sp.description,
+          youtube_url: sp.youtube_url,
+          drive_url: sp.drive_url,
+          ordre: sp.ordre,
+        }));
+      if (toInsert.length > 0) {
+        await supabase.from("sousprojet").insert(toInsert);
+      }
 
       await purgeCache();
       setDeletedSpIds([]);
       setHasUnsavedChanges(false);
-      setEditingSpId(null);
-      
-      const { data } = await supabase.from('sousprojet').select('*').eq('projet_id', projetId).order('ordre');
-      if (data) setSousProjets(data as SousProjet[]);
+
+      const { data } = await supabase
+        .from("sousprojet")
+        .select("*")
+        .eq("projet_id", projetId)
+        .order("ordre");
+      if (data) {
+        const refreshed = data as SousProjet[];
+        setSousProjets(refreshed);
+        setEditingSpId((prev) =>
+          refreshed.some((sp) => sp.id === prev) ? prev : (refreshed[0]?.id ?? null)
+        );
+      }
 
       setDetailsStatus("success");
-      setDetailsMessage({ text: "Séquençage mis à jour avec succès !", type: "success" });
-      setTimeout(() => { setDetailsStatus("idle"); setDetailsMessage(null); }, 3000);
+      setDetailsMessage({
+        text: "Séquençage mis à jour avec succès !",
+        type: "success",
+      });
+      setTimeout(() => {
+        setDetailsStatus("idle");
+        setDetailsMessage(null);
+      }, 3000);
     } catch (err) {
       setDetailsStatus("error");
-      setDetailsMessage({ text: err instanceof Error ? err.message : "Erreur lors de la sauvegarde.", type: "error" });
-      setTimeout(() => { setDetailsStatus("idle"); setDetailsMessage(null); }, 3000);
+      setDetailsMessage({
+        text: err instanceof Error ? err.message : "Erreur lors de la sauvegarde.",
+        type: "error",
+      });
+      setTimeout(() => {
+        setDetailsStatus("idle");
+        setDetailsMessage(null);
+      }, 3000);
     }
   };
 
-  /**
-   * Événements relatifs au système de Drag & Drop (Réarrangement des séquences)
-   */
-  const handleDragStart = (e: React.DragEvent, id: number) => { setEditingSpId(null); setDraggedId(id); e.dataTransfer.effectAllowed = "move"; };
-  const handleDragOver = (e: React.DragEvent, id: number) => { e.preventDefault(); if (dragOverId !== id) setDragOverId(id); };
-  
+  const handleDragStart = (e: React.DragEvent, id: number) => {
+    setDraggedId(id);
+    e.dataTransfer.effectAllowed = "move";
+  };
+
+  const handleDragOver = (e: React.DragEvent, id: number) => {
+    e.preventDefault();
+    if (dragOverId !== id) setDragOverId(id);
+  };
+
   const handleDrop = (e: React.DragEvent, targetId: number) => {
-    e.preventDefault(); setDragOverId(null);
-    if (!draggedId || draggedId === targetId) { setDraggedId(null); return; }
-    
+    e.preventDefault();
+    setDragOverId(null);
+    if (!draggedId || draggedId === targetId) {
+      setDraggedId(null);
+      return;
+    }
+
     const draggedIndex = sousProjets.findIndex((sp) => sp.id === draggedId);
     const targetIndex = sousProjets.findIndex((sp) => sp.id === targetId);
-    
+    if (draggedIndex < 0 || targetIndex < 0) return;
+
     const newItems = [...sousProjets];
     const [draggedItem] = newItems.splice(draggedIndex, 1);
     newItems.splice(targetIndex, 0, draggedItem);
-    
+
     setSousProjets(newItems.map((sp, index) => ({ ...sp, ordre: index + 1 })));
-    setDraggedId(null); 
+    setDraggedId(null);
     setHasUnsavedChanges(true);
   };
 
-  const activeSp = sousProjets.find((sp) => sp.id === editingSpId);
+  const activeSp =
+    sousProjets.find((sp) => sp.id === editingSpId) ?? sousProjets[0] ?? null;
+  const activeEmbedUrl = getYoutubeEmbedUrl(activeSp?.youtube_url);
 
   return (
     <>
-      <div className="w-full lg:w-90 xl:w-105 shrink-0 flex flex-col min-w-0 bg-z-card/80 border border-z-border rounded-xl shadow-xl overflow-hidden relative z-10">
-        <header className="shrink-0 p-4 xl:p-6 border-b border-z-border flex items-center justify-between bg-z-card/50 backdrop-blur-md">
-          <div className="flex items-center gap-3 min-w-0">
-            <h2 className="font-sub text-xs uppercase tracking-[0.2em] text-white flex items-center gap-2 truncate">
-              <Video size={16} className="text-z-blue shrink-0" />
-              <span className="hidden xl:inline">Détails</span>
-            </h2>
-            <span className="px-2 py-1 bg-z-blue/10 text-z-blue rounded-full text-[10px] font-bold shrink-0">
-              {sousProjets.length}
-            </span>
-          </div>
-
-          {hasUnsavedChanges && (
-            <SubmitButton
-              status={detailsStatus} onClick={handleSaveDetails} type="button" idleText="Sauver"
-              className="h-8 sm:h-9 px-2.5 2xl:px-4 text-[10px] shrink-0" textClassName="hidden 2xl:block uppercase"
-            />
-          )}
-        </header>
-
-        <div className="flex-1 overflow-y-auto p-4 space-y-4 custom-scrollbar">
-          {detailsMessage && (
-            <div className="animate-in fade-in slide-in-from-top-2 duration-300">
-              <Alert type={detailsMessage.type}>{detailsMessage.text}</Alert>
+      <div className="grid h-full min-h-0 gap-4 lg:grid-cols-12">
+        {/* Colonne gauche : Liste Drag & Drop */}
+        <aside className="flex min-h-0 flex-col overflow-hidden rounded-xl border border-z-border bg-z-card/80 shadow-xl lg:col-span-3">
+          <div className="flex shrink-0 items-center justify-between gap-2 border-b border-z-border bg-z-card/50 px-4 py-3 backdrop-blur-md">
+            <div className="flex items-center gap-2 min-w-0">
+              <Video size={15} className="shrink-0 text-z-blue" />
+              <span className="truncate font-sub text-[11px] font-bold uppercase tracking-[0.18em] text-white">
+                Détails ({sousProjets.length})
+              </span>
             </div>
-          )}
-
-          <div className="space-y-3">
-            {sousProjets.length === 0 ? (
-              <p className="text-sm text-z-muted italic text-center py-4">Aucun détail lié.</p>
+            {hasUnsavedChanges ? (
+              <SubmitButton
+                status={detailsStatus}
+                onClick={handleSaveDetails}
+                type="button"
+                idleText="Sauver"
+                className="h-7 shrink-0 px-2.5 text-[10px]"
+              />
             ) : (
-              sousProjets.map((sp) => (
-                <div
-                  key={sp.id} draggable
-                  onDragStart={(e) => handleDragStart(e, sp.id)} onDragOver={(e) => handleDragOver(e, sp.id)} onDrop={(e) => handleDrop(e, sp.id)} onDragEnd={() => { setDraggedId(null); setDragOverId(null); }} onClick={() => setEditingSpId(sp.id)}
-                  className={`bg-z-bg border rounded-lg p-3 group transition-all duration-200 cursor-pointer ${
-                    editingSpId === sp.id ? "border-z-blue bg-z-blue/5" : "border-z-border hover:border-z-blue/50"
-                  } ${draggedId === sp.id ? "opacity-40 scale-95 border-dashed border-z-blue" : ""} ${
-                    dragOverId === sp.id && draggedId !== sp.id ? "border-z-blue bg-z-blue/10 translate-y-1" : ""
-                  }`}
-                >
-                  <div className="flex justify-between items-start gap-3">
-                    <div className="cursor-grab active:cursor-grabbing text-z-muted/30 hover:text-white pt-1 transition-colors"><GripVertical size={16} /></div>
-                    <div className="flex-1 min-w-0">
-                      <h4 className="text-sm font-bold text-white mb-1 truncate">{sp.titre || `Séquence Média`}</h4>
-                      <div className="flex items-center gap-3 text-z-muted">
-                        <span className="flex items-center gap-1 text-[10px] font-bold uppercase text-z-blue"><ListOrdered size={12} /> {sp.ordre}</span>
-                        {sp.youtube_url && <span title="Vidéo YouTube"><Video size={12} /></span>}
-                        {sp.drive_url && <span title="Lien Drive"><HardDrive size={12} /></span>}
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-1 shrink-0">
-                      <button type="button" onClick={(e) => { e.stopPropagation(); requestDeleteSp(sp.id, sp.titre); }} className="text-z-muted hover:text-red-400 p-1 transition-colors cursor-pointer"><Trash2 size={14} /></button>
-                    </div>
-                  </div>
-                </div>
-              ))
+              <span className="text-[10px] text-z-muted">Glisser-déposer</span>
             )}
           </div>
 
-          <button
-            type="button" onClick={handleAddSp}
-            className="w-full py-3 border border-dashed border-z-blue/50 text-z-blue rounded-lg text-xs font-bold uppercase tracking-widest hover:bg-z-blue/5 transition-colors flex items-center justify-center gap-2 cursor-pointer"
-          >
-            <Plus size={16} /> Ajouter un détail
-          </button>
+          <div className="flex-1 space-y-2 overflow-y-auto p-3 custom-scrollbar">
+            {detailsMessage && (
+              <div className="animate-in fade-in slide-in-from-top-2 duration-300">
+                <Alert type={detailsMessage.type}>{detailsMessage.text}</Alert>
+              </div>
+            )}
 
-          {activeSp && (
-            <div className="bg-z-bg border border-z-blue/30 rounded-lg p-4 sm:p-5 space-y-5 animate-in fade-in slide-in-from-top-4 mt-6">
-              <div className="flex items-center justify-between mb-2">
-                <h4 className="text-xs font-bold text-white uppercase tracking-widest">{activeSp.id < 0 ? "Nouveau Détail" : "Édition en cours"}</h4>
-                <span className="flex items-center gap-1 text-[9px] text-emerald-400 uppercase tracking-widest"><CheckCircle2 size={12} /> Actif</span>
-              </div>
-              <div className="space-y-2"><input type="text" placeholder="Titre (ex: Teaser)" value={activeSp.titre || ""} onChange={(e) => updateActiveSp("titre", e.target.value)} className="w-full bg-z-card border border-z-border rounded p-3 text-sm focus:border-z-blue focus:outline-none" /></div>
-              <div className="space-y-2"><RichTextEditor value={activeSp.description || ""} onChange={(val) => updateActiveSp("description", val)} placeholder="Description optionnelle..." minHeight="150px" /></div>
-              <div className="space-y-2"><input type="url" placeholder="URL iframe YouTube" value={activeSp.youtube_url || ""} onChange={(e) => updateActiveSp("youtube_url", e.target.value)} className="w-full bg-z-card border border-z-border rounded p-3 text-sm focus:border-z-blue focus:outline-none" /></div>
-              <div className="space-y-2">
-                <div className="flex items-center justify-between mb-1">
-                  <label className="text-[10px] uppercase font-bold tracking-widest text-z-muted ml-1">Fichier Drive</label>
-                  <span className="text-[9px] text-z-blue/70 italic px-2 py-0.5 bg-z-blue/5 rounded border border-z-blue/10">Drive direct</span>
+            {sousProjets.length === 0 ? (
+              <p className="py-8 text-center text-xs italic text-z-muted">
+                Aucun détail lié.
+              </p>
+            ) : (
+              sousProjets.map((sp) => {
+                const isSelected = sp.id === activeSp?.id;
+                const isDragOver = dragOverId === sp.id && draggedId !== sp.id;
+                return (
+                  <div
+                    key={sp.id}
+                    draggable
+                    onDragStart={(e) => handleDragStart(e, sp.id)}
+                    onDragOver={(e) => handleDragOver(e, sp.id)}
+                    onDrop={(e) => handleDrop(e, sp.id)}
+                    onDragEnd={() => {
+                      setDraggedId(null);
+                      setDragOverId(null);
+                    }}
+                    onClick={() => setEditingSpId(sp.id)}
+                    className={`group flex cursor-grab items-center justify-between gap-2 rounded-lg border p-2.5 transition-all active:cursor-grabbing ${
+                      isDragOver
+                        ? "translate-y-0.5 border-z-blue bg-z-blue/15"
+                        : isSelected
+                          ? "border-z-blue bg-z-blue/10"
+                          : "border-z-border bg-z-bg hover:border-z-blue/50"
+                    } ${
+                      draggedId === sp.id
+                        ? "scale-95 border-dashed border-z-blue opacity-40"
+                        : ""
+                    }`}
+                  >
+                    <div className="flex min-w-0 items-center gap-2">
+                      <GripVertical
+                        size={15}
+                        className={`shrink-0 transition-colors ${
+                          isSelected
+                            ? "text-z-blue"
+                            : "text-z-muted/40 group-hover:text-white"
+                        }`}
+                      />
+                      <div className="min-w-0">
+                        <p className="truncate text-xs font-bold text-white">
+                          {sp.titre || "Séquence Média"}
+                        </p>
+                        <div className="mt-0.5 flex items-center gap-2.5 text-[10px] text-z-muted">
+                          <span className="inline-flex items-center gap-1 font-bold text-z-blue">
+                            <ListOrdered size={11} /> {sp.ordre}
+                          </span>
+                          {sp.youtube_url && (
+                            <span title="Vidéo YouTube">
+                              <Video size={11} />
+                            </span>
+                          )}
+                          {sp.drive_url && (
+                            <span title="Lien Drive">
+                              <HardDrive size={11} />
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        requestDeleteSp(sp.id, sp.titre);
+                      }}
+                      title="Supprimer"
+                      className="shrink-0 cursor-pointer p-1 text-z-muted transition-colors hover:text-red-400"
+                    >
+                      <Trash2 size={14} />
+                    </button>
+                  </div>
+                );
+              })
+            )}
+
+            <button
+              type="button"
+              onClick={handleAddSp}
+              className="mt-2 flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-z-blue/50 text-[11px] font-bold uppercase tracking-widest text-z-blue transition-colors hover:bg-z-blue/10"
+            >
+              <Plus size={15} /> Ajouter un détail
+            </button>
+          </div>
+        </aside>
+
+        {/* Colonne droite : Édition compacte 2 colonnes */}
+        <div className="flex min-h-0 flex-col overflow-hidden rounded-xl border border-z-border bg-z-card/80 p-5 shadow-xl lg:col-span-9">
+          {!activeSp ? (
+            <div className="flex flex-1 flex-col items-center justify-center text-center">
+              <Layers size={32} className="text-z-muted/40" />
+              <p className="mt-3 text-sm font-medium text-white">
+                Aucune section sélectionnée
+              </p>
+              <button
+                type="button"
+                onClick={handleAddSp}
+                className="mt-4 inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg bg-z-blue px-4 text-xs font-bold uppercase tracking-widest text-white transition-colors hover:bg-z-blue/90"
+              >
+                <Plus size={14} /> Créer un détail
+              </button>
+            </div>
+          ) : (
+            <div className="flex h-full min-h-0 flex-col">
+              <div className="mb-4 flex shrink-0 items-center justify-between border-b border-z-border pb-3">
+                <div className="flex items-center gap-2.5">
+                  <span className="font-sub text-xs uppercase tracking-[0.2em] text-z-blue">
+                    {activeSp.id < 0 ? "Nouveau Détail" : `Détail #${activeSp.ordre}`}
+                  </span>
+                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[9px] font-bold uppercase tracking-widest text-emerald-400">
+                    <CheckCircle2 size={11} /> Actif
+                  </span>
                 </div>
-                <input type="url" placeholder="https://drive.google.com/uc?id=..." value={activeSp.drive_url || ""} onChange={(e) => updateActiveSp("drive_url", e.target.value)} className="w-full bg-z-card border border-z-border rounded p-3 text-sm placeholder:text-z-muted/30 focus:border-z-blue focus:outline-none" />
+                {hasUnsavedChanges && (
+                  <SubmitButton
+                    status={detailsStatus}
+                    onClick={handleSaveDetails}
+                    type="button"
+                    idleText="Sauver les détails"
+                    className="h-8 px-3 text-[10px]"
+                  />
+                )}
               </div>
-              <div className="pt-4 border-t border-z-border">
-                <button type="button" onClick={() => setEditingSpId(null)} className="w-full bg-z-card border border-z-border text-white py-3 rounded-lg text-xs font-bold uppercase tracking-widest hover:bg-white/5 cursor-pointer transition-colors">
-                  Fermer l'éditeur
-                </button>
+
+              <div className="grid min-h-0 flex-1 gap-5 lg:grid-cols-12">
+                {/* Titre + Description */}
+                <div className="flex min-h-0 flex-col space-y-4 lg:col-span-6">
+                  <div className="space-y-1.5">
+                    <label className="ml-1 text-[10px] font-bold uppercase tracking-widest text-z-muted">
+                      Titre du détail
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="Ex : Teaser, Vidéothèque…"
+                      value={activeSp.titre || ""}
+                      onChange={(e) => updateActiveSp("titre", e.target.value)}
+                      className="w-full rounded-lg border border-z-border bg-z-bg p-3 text-sm text-white focus:border-z-blue focus:outline-none"
+                    />
+                  </div>
+
+                  <div className="flex min-h-0 flex-1 flex-col space-y-1.5">
+                    <label className="ml-1 text-[10px] font-bold uppercase tracking-widest text-z-muted">
+                      Description (optionnelle)
+                    </label>
+                    <div className="min-h-0 flex-1 overflow-y-auto custom-scrollbar">
+                      <RichTextEditor
+                        key={activeSp.id}
+                        value={activeSp.description || ""}
+                        onChange={(val) => updateActiveSp("description", val)}
+                        placeholder="Description optionnelle..."
+                        minHeight="180px"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* YouTube + Google Drive */}
+                <div className="flex flex-col space-y-5 border-t border-z-border pt-4 lg:col-span-6 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-5">
+                  <div className="space-y-1.5">
+                    <label className="ml-1 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-z-muted">
+                      <Video size={12} className="text-z-blue" /> URL YouTube
+                    </label>
+                    <input
+                      type="url"
+                      placeholder="https://www.youtube.com/watch?v=... ou URL iframe"
+                      value={activeSp.youtube_url || ""}
+                      onChange={(e) =>
+                        updateActiveSp("youtube_url", e.target.value)
+                      }
+                      className="w-full rounded-lg border border-z-border bg-z-bg p-3 text-sm text-white placeholder:text-z-muted/40 focus:border-z-blue focus:outline-none"
+                    />
+                    {activeEmbedUrl && (
+                      <div className="mt-2 aspect-video max-h-48 w-full overflow-hidden rounded-lg border border-z-border bg-black">
+                        <iframe
+                          src={activeEmbedUrl}
+                          title={activeSp.titre || "Aperçu YouTube"}
+                          allowFullScreen
+                          className="h-full w-full border-0"
+                        />
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between">
+                      <label className="ml-1 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-z-muted">
+                        <HardDrive size={12} className="text-z-blue" /> Fichier Drive
+                      </label>
+                      <span className="rounded border border-z-blue/15 bg-z-blue/5 px-2 py-0.5 text-[9px] italic text-z-blue/80">
+                        Drive direct
+                      </span>
+                    </div>
+                    <input
+                      type="url"
+                      placeholder="https://drive.google.com/uc?id=..."
+                      value={activeSp.drive_url || ""}
+                      onChange={(e) =>
+                        updateActiveSp("drive_url", e.target.value)
+                      }
+                      className="w-full rounded-lg border border-z-border bg-z-bg p-3 text-sm text-white placeholder:text-z-muted/40 focus:border-z-blue focus:outline-none"
+                    />
+                    <p className="ml-1 text-[11px] leading-relaxed text-z-muted/80">
+                      Collez un lien de dossier, photo ou PDF Google Drive partagé en lecture publique.
+                    </p>
+                  </div>
+                </div>
               </div>
             </div>
           )}
         </div>
       </div>
-      
+
       <ConfirmModal
         isOpen={deleteSpTarget !== null}
         title={deleteSpTarget?.titre || ""}
