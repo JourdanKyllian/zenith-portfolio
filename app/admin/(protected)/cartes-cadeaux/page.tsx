@@ -203,7 +203,7 @@ export default function AdminGiftCardsPage() {
         .select(GIFT_CARD_COLUMNS, { count: 'exact' })
         .eq('user_id', userId)
         .order('id', { ascending: true })
-        .range(0, 19),
+        .range(0, 24),
       supabase
         .from('gift_cards')
         .select('status, amount_cents, code')
@@ -254,7 +254,7 @@ export default function AdminGiftCardsPage() {
     }
     const timer = setTimeout(() => {
       setIsFiltering(true);
-      void loadCardsPage(searchQuery, statusFilter, 0, 20, false).finally(() => {
+      void loadCardsPage(searchQuery, statusFilter, 0, 25, false).finally(() => {
         setIsFiltering(false);
       });
     }, 200);
@@ -270,7 +270,7 @@ export default function AdminGiftCardsPage() {
       (entries) => {
         if (entries[0]?.isIntersecting) {
           setIsLoadingMore(true);
-          void loadCardsPage(searchQuery, statusFilter, cards.length, 20, true).finally(() => {
+          void loadCardsPage(searchQuery, statusFilter, cards.length, 25, true).finally(() => {
             setIsLoadingMore(false);
           });
         }
@@ -840,11 +840,24 @@ export default function AdminGiftCardsPage() {
 
       {hasMore && (
         <div ref={sentinelRef} className="py-3 flex items-center justify-center text-xs text-z-muted">
-          {isLoadingMore && (
+          {isLoadingMore ? (
             <span className="inline-flex items-center gap-2">
               <Loader2 size={14} className="animate-spin text-z-blue" />
-              Chargement des cartes suivantes...
+              Chargement des 25 cartes suivantes...
             </span>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                setIsLoadingMore(true);
+                void loadCardsPage(searchQuery, statusFilter, cards.length, 25, true).finally(() => {
+                  setIsLoadingMore(false);
+                });
+              }}
+              className="px-4 py-1.5 rounded-lg border border-z-border bg-z-card hover:border-z-blue/40 text-z-muted hover:text-white transition-colors cursor-pointer"
+            >
+              Afficher 25 résultats suivants ({cards.length} / {totalCount})
+            </button>
           )}
         </div>
       )}

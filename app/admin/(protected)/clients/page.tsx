@@ -271,7 +271,7 @@ export default function AdminClientsPage() {
       .select(CLIENT_PUBLIC_COLUMNS, { count: 'exact' })
       .eq('user_id', userId)
       .order('name', { ascending: true })
-      .range(0, 49)
+      .range(0, 24)
       .then(({ data, count, error }) => {
         if (!active) return;
         if (error) {
@@ -309,7 +309,7 @@ export default function AdminClientsPage() {
     }
     const timer = setTimeout(() => {
       setIsFiltering(true);
-      void loadClientsPage(searchQuery, recontactFilter, 0, 50, false).finally(() => {
+      void loadClientsPage(searchQuery, recontactFilter, 0, 25, false).finally(() => {
         setIsFiltering(false);
       });
     }, 200);
@@ -1292,11 +1292,24 @@ export default function AdminClientsPage() {
 
       {hasMore && (
         <div ref={sentinelRef} className="py-4 flex items-center justify-center text-xs text-z-muted">
-          {isLoadingMore && (
+          {isLoadingMore ? (
             <span className="inline-flex items-center gap-2">
               <Loader2 size={14} className="animate-spin text-z-blue" />
-              Préchargement des fiches suivantes...
+              Chargement des 25 fiches suivantes...
             </span>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                setIsLoadingMore(true);
+                void loadClientsPage(searchQuery, recontactFilter, clients.length, 25, true).finally(() => {
+                  setIsLoadingMore(false);
+                });
+              }}
+              className="px-4 py-1.5 rounded-lg border border-z-border bg-z-card hover:border-z-blue/40 text-z-muted hover:text-white transition-colors cursor-pointer"
+            >
+              Afficher 25 résultats suivants ({clients.length} / {totalCount})
+            </button>
           )}
         </div>
       )}

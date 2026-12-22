@@ -445,7 +445,7 @@ export default function AdminActivitePage() {
     }
 
     const [listRes, statsRes] = await Promise.all([
-      listQuery.order('created_at', { ascending: false }).range(0, 11),
+      listQuery.order('created_at', { ascending: false }).range(0, 24),
       supabase
         .from('client_missions')
         .select('status, budget_cents, deposit_cents, payment_method')
@@ -499,7 +499,7 @@ export default function AdminActivitePage() {
         .select(MISSION_COLUMNS, { count: 'exact' })
         .eq('user_id', userId)
         .order('created_at', { ascending: false })
-        .range(0, 11),
+        .range(0, 24),
       supabase
         .from('client_missions')
         .select('status, budget_cents, deposit_cents, payment_method')
@@ -597,7 +597,7 @@ export default function AdminActivitePage() {
     setIsFiltering(true);
     const delay = searchQuery.trim() ? 220 : 0;
     const timer = setTimeout(() => {
-      void loadMissionsChunk(searchQuery, statusFilter, 0, 12, false).finally(() => {
+      void loadMissionsChunk(searchQuery, statusFilter, 0, 25, false).finally(() => {
         setIsFiltering(false);
       });
     }, delay);
@@ -617,7 +617,7 @@ export default function AdminActivitePage() {
             searchQuery,
             statusFilter,
             missions.length,
-            6,
+            25,
             true
           ).finally(() => {
             setIsLoadingMore(false);
@@ -1898,11 +1898,30 @@ export default function AdminActivitePage() {
             </table>
               {hasMore && (
                 <div ref={missionSentinelRef} className="py-3 flex items-center justify-center text-xs text-z-muted">
-                  {isLoadingMore && (
+                  {isLoadingMore ? (
                     <span className="inline-flex items-center gap-2">
                       <Loader2 size={13} className="animate-spin text-z-blue" />
-                      Préchargement des lignes suivantes...
+                      Chargement des 25 lignes suivantes...
                     </span>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsLoadingMore(true);
+                        void loadMissionsChunk(
+                          searchQuery,
+                          statusFilter,
+                          missions.length,
+                          25,
+                          true
+                        ).finally(() => {
+                          setIsLoadingMore(false);
+                        });
+                      }}
+                      className="px-4 py-1.5 rounded-lg border border-z-border bg-z-bg hover:border-z-blue/40 text-z-muted hover:text-white transition-colors cursor-pointer"
+                    >
+                      Afficher 25 résultats suivants ({filteredMissions.length} / {totalCount})
+                    </button>
                   )}
                 </div>
               )}
