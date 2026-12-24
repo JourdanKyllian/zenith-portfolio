@@ -64,9 +64,7 @@ function ContactPageContent() {
   const [activeTab, setActiveTab] = useState<ContactTab>(() =>
     searchParams.get('tab') === 'prestations' ? 'prestations' : 'contact'
   );
-  const [selectedMission, setSelectedMission] = useState(
-    PRESTATION_CATEGORIES[0].items[0].subject
-  );
+  const [selectedMission, setSelectedMission] = useState('Autre');
 
   const [openCategoryId, setOpenCategoryId] = useState<string>(PRESTATION_CATEGORIES[0].id);
   const [selectedPrestationId, setSelectedPrestationId] = useState<string>(
@@ -617,6 +615,28 @@ function ContactPageContent() {
 
                               return (
                                 <>
+                                  <div className="pb-1.5 mb-1 border-b border-z-border/60">
+                                    <button
+                                      type="button"
+                                      role="option"
+                                      aria-selected={selectedMission === 'Autre'}
+                                      onClick={() => {
+                                        setSelectedMission('Autre');
+                                        setMissionDropdownOpen(false);
+                                        setMissionSearch('');
+                                      }}
+                                      className={`w-full text-left px-2.5 py-1.5 rounded-lg text-xs flex items-center justify-between gap-2 transition-colors cursor-pointer ${
+                                        selectedMission === 'Autre'
+                                          ? 'bg-z-blue text-white font-semibold'
+                                          : 'text-z-text/90 hover:bg-white/[0.06] hover:text-white'
+                                      }`}
+                                    >
+                                      <span>Autre / Projet sur-mesure</span>
+                                      {selectedMission === 'Autre' && (
+                                        <Check size={13} className="shrink-0" />
+                                      )}
+                                    </button>
+                                  </div>
                                   {filteredGroups.length === 0 ? (
                                     <p className="px-3 py-3 text-center text-xs text-z-muted">
                                       Aucune prestation exacte trouvée pour « {missionSearch.trim()} ».
@@ -654,28 +674,6 @@ function ContactPageContent() {
                                       </div>
                                     ))
                                   )}
-                                  <div className="pt-1 border-t border-z-border/60">
-                                    <button
-                                      type="button"
-                                      role="option"
-                                      aria-selected={selectedMission === 'Autre'}
-                                      onClick={() => {
-                                        setSelectedMission('Autre');
-                                        setMissionDropdownOpen(false);
-                                        setMissionSearch('');
-                                      }}
-                                      className={`w-full text-left px-2.5 py-1.5 rounded-lg text-xs flex items-center justify-between gap-2 transition-colors cursor-pointer ${
-                                        selectedMission === 'Autre'
-                                          ? 'bg-z-blue text-white font-semibold'
-                                          : 'text-z-muted hover:bg-white/[0.06] hover:text-white'
-                                      }`}
-                                    >
-                                      <span>Autre / Projet sur-mesure</span>
-                                      {selectedMission === 'Autre' && (
-                                        <Check size={13} className="shrink-0" />
-                                      )}
-                                    </button>
-                                  </div>
                                 </>
                               );
                             })()}
